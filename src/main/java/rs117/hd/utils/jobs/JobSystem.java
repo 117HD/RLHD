@@ -1,9 +1,11 @@
 package rs117.hd.utils.jobs;
 
 import com.google.inject.Injector;
+import java.util.ArrayDeque;
 import java.util.HashMap;
-import java.util.concurrent.ConcurrentLinkedDeque;
-import java.util.concurrent.Semaphore;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import lombok.Getter;
@@ -40,55 +42,80 @@ public final class JobSystem {
 	@Getter
 	boolean active;
 
-	private int workerCount;
+	int workerCount;
+	int lowPriorityWorkerStart;
 
-	final ConcurrentLinkedDeque<JobHandle> workQueue = new ConcurrentLinkedDeque<>();
-	private final ConcurrentLinkedDeque<ClientCallbackJob> clientCallbacks = new ConcurrentLinkedDeque<>();
-
+	private final ArrayDeque<ClientCallbackJob> clientCallbacks = new ArrayDeque<>();
 	private final HashMap<Thread, Worker> threadToWorker = new HashMap<>();
-
-	private boolean clientInvokeScheduled;
+	private final AtomicInteger roundRobinIdx = new AtomicInteger();
+	private final AtomicBoolean clientInvokeScheduled = new AtomicBoolean();
 
 	Worker[] workers;
-	Semaphore workerSemaphore;
 
 	public void startUp(CpuUsageLimit cpuUsageLimit) {
-		workerCount = max(1, ceil((PROCESSOR_COUNT - 1) * cpuUsageLimit.threadRatio));
+		workerCount = max(2, ceil((PROCESSOR_COUNT - 1) * cpuUsageLimit.threadRatio));
+		int lowPriorityWorkerCount = clamp((int) (workerCount * 0.25), 1, workerCount - 1);
+		lowPriorityWorkerStart = workerCount - lowPriorityWorkerCount;
 		workers = new Worker[workerCount];
-		workerSemaphore = new Semaphore(workerCount);
 		active = true;
 
 		for (int i = 0; i < workerCount; i++) {
-			Worker worker = workers[i] = new Worker(this, i);
+			final boolean lowPriority = i >= lowPriorityWorkerStart;
+			Worker worker = workers[i] = new Worker(this, i, lowPriority);
 			worker.thread = new Thread(worker::run);
-			worker.thread.setPriority(Thread.NORM_PRIORITY + 1);
-			worker.thread.setName("117HD - Worker " + i);
+			worker.thread.setPriority(lowPriority ? Thread.NORM_PRIORITY : Thread.NORM_PRIORITY + 1);
+			worker.thread.setName("117HD - Worker " + i + (lowPriority ? " [Low Priority]" : ""));
 			threadToWorker.put(worker.thread, worker);
 		}
 
 		Job.JOB_SYSTEM = this;
 		JobHandle.JOB_SYSTEM = this;
 
-		for (int i = 0; i < workerCount; i++)
-			workers[i].thread.start();
+		for (Worker worker : workers)
+			worker.thread.start();
 
-		log.debug("Initialized JobSystem with {} workers", workerCount);
+		log.debug("Initialized JobSystem with {} workers ({} high priority, {} low priority)",
+			workerCount, lowPriorityWorkerStart, lowPriorityWorkerCount);
 	}
 
-	void signalWorkAvailable(int workCount) {
-		int availPermits = workerSemaphore.availablePermits();
-		if (availPermits >= workCount)
-			return;
-		workerSemaphore.release(min(workCount, workCount - availPermits));
+	void pushWork(JobHandle handle) {
+		// High priority jobs stay on the normal workers; low priority jobs go to the low priority workers
+		final int start = handle.highPriority ? 0 : lowPriorityWorkerStart;
+		final int end = handle.highPriority ? lowPriorityWorkerStart : workerCount;
+		final int poolSize = end - start;
+
+		// Simple RR with randomization fallback for contention spreading
+		int idx = start + Math.floorMod(
+			roundRobinIdx.getAndIncrement() + ThreadLocalRandom.current().nextInt(poolSize),
+			poolSize
+		);
+
+		Worker best = workers[idx];
+		int bestDepth = best.queueDepth.get();
+
+		// Small scan window for lower contention + decent balancing
+		for (int i = 1; i < min(poolSize, 3); i++) {
+			Worker worker = workers[start + (idx - start + i) % poolSize];
+			int depth = worker.queueDepth.get();
+
+			if (depth < bestDepth) {
+				best = worker;
+				bestDepth = depth;
+			}
+		}
+
+		best.push(handle);
+
+		if (handle.highPriority) {
+			// Wake idle low priority workers so they can help out with high priority work
+			for (int i = lowPriorityWorkerStart; i < workerCount; i++)
+				workers[i].signalWorkIfParked();
+		}
 	}
 
-	public int getWorkQueueSize() {
-		return workQueue.size();
-	}
-
-	private void cancelAllWork(ConcurrentLinkedDeque<JobHandle> queue) {
+	private void cancelAllWork(ArrayDeque<JobHandle> queue) {
 		JobHandle handle;
-		while ((handle = queue.poll()) != null) {
+		while ((handle = queue.pollFirst()) != null) {
 			try {
 				handle.cancel(false);
 				handle.setCompleted();
@@ -101,41 +128,13 @@ public final class JobSystem {
 
 	public void shutDown() {
 		active = false;
-		cancelAllWork(workQueue);
 
-		for (Worker worker : workers) {
-			cancelAllWork(worker.localWorkQueue);
-			if (worker.handle != null) {
-				try {
-					worker.handle.cancel(true);
-				} catch (InterruptedException e) {
-					log.warn("Interrupted while shutting down worker", e);
-					throw new RuntimeException(e);
-				}
-			}
-			worker.thread.interrupt();
-		}
+		for (Worker worker : workers)
+			cancelWorker(worker);
 
 		int workerShutdownCount = 0;
-		for (Worker worker : workers) {
-			if (!worker.thread.isAlive()) {
-				workerShutdownCount++;
-				continue;
-			}
-
-			try {
-				worker.thread.join(1000);
-			} catch (InterruptedException e) {
-				log.warn("Interrupted while waiting for worker shutdown", e);
-			}
-
-			if (worker.thread.isAlive()) {
-				log.warn("Worker {} didn't shutdown within a timely manner", worker.thread.getName());
-				worker.printState();
-			} else {
-				workerShutdownCount++;
-			}
-		}
+		for (Worker worker : workers)
+			workerShutdownCount += awaitWorkerShutdown(worker);
 
 		if (workerShutdownCount == workerCount)
 			log.debug("All workers shutdown successfully");
@@ -144,20 +143,42 @@ public final class JobSystem {
 		workers = null;
 	}
 
+	private void cancelWorker(Worker worker) {
+		cancelAllWork(worker.localWorkQueue);
+		if (worker.handle != null) {
+			try {
+				worker.handle.cancel(true);
+			} catch (InterruptedException e) {
+				log.warn("Interrupted while shutting down worker", e);
+				throw new RuntimeException(e);
+			}
+		}
+		worker.thread.interrupt();
+	}
+
+	private int awaitWorkerShutdown(Worker worker) {
+		if (!worker.thread.isAlive())
+			return 1;
+
+		try {
+			worker.thread.join(1000);
+		} catch (InterruptedException e) {
+			log.warn("Interrupted while waiting for worker shutdown", e);
+		}
+
+		if (worker.thread.isAlive()) {
+			log.warn("Worker {} didn't shutdown within a timely manner", worker.thread.getName());
+			worker.printState();
+			return 0;
+		}
+		return 1;
+	}
+
 	public boolean isWorker() {
 		return threadToWorker.containsKey(Thread.currentThread());
 	}
 
-	public boolean hasIdleWorkers() {
-		for (Worker worker : workers) {
-			if (!worker.inflight.get())
-				return true;
-		}
-		return false;
-	}
-
 	public void printWorkersState() {
-		log.debug("WorkQueue Size: {}", workQueue.size());
 		for (Worker worker : workers)
 			worker.printState();
 	}
@@ -200,15 +221,9 @@ public final class JobSystem {
 
 		if (shouldQueue) {
 			newHandle.setInQueue();
-			if (VALIDATE) log.debug("Handle [{}] Added to queue (Dep Count: {{}})", newHandle, dependencies);
-			if (highPriority) {
-				workQueue.addFirst(newHandle);
-			} else {
-				workQueue.addLast(newHandle);
-			}
+			if (VALIDATE) log.debug("Handle [{}] Added to queue", newHandle);
+			pushWork(newHandle);
 		}
-
-		signalWorkAvailable(1);
 	}
 
 	void invokeClientCallback(Runnable callback) throws InterruptedException {
@@ -221,38 +236,40 @@ public final class JobSystem {
 		final ClientCallbackJob clientCallback = ClientCallbackJob.current();
 		clientCallback.callback = callback;
 
-		clientCallbacks.add(clientCallback);
+		synchronized (clientCallbacks) {
+			clientCallbacks.add(clientCallback);
+		}
 
-		if (!clientInvokeScheduled) {
-			clientInvokeScheduled = true;
+		if (clientInvokeScheduled.compareAndSet(false, true)) {
 			clientThread.invoke(() -> {
-				clientInvokeScheduled = false;
 				processPendingClientCallbacks();
+				clientInvokeScheduled.set(false);
 			});
 		}
 
 		try {
 			clientCallback.semaphore.acquire();
 		} catch (InterruptedException e) {
-			clientCallbacks.remove(clientCallback);
-			throw new InterruptedException();
+			synchronized (clientCallbacks) {
+				clientCallbacks.remove(clientCallback);
+				throw new InterruptedException();
+			}
 		}
 	}
 
 	public void processPendingClientCallbacks() {
-		int size = clientCallbacks.size();
-		if (size == 0)
-			return;
-
-		ClientCallbackJob pair;
-		while (size-- > 0 && (pair = clientCallbacks.poll()) != null) {
-			try {
-				pair.callback.run();
-			} catch (Throwable ex) {
-				log.warn("Encountered exception whilst processing client callback", ex);
-			} finally {
-				pair.semaphore.release();
+		synchronized (clientCallbacks) {
+			ClientCallbackJob pair;
+			while ((pair = clientCallbacks.poll()) != null) {
+				try {
+					pair.callback.run();
+				} catch (Throwable ex) {
+					log.warn("Encountered exception whilst processing client callback", ex);
+				} finally {
+					pair.semaphore.release();
+				}
 			}
 		}
+
 	}
 }

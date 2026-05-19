@@ -640,7 +640,7 @@ public class SceneManager {
 					synchronized (ctx) {
 						ZoneUploadJob upload = ZoneUploadJob.build(ctx, nextSceneContext, newZone, false, sorted.x, sorted.z);
 						upload.revealAfterTimestampMs =
-							timeMs + ceil(clamp(sorted.dist / 15.0f, 0.25f, 1.5f) * 1000.0f);
+						timeMs + 100 + ceil(clamp(sorted.dist / 15.0f, 0.25f, 1.5f) * 1000.0f);
 						sorted.zone.setUploadJob(upload);
 					}
 				} else {
