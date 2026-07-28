@@ -6,6 +6,7 @@ import com.google.gson.annotations.SerializedName;
 import java.util.Collections;
 import java.util.Set;
 import javax.annotation.Nullable;
+import rs117.hd.config.PositionalShadowMode;
 import rs117.hd.scene.GamevalManager;
 import rs117.hd.scene.areas.AABB;
 import rs117.hd.utils.ColorUtils;
@@ -23,6 +24,8 @@ public class LightDefinition {
 	@JsonAdapter(ColorUtils.SrgbToLinearAdapter.class)
 	public float[] color;
 	public LightType type = LightType.STATIC;
+	public PositionalShadowMode shadowMode = PositionalShadowMode.DISABLED;
+	public float shadowNearPlane = 10.0f;
 	public float duration;
 	public float range;
 	public int fadeInDuration = 50;
