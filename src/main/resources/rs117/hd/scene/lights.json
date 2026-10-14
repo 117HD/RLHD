@@ -39244,6 +39244,8 @@
       3
     ],
     "type": "FLICKER",
+    "shadowMode": "DYNAMIC",
+    "shadowNearPlane": 45,
     "duration": 0,
     "range": 20,
     "objectIds": [
