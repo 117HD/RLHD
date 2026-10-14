@@ -20840,7 +20840,7 @@
   {
     "description": "LANTERN",
     "excludeAreas": [ "LADY_ZAY" ],
-    "height": 250,
+    "height": 210,
     "radius": 500,
     "strength": 12.5,
     "color": [
@@ -20849,6 +20849,8 @@
       3
     ],
     "type": "FLICKER",
+    "shadowMode": "DYNAMIC",
+    "shadowNearPlane": 30,
     "duration": 0,
     "range": 20,
     "objectIds": [
@@ -21048,6 +21050,7 @@
       52
     ],
     "type": "FLICKER",
+    "shadowMode": "STATIC",
     "duration": 0,
     "range": 20,
     "objectIds": [
@@ -21068,6 +21071,7 @@
       3
     ],
     "type": "FLICKER",
+    "shadowMode": "STATIC",
     "duration": 0,
     "range": 30,
     "objectIds": [
@@ -21085,6 +21089,7 @@
       3
     ],
     "type": "FLICKER",
+    "shadowMode": "STATIC",
     "duration": 0,
     "range": 40,
     "objectIds": [
@@ -21102,6 +21107,7 @@
       3
     ],
     "type": "FLICKER",
+    "shadowMode": "STATIC",
     "duration": 0,
     "range": 40,
     "objectIds": [
@@ -21119,6 +21125,7 @@
       3
     ],
     "type": "FLICKER",
+    "shadowMode": "STATIC",
     "duration": 0,
     "range": 30,
     "objectIds": [
@@ -21136,6 +21143,7 @@
       3
     ],
     "type": "FLICKER",
+    "shadowMode": "STATIC",
     "schedule": {
       "during": "NIGHT",
       "randomOffset": 0
@@ -21157,6 +21165,7 @@
       3
     ],
     "type": "FLICKER",
+    "shadowMode": "STATIC",
     "schedule": {
       "during": "NIGHT",
       "randomOffset": 0
@@ -21327,6 +21336,7 @@
       3
     ],
     "type": "FLICKER",
+    "shadowMode": "STATIC",
     "duration": 0,
     "range": 20,
     "objectIds": [
@@ -21726,7 +21736,7 @@
   },
   {
     "description": "STANDING_TORCH_BLUE",
-    "height": 250,
+    "height": 200,
     "radius": 450,
     "strength": 12.5,
     "color": [
@@ -21735,6 +21745,8 @@
       255
     ],
     "type": "FLICKER",
+    "shadowMode": "DYNAMIC",
+    "shadowNearPlane": 100,
     "duration": 0,
     "range": 20,
     "objectIds": [
@@ -21743,7 +21755,7 @@
   },
   {
     "description": "STANDING_TORCH_LARGE_BLUE",
-    "height": 250,
+    "height": 200,
     "radius": 475,
     "strength": 13.5,
     "color": [
@@ -21752,6 +21764,8 @@
       255
     ],
     "type": "FLICKER",
+    "shadowMode": "DYNAMIC",
+    "shadowNearPlane": 100,
     "duration": 0,
     "range": 20,
     "objectIds": [
@@ -23168,6 +23182,8 @@
       255
     ],
     "type": "PULSE",
+    "shadowMode": "STATIC",
+    "shadowNearPlane": 90,
     "duration": 4100,
     "range": 20,
     "objectIds": [
@@ -26270,6 +26286,7 @@
       255
     ],
     "type": "FLICKER",
+    "shadowMode": "STATIC",
     "duration": 0,
     "range": 20,
     "objectIds": [
@@ -26287,6 +26304,8 @@
       255
     ],
     "type": "FLICKER",
+    "shadowMode": "DYNAMIC",
+    "shadowNearPlane": 50,
     "duration": 0,
     "range": 10,
     "objectIds": [
@@ -48097,6 +48116,8 @@
     "description": "Xarth - Corpse Pile Fire 04, 1",
     "offset": [ 100, 340, -350 ],
     "radius": 500,
+    "shadowMode": "DYNAMIC",
+    "shadowNearPlane": 50,
     "strength": 25,
     "color": [
       252,
@@ -48104,6 +48125,8 @@
       3
     ],
     "type": "FLICKER",
+    "shadowMode": "DYNAMIC",
+    "shadowNearPlane": 100,
     "duration": 0,
     "fadeInDuration": 300,
     "fadeOutDuration": 200,
@@ -52278,7 +52301,6 @@
       255
     ],
     "type": "STATIC",
-    "outdoorLighting": true,
     "objectIds": [
       "DEEPFIN_CAVE_EXIT",
       "LAGUNA_CAVE_EXIT"
@@ -52287,7 +52309,6 @@
   {
     "description": "Sailing - Island Hut Lantern",
     "offset": [ 3.75, 155, 0 ],
-    "radius": 350,
     "strength": 9,
     "color": [
       252,
