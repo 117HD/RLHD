@@ -86,6 +86,16 @@ public final class JobSystem {
 		return workQueue.size();
 	}
 
+	boolean removeQueuedJob(JobHandle handle) {
+		if (workQueue.remove(handle))
+			return true;
+		for (Worker worker : workers)
+			if (worker.localWorkQueue.remove(handle))
+				return true;
+		// A dequeued job, including one in a worker's private stalled queue, belongs to that worker.
+		return false;
+	}
+
 	private void cancelAllWork(ConcurrentLinkedDeque<JobHandle> queue) {
 		JobHandle handle;
 		while ((handle = queue.poll()) != null) {

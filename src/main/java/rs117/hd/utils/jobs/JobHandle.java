@@ -213,24 +213,26 @@ final class JobHandle extends AbstractQueuedSynchronizer {
 	}
 
 	void cancel(boolean block) throws InterruptedException {
-		if (item == null || isCancelled() || isCompleted())
-			return;
+		synchronized (this) {
+			if (item == null || isCancelled() || isCompleted())
+				return;
 
-		int prevState = jobState.get();
-		setJobState(STATE_CANCELLED);
+			int prevState = jobState.get();
+			setJobState(STATE_CANCELLED);
 
-		if (item != null)
-			item.wasCancelled.set(true);
+			if (item != null)
+				item.wasCancelled.set(true);
 
-		if (VALIDATE) log.debug("Cancelling [{}] state: [{}]", this, STATE_NAMES[prevState]);
+			if (VALIDATE) log.debug("Cancelling [{}] state: [{}]", this, STATE_NAMES[prevState]);
 
-		if (prevState == STATE_NONE || (prevState == STATE_QUEUED && JOB_SYSTEM.workQueue.remove(this))) {
-			setCompleted();
-			return;
+			if (prevState == STATE_NONE || (prevState == STATE_QUEUED && JOB_SYSTEM.workQueue.remove(this))) {
+				setCompleted();
+				return;
+			}
+
+			if (prevState == STATE_RUNNING && worker != null && worker.thread != Thread.currentThread())
+				worker.thread.interrupt();
 		}
-
-		if (prevState == STATE_RUNNING && worker != null && worker.thread != Thread.currentThread())
-			worker.thread.interrupt();
 
 		if (block)
 			await();
@@ -243,8 +245,16 @@ final class JobHandle extends AbstractQueuedSynchronizer {
 	boolean isCompleted() { return jobState.get() == STATE_COMPLETED; }
 
 	private boolean attemptProcessItem() throws InterruptedException {
-		if (worker != null || !isInQueue() || depCount.get() != 0 || !item.canStart() || !setRunning(null))
-			return false;
+		synchronized (this) {
+			if (!isInQueue() || depCount.get() != 0 || !item.canStart())
+				return false;
+
+			// Remove the queued reference before taking ownership. Otherwise a worker can dequeue it and
+			// signal completion (or touch a recycled handle) while this thread is still running the job.
+			if (!JOB_SYSTEM.removeQueuedJob(this))
+				return false;
+			setRunning(null);
+		}
 
 		try {
 			item.onRun();
