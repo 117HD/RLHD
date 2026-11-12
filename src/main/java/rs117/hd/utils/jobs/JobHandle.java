@@ -156,6 +156,8 @@ final class JobHandle extends AbstractQueuedSynchronizer {
 		if (VALIDATE)
 			log.debug("Handle [{}] Completed", this);
 
+		// Jobs executed by a waiting thread have no worker to consume a local queue.
+		final var readyQueue = worker == null ? JOB_SYSTEM.workQueue : worker.localWorkQueue;
 		int queuedWork = 0;
 		JobHandle dep;
 		while ((dep = dependants.poll()) != null) {
@@ -170,17 +172,18 @@ final class JobHandle extends AbstractQueuedSynchronizer {
 					log.debug("Handle [{}] Adding: [{}] to queue", this, dep);
 
 				if (dep.isHighPriority()) {
-					worker.localWorkQueue.addFirst(dep);
+					readyQueue.addFirst(dep);
 				} else {
-					worker.localWorkQueue.addLast(dep);
+					readyQueue.addLast(dep);
 				}
 
 				queuedWork++;
 			}
 		}
 
-		if (queuedWork > 1)
-			JOB_SYSTEM.signalWorkAvailable(queuedWork - 1);
+		final int workersToWake = queuedWork - (worker == null ? 0 : 1);
+		if (workersToWake > 0)
+			JOB_SYSTEM.signalWorkAvailable(workersToWake);
 	}
 
 	private void setJobState(int newState) {
