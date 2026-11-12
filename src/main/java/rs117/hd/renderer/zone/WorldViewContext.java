@@ -2,6 +2,7 @@ package rs117.hd.renderer.zone;
 
 import com.google.inject.Injector;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -17,6 +18,7 @@ import rs117.hd.utils.CommandBuffer;
 import rs117.hd.utils.DestructibleHandler;
 import rs117.hd.utils.Mat4;
 import rs117.hd.utils.collections.IntHashSet;
+import rs117.hd.utils.collections.PrimitiveIntArray;
 import rs117.hd.utils.jobs.JobGroup;
 
 import static rs117.hd.renderer.zone.FrameContext.VAO_COUNT;
@@ -67,7 +69,8 @@ public class WorldViewContext {
 	private final Comparator<Zone> alphaSortComparator = Comparator.comparingInt((Zone z) -> z.dist).reversed();
 	private final List<Zone> alphaZones = new ArrayList<>();
 
-	private final int[] dynamicDrawRanges = new int[VAO_COUNT * 2];
+	private final PrimitiveIntArray[] dynamicDrawIndices = new PrimitiveIntArray[VAO_COUNT];
+	private final boolean[] dynamicDrawIndicesSorted = new boolean[VAO_COUNT];
 
 	CommandBuffer vaoSceneCmd;
 	CommandBuffer vaoDirectionalCmd;
@@ -94,6 +97,8 @@ public class WorldViewContext {
 		if (worldView != null)
 			uboWorldViewStruct = uboWorldViews.acquire();
 		zones = new Zone[sizeX][sizeZ];
+		for (int i = 0; i < VAO_COUNT; i++)
+			dynamicDrawIndices[i] = new PrimitiveIntArray();
 	}
 
 	public void initialize(Injector injector) {
@@ -194,33 +199,43 @@ public class WorldViewContext {
 		}
 	}
 
-	void resetDrawRanges() {
+	void resetDrawIndices() {
 		for (int i = 0; i < VAO_COUNT; i++)
-			dynamicDrawRanges[i * 2] = dynamicDrawRanges[i * 2 + 1] = 0;
+			dynamicDrawIndices[i].reset();
+		Arrays.fill(dynamicDrawIndicesSorted, true);
 	}
 
-	synchronized void trackDrawRange(DynamicModelVAO.View view, int type) {
-		dynamicDrawRanges[type * 2] = min(dynamicDrawRanges[type * 2], view.getDrawIdx());
-		dynamicDrawRanges[type * 2 + 1] = max(dynamicDrawRanges[type * 2 + 1], view.getDrawIdx() + 1);
+	private synchronized void trackDrawIndex(DynamicModelVAO.View view, int type) {
+		final PrimitiveIntArray indices = dynamicDrawIndices[type];
+		final int index = view.getDrawIdx();
+		if (indices.length > 0 && indices.array[indices.length - 1] > index)
+			dynamicDrawIndicesSorted[type] = false;
+		indices.ensureCapacity(1).put(index);
 	}
 
 	DynamicModelVAO.View beginDraw(int type, int faces) {
 		FrameContext ctx = zoneRenderer.frameContext();
 		DynamicModelVAO.View view = ctx.dynamicModelVaos[type].beginDraw(faces);
-		trackDrawRange(view, type);
+		trackDrawIndex(view, type);
 		return view;
 	}
 
 	DynamicModelVAO.View beginDraw(int type, int playerDrawIndex, int faces) {
 		FrameContext ctx = zoneRenderer.frameContext();
 		DynamicModelVAO.View view = ctx.dynamicModelVaos[type].beginDraw(playerDrawIndex, faces);
-		trackDrawRange(view, type);
+		trackDrawIndex(view, type);
 		return view;
 	}
 
-	void drawAll(int type, CommandBuffer cmd) {
+	synchronized void drawAll(int type, CommandBuffer cmd) {
+		final PrimitiveIntArray indices = dynamicDrawIndices[type];
+		// Worker completion order can differ from submission order, and other views can reserve draws in between.
+		if (!dynamicDrawIndicesSorted[type]) {
+			Arrays.sort(indices.array, 0, indices.length);
+			dynamicDrawIndicesSorted[type] = true;
+		}
 		FrameContext ctx = zoneRenderer.frameContext();
-		ctx.dynamicModelVaos[type].draw(cmd, dynamicDrawRanges[type * 2], dynamicDrawRanges[type * 2 + 1]);
+		ctx.dynamicModelVaos[type].draw(cmd, indices.array, indices.length);
 	}
 
 	void handleZoneSwap(int zx, int zz) {

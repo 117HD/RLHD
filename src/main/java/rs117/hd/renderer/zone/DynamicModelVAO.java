@@ -307,12 +307,12 @@ public class DynamicModelVAO implements Destructible {
 		pendingCopyCount++;
 	}
 
-	void draw(CommandBuffer cmd, int fromDrawIdx, int toDrawIdx) {
-		ensureMergedCapacity(toDrawIdx - fromDrawIdx);
+	void draw(CommandBuffer cmd, int[] drawIndices, int drawCount) {
+		ensureMergedCapacity(drawCount);
 
 		int rangeCount = 0;
-		for (int i = fromDrawIdx; i < toDrawIdx; i++)
-			rangeCount = appendMergedRange(i, rangeCount);
+		for (int i = 0; i < drawCount; i++)
+			rangeCount = appendMergedRange(drawIndices[i], rangeCount);
 
 		issueDraw(cmd, rangeCount);
 	}

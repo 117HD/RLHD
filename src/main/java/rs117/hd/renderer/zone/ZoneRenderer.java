@@ -423,7 +423,7 @@ public class ZoneRenderer implements Renderer {
 			ctx.baseMaxLevel = ctx.maxLevel = maxLevel;
 			ctx.vaoSceneCmd.reset();
 			ctx.vaoDirectionalCmd.reset();
-			ctx.resetDrawRanges();
+			ctx.resetDrawIndices();
 
 			ctx.hideRoofIds.clear();
 			for(int rid : hideRoofIds)
