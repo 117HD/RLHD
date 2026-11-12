@@ -467,7 +467,7 @@ public class ZoneRenderer implements Renderer {
 						null,
 						null,
 						true,
-						VAO_OPAQUE,
+						VAO_PRESCENE,
 						-1,
 						0,
 						0,

@@ -1578,8 +1578,10 @@ public class SceneUploader implements AutoCloseable {
 		Model model,
 		ModelOverride override,
 		WorldViewContext viewCtx,
-		Zone zone
+		@Nullable Zone zone
 	) {
+		// Pre-scene models such as the vanilla skybox do not belong to a zone.
+		final float zoneFade = zone == null ? 0 : zone.fadingAlpha;
 		// MODEL_DATA_FORMAT
 		modelBuffer
 			.put(viewCtx != null && viewCtx.uboWorldViewStruct != null ? viewCtx.uboWorldViewStruct.worldViewIdx + 1 : 0)
@@ -1588,7 +1590,7 @@ public class SceneUploader implements AutoCloseable {
 			.put(Float.floatToIntBits(y))
 			.put(Float.floatToIntBits(z))
 			.put(model.getModelHeight())
-			.put(Float.floatToIntBits(viewCtx != null ? saturate(max(zone.fadingAlpha, fade)) : -1.0f));
+			.put(Float.floatToIntBits(viewCtx != null ? saturate(max(zoneFade, fade)) : -1.0f));
 	}
 
 	public static int writeStaticModelData(IntBuffer modelBuffer, int x, int y, int z, Model model, ModelOverride override, Zone zone) {
@@ -1609,7 +1611,7 @@ public class SceneUploader implements AutoCloseable {
 		Model model,
 		ModelOverride override,
 		WorldViewContext viewCtx,
-		Zone zone
+		@Nullable Zone zone
 	) {
 		final int modelIdx = view.getOffsetInts() / MODEL_DATA_NUM_INTS;
 
