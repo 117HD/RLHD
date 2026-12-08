@@ -354,6 +354,8 @@ public class EnvironmentManager {
 
 		copyTo(state.to.getShadowAngles(), areaEnvironment.getShadowAngles());
 		updateTargetSkyColor(areaEnvironment);
+		if (plugin.configVanillaStyle)
+			applyVanillaNeutral(state.to);
 
 		// Prevent transitions from taking the long way around
 		for (int i = 0; i < 2; i++) {
@@ -382,8 +384,22 @@ public class EnvironmentManager {
 		}
 	}
 
+	/**
+	 * Neutralizes lighting and fog, so that only the base game's look remains.
+	 */
+	public static void applyVanillaNeutral(Environment target) {
+		var def = Environment.DEFAULT;
+		target.ambientStrength = def.ambientStrength;
+		copyTo(target.getAmbientColor(), def.getAmbientColor());
+		target.directionalStrength = def.directionalStrength;
+		copyTo(target.getDirectionalColor(), def.getDirectionalColor());
+		target.underglowStrength = 0;
+		target.groundFogOpacity = 0;
+		target.fogDepth = 0;
+	}
+
 	private boolean usesDefaultSkyColor(Environment env) {
-		return !env.hasFogColorOverride || env.allowSkyOverride && plugin.configOverrideSky;
+		return plugin.configVanillaStyle || !env.hasFogColorOverride || env.allowSkyOverride && plugin.configOverrideSky;
 	}
 
 	public float[] getFogColor(Environment env) {

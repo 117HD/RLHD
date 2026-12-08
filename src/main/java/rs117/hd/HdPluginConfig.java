@@ -855,7 +855,7 @@ public interface HdPluginConfig extends Config
 		description =
 			"Keep the base game's look, and only apply the seasonal theme.<br>" +
 			"Disables HD textures, model overrides, shadows and dynamic lights.",
-		position = 3,
+		position = 14,
 		section = environmentSettings
 	)
 	default boolean vanillaStyle() {

@@ -1,9 +1,14 @@
 package rs117.hd.tests;
 
+import java.util.HashSet;
+import net.runelite.client.config.ConfigItem;
 import org.junit.Assert;
 import org.junit.Test;
+import rs117.hd.HdPluginConfig;
 import rs117.hd.config.SeasonalTheme;
+import rs117.hd.scene.EnvironmentManager;
 import rs117.hd.scene.ModelOverrideManager;
+import rs117.hd.scene.environments.Environment;
 import rs117.hd.scene.tile_overrides.TileOverride;
 
 public class VanillaStyleTest {
@@ -18,6 +23,38 @@ public class VanillaStyleTest {
 		Assert.assertFalse(ModelOverrideManager.isOverrideAllowed(null, winter, true));
 		Assert.assertTrue(ModelOverrideManager.isOverrideAllowed(winter, winter, true));
 		Assert.assertFalse(ModelOverrideManager.isOverrideAllowed(SeasonalTheme.AUTUMN, winter, true));
+	}
+
+	@Test
+	public void testNeutralEnvironment() {
+		var def = Environment.DEFAULT;
+		var env = def.copy();
+		env.fogDepth = 50;
+		env.groundFogOpacity = .5f;
+		env.directionalStrength = 3;
+		env.ambientStrength = 5;
+		env.underglowStrength = 2;
+
+		EnvironmentManager.applyVanillaNeutral(env);
+
+		Assert.assertEquals(0, env.fogDepth, 0);
+		Assert.assertEquals(0, env.groundFogOpacity, 0);
+		Assert.assertEquals(0, env.underglowStrength, 0);
+		Assert.assertEquals(def.ambientStrength, env.ambientStrength, 0);
+		Assert.assertEquals(def.directionalStrength, env.directionalStrength, 0);
+		Assert.assertArrayEquals(def.getAmbientColor(), env.getAmbientColor(), 0f);
+		Assert.assertArrayEquals(def.getDirectionalColor(), env.getDirectionalColor(), 0f);
+	}
+
+	@Test
+	public void testEnvironmentPositionsUnique() throws NoSuchMethodException {
+		var positions = new HashSet<Integer>();
+		for (var method : HdPluginConfig.class.getDeclaredMethods()) {
+			var item = method.getAnnotation(ConfigItem.class);
+			if (item != null && item.section().equals(HdPluginConfig.environmentSettings))
+				Assert.assertTrue("Duplicate position " + item.position() + " on " + method.getName(), positions.add(item.position()));
+		}
+		Assert.assertEquals(14, HdPluginConfig.class.getDeclaredMethod("vanillaStyle").getAnnotation(ConfigItem.class).position());
 	}
 
 	@Test

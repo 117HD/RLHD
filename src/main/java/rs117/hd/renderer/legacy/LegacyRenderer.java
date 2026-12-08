@@ -1039,6 +1039,8 @@ public class LegacyRenderer implements Renderer {
 					break;
 			}
 			fogDepth *= min(plugin.getDrawDistance(), 90) / 10.f;
+			if (plugin.configVanillaStyle)
+				fogDepth = 0;
 			plugin.uboGlobal.useFog.set(fogDepth > 0 ? 1 : 0);
 			plugin.uboGlobal.fogDepth.set(fogDepth);
 
@@ -1061,7 +1063,7 @@ public class LegacyRenderer implements Renderer {
 
 			plugin.uboGlobal.groundFogStart.set(env.groundFogStart);
 			plugin.uboGlobal.groundFogEnd.set(env.groundFogEnd);
-			plugin.uboGlobal.groundFogOpacity.set(config.groundFog() ? env.groundFogOpacity : 0);
+			plugin.uboGlobal.groundFogOpacity.set(config.groundFog() && !plugin.configVanillaStyle ? env.groundFogOpacity : 0);
 
 			// Lights & lightning
 			plugin.uboGlobal.pointLightsCount.set(lightManager.getNumVisibleLights());

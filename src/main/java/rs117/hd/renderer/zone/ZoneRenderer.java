@@ -701,6 +701,8 @@ public class ZoneRenderer implements Renderer {
 			}
 			fogDepth *= min(plugin.getDrawDistance(), 90) / 10.f;
 		}
+		if (plugin.configVanillaStyle)
+			fogDepth = 0;
 		plugin.uboGlobal.useFog.set(fogDepth > 0 ? 1 : 0);
 		plugin.uboGlobal.fogDepth.set(fogDepth);
 
@@ -716,7 +718,7 @@ public class ZoneRenderer implements Renderer {
 
 		plugin.uboGlobal.groundFogStart.set(env.groundFogStart);
 		plugin.uboGlobal.groundFogEnd.set(env.groundFogEnd);
-		plugin.uboGlobal.groundFogOpacity.set(config.groundFog() ? env.groundFogOpacity : 0);
+		plugin.uboGlobal.groundFogOpacity.set(config.groundFog() && !plugin.configVanillaStyle ? env.groundFogOpacity : 0);
 
 		// Lights & lightning
 		plugin.uboGlobal.lightningBrightness.set(environmentManager.getLightningBrightness());

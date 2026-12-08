@@ -1866,6 +1866,9 @@ public class HdPlugin extends Plugin {
 			configShadowMode = ShadowMode.OFF;
 			configShadowsEnabled = false;
 			configDynamicLights = DynamicLights.NONE;
+			configShadingMode = ShadingMode.VANILLA;
+			configUnlitFaceColors = configShadingMode.unlitFaceColors;
+			configUndoVanillaShading = configShadingMode.undoVanillaShading;
 			configGroundTextures = false;
 			configModelTextures = false;
 			configGroundBlending = false;
