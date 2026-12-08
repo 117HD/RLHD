@@ -207,6 +207,23 @@ public class TileOverride {
 		}
 	}
 
+	public static boolean isSeasonalName(@Nullable String name) {
+		return name != null && (name.startsWith("WINTER_") || name.startsWith("AUTUMN_"));
+	}
+
+	/**
+	 * Whether this override is, or can be replaced by, a seasonal override.
+	 */
+	public boolean isSeasonal() {
+		if (isSeasonalName(name))
+			return true;
+		if (rawReplacements != null)
+			for (var replacementName : rawReplacements.keySet())
+				if (isSeasonalName(replacementName))
+					return true;
+		return false;
+	}
+
 	public TileOverride resolveConstantReplacements() {
 		// Check if the override always resolves to the same replacement override
 		var override = this;

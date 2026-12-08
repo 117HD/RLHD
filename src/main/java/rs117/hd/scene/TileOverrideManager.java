@@ -112,6 +112,10 @@ public class TileOverrideManager {
 				if (override.area == Area.NONE)
 					continue;
 
+				// In vanilla style, only seasonal overrides are kept
+				if (plugin.configVanillaStyle && !override.isSeasonal())
+					continue;
+
 				override.replacement = trackReplacements ? override : override.resolveConstantReplacements();
 				if (override.ids != null) {
 					for (int id : override.ids) {

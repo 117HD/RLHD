@@ -848,6 +848,20 @@ public interface HdPluginConfig extends Config
 		return true;
 	}
 
+	String KEY_VANILLA_STYLE = "vanillaStyle";
+	@ConfigItem(
+		keyName = KEY_VANILLA_STYLE,
+		name = "Vanilla style (seasonal only)",
+		description =
+			"Keep the base game's look, and only apply the seasonal theme.<br>" +
+			"Disables HD textures, model overrides, shadows and dynamic lights.",
+		position = 3,
+		section = environmentSettings
+	)
+	default boolean vanillaStyle() {
+		return false;
+	}
+
 	@ConfigItem(
 		keyName = "fogDepthMode",
 		name = "Fog depth mode",

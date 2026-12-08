@@ -461,6 +461,7 @@ public class HdPlugin extends Plugin {
 	public SeasonalTheme configSeasonalTheme;
 	public SeasonalHemisphere configSeasonalHemisphere;
 	public boolean configSeasonalFoliage;
+	public boolean configVanillaStyle;
 	public VanillaShadowMode configVanillaShadowMode;
 	public ShadingMode configShadingMode;
 	public ColorFilter configColorFilter = ColorFilter.NONE;
@@ -1859,6 +1860,19 @@ public class HdPlugin extends Plugin {
 			configModelTextures = false;
 		}
 
+		configVanillaStyle = config.vanillaStyle();
+		if (configVanillaStyle) {
+			// Only keep the seasonal changes, and otherwise stick to the base game's look
+			configShadowMode = ShadowMode.OFF;
+			configShadowsEnabled = false;
+			configDynamicLights = DynamicLights.NONE;
+			configGroundTextures = false;
+			configModelTextures = false;
+			configGroundBlending = false;
+			configGroundBlendingColors = false;
+			configGroundBlendingTextures = false;
+		}
+
 		if (configSeasonalTheme == SeasonalTheme.AUTOMATIC) {
 			var time = ZonedDateTime.now(ZoneOffset.UTC);
 
@@ -1956,6 +1970,7 @@ public class HdPlugin extends Plugin {
 								restartPlugin();
 								// since we'll be restarting the plugin anyway, skip pending changes
 								return;
+							case KEY_VANILLA_STYLE:
 							case KEY_SEASONAL_THEME:
 							case KEY_SEASONAL_HEMISPHERE:
 							case KEY_GROUND_BLENDING:
@@ -2028,6 +2043,10 @@ public class HdPlugin extends Plugin {
 							case KEY_LEGACY_TOB_ENVIRONMENT:
 								reloadEnvironments = true;
 								break;
+							case KEY_VANILLA_STYLE:
+								recompilePrograms = true;
+								recreateShadowMapFbo = true;
+								// fall-through
 							case KEY_SEASONAL_THEME:
 							case KEY_SEASONAL_HEMISPHERE:
 								reloadEnvironments = true;

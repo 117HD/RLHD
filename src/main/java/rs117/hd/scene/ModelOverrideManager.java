@@ -13,6 +13,7 @@ import net.runelite.api.*;
 import net.runelite.api.gameval.*;
 import net.runelite.client.callback.ClientThread;
 import rs117.hd.HdPlugin;
+import rs117.hd.config.SeasonalTheme;
 import rs117.hd.renderer.zone.SceneManager;
 import rs117.hd.scene.model_overrides.ModelOverride;
 import rs117.hd.utils.FileWatcher;
@@ -129,8 +130,18 @@ public class ModelOverrideManager {
 		startUp();
 	}
 
+	public static boolean isOverrideAllowed(
+		@Nullable SeasonalTheme overrideTheme,
+		SeasonalTheme currentTheme,
+		boolean vanillaStyle
+	) {
+		if (overrideTheme == null)
+			return !vanillaStyle; // Only seasonal overrides apply in vanilla style
+		return overrideTheme == currentTheme;
+	}
+
 	private void addOverride(@Nullable ModelOverride override, GamevalManager.Handle gamevals) {
-		if (override == null || override.seasonalTheme != null && override.seasonalTheme != plugin.configSeasonalTheme)
+		if (override == null || !isOverrideAllowed(override.seasonalTheme, plugin.configSeasonalTheme, plugin.configVanillaStyle))
 			return;
 
 		for (int id : override.npcIds)
