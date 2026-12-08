@@ -32,6 +32,7 @@ import rs117.hd.opengl.uniforms.UBOWaterTypes;
 import rs117.hd.renderer.Renderer;
 import rs117.hd.scene.EnvironmentManager;
 import rs117.hd.scene.MaterialManager;
+import rs117.hd.scene.ProceduralGenerator;
 import rs117.hd.scene.SceneContext;
 import rs117.hd.scene.SkyManager;
 import rs117.hd.scene.WaterTypeManager;
@@ -42,9 +43,12 @@ import rs117.hd.scene.ground_materials.GroundMaterial;
 import rs117.hd.scene.materials.Material;
 import rs117.hd.scene.model_overrides.ModelOverride;
 import rs117.hd.scene.tile_overrides.TileOverride;
+import rs117.hd.scene.water_types.WaterType;
 import rs117.hd.utils.ColorUtils;
 import rs117.hd.utils.DeveloperTools;
+import rs117.hd.utils.GsonUtils;
 import rs117.hd.utils.HDVariables;
+import rs117.hd.utils.ResourcePath;
 
 import static org.mockito.Mockito.*;
 
@@ -380,5 +384,101 @@ public class VanillaPlusTest {
 			.map(Field::getName).toArray(String[]::new);
 		int gamma = Arrays.asList(fields).indexOf("gammaCorrection");
 		Assert.assertEquals("vanillaBrightness", fields[gamma + 1]);
+	}
+
+	@Test
+	public void testWaterKeepsVanillaColors() throws ReflectiveOperationException {
+		var previousWater = WaterType.WATER;
+		var previousSwampWater = WaterType.SWAMP_WATER_FLAT;
+		WaterType.WATER = mock(WaterType.class);
+		WaterType.SWAMP_WATER_FLAT = mock(WaterType.class);
+		try {
+			for (boolean vanillaPlus : new boolean[] { false, true }) {
+				var waterTypeManager = mock(WaterTypeManager.class);
+				when(waterTypeManager.getFallback(anyInt())).thenReturn(WaterType.WATER);
+				var proceduralGenerator = new ProceduralGenerator();
+				inject(proceduralGenerator, "plugin", createPlugin(mockConfig(vanillaPlus, "seasonalTheme", SeasonalTheme.WINTER)));
+				inject(proceduralGenerator, "waterTypeManager", waterTypeManager);
+
+				// Vanilla+ draws water with the game's textures, so seasonal tile colors, such as snow on the underlay
+				// beneath water along a shore, must not shade it, just like they don't affect 117 HD's water
+				for (int textureId : new int[] { 1, 24, 25, 150 })
+					Assert.assertEquals("Texture " + textureId, vanillaPlus, proceduralGenerator.isVanillaPlusWater(textureId));
+				for (int textureId : new int[] { -1, 0, 27, 44 })
+					Assert.assertFalse("Texture " + textureId, proceduralGenerator.isVanillaPlusWater(textureId));
+
+				Assert.assertSame(
+					vanillaPlus ? WaterType.NONE : WaterType.WATER,
+					proceduralGenerator.seasonalWaterType(TileOverride.NONE, 1));
+			}
+		} finally {
+			WaterType.WATER = previousWater;
+			WaterType.SWAMP_WATER_FLAT = previousSwampWater;
+		}
+	}
+
+	private static Material[] loadMaterials(HdPlugin plugin) throws ReflectiveOperationException {
+		inject(plugin, "gson", GsonUtils.wrap(new Gson()));
+		var materialManager = new MaterialManager();
+		inject(materialManager, "plugin", plugin);
+		inject(materialManager, "vars", plugin.vars);
+		Field path = MaterialManager.class.getDeclaredField("MATERIALS_PATH");
+		path.setAccessible(true);
+		Method load = MaterialManager.class.getDeclaredMethod("loadMaterials", ResourcePath.class);
+		load.setAccessible(true);
+		return (Material[]) load.invoke(materialManager, path.get(null));
+	}
+
+	private static Map<String, String> roofTextures(boolean vanillaPlus, boolean modelTextures, SeasonalTheme season)
+		throws ReflectiveOperationException {
+		var plugin = createPlugin(mockConfig(vanillaPlus, "seasonalTheme", season, "modelTextures", modelTextures));
+		plugin.vars = new HDVariables();
+		inject(plugin.vars, "plugin", plugin);
+		var materials = loadMaterials(plugin);
+
+		var textures = new HashMap<String, String>();
+		for (var roof : ROOFS) {
+			var original = Arrays.stream(materials).filter(m -> roof.equals(m.name)).findFirst().orElseThrow();
+			var replacement = MaterialManager.resolveReplacement(original, materials, plugin.vars);
+			textures.put(roof, replacement.resolveTextureOwner().name);
+		}
+		return textures;
+	}
+
+	private static final String[] ROOFS = {
+		"ROOF_SHINGLES_RED",
+		"ROOF_SHINGLES_GRAY",
+		"ROOF_BRICK_TILE",
+		"ROOF_BRICK_TILE_GREEN",
+		"ROOF_BRICK_TILE_DARK",
+		"ROOF_SLATE",
+		"ROOF_WOODEN_SLATE"
+	};
+
+	@Test
+	public void testWinterRoofs() throws ReflectiveOperationException {
+		var snowyRoofs = Map.of(
+			"ROOF_SHINGLES_RED", "WINTER_HD_ROOF_SHINGLES_RED",
+			"ROOF_SHINGLES_GRAY", "WINTER_HD_ROOF_SHINGLES_GRAY",
+			"ROOF_BRICK_TILE", "WINTER_HD_ROOF_BRICK_TILES",
+			"ROOF_BRICK_TILE_GREEN", "WINTER_HD_ROOF_BRICK_TILES",
+			"ROOF_BRICK_TILE_DARK", "WINTER_HD_ROOF_BRICK_TILES",
+			"ROOF_SLATE", "WINTER_HD_ROOF_SLATE",
+			"ROOF_WOODEN_SLATE", "WINTER_HD_ROOF_WOODEN_SLATE"
+		);
+
+		// Vanilla+ snows every roof that 117 HD does, using the same winter textures
+		Assert.assertEquals(snowyRoofs, roofTextures(false, true, SeasonalTheme.WINTER));
+		Assert.assertEquals(snowyRoofs, roofTextures(true, true, SeasonalTheme.WINTER));
+
+		// Outside of winter, Vanilla+ keeps the vanilla roof textures
+		var summer = roofTextures(true, true, SeasonalTheme.SUMMER);
+		for (var roof : ROOFS)
+			Assert.assertEquals(roof, summer.get(roof));
+
+		// 117 HD without model textures is left as it was
+		var withoutModelTextures = roofTextures(false, false, SeasonalTheme.WINTER);
+		Assert.assertEquals("ROOF_SHINGLES_GRAY", withoutModelTextures.get("ROOF_SHINGLES_GRAY"));
+		Assert.assertEquals("WINTER_HD_ROOF_SLATE", withoutModelTextures.get("ROOF_SLATE"));
 	}
 }

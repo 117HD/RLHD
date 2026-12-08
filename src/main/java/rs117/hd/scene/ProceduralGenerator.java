@@ -336,28 +336,40 @@ public class ProceduralGenerator {
 
 		// As a fallback, always consider vanilla textured water tiles as water
 		// We purposefully ignore material replacements here such as ice from the winter theme
-		if (waterType == WaterType.NONE) {
-			if (130 <= textureId && textureId <= 189 || textureId == 208) {
-				// New sailing water textures
-				waterType = waterTypeManager.getFallback(textureId);
-			} else {
-				switch (textureId) {
-					case 1:
-					case 24:
-						waterType = WaterType.WATER; // This used to be WATER_FLAT, but for sailing we want translucent water
-						break;
-					case 25:
-						waterType = WaterType.SWAMP_WATER_FLAT;
-						break;
-				}
-			}
-		}
+		if (waterType == WaterType.NONE)
+			waterType = fallbackWaterType(textureId);
 
 		// Disable the winter theme ice
 //		if (waterType == WaterType.WATER && plugin.configSeasonalTheme == SeasonalTheme.WINTER)
 //			return WaterType.ICE;
 
 		return waterType;
+	}
+
+	private WaterType fallbackWaterType(int textureId) {
+		if (130 <= textureId && textureId <= 189 || textureId == 208) {
+			// New sailing water textures
+			return waterTypeManager.getFallback(textureId);
+		}
+
+		switch (textureId) {
+			case 1:
+			case 24:
+				return WaterType.WATER; // This used to be WATER_FLAT, but for sailing we want translucent water
+			case 25:
+				return WaterType.SWAMP_WATER_FLAT;
+			default:
+				return WaterType.NONE;
+		}
+	}
+
+	/**
+	 * Vanilla+ draws water with the game's own textures, but tile overrides shouldn't recolor it,
+	 * since 117 HD never applies tile override colors to water either. Otherwise, water tiles on top of
+	 * underlays which turn snowy in winter would be shaded differently from the rest of the water.
+	 */
+	public boolean isVanillaPlusWater(int textureId) {
+		return plugin.configVanillaPlus && fallbackWaterType(textureId) != WaterType.NONE;
 	}
 
 	private static boolean[] getTileOverlayTris(int tileShapeIndex) {
