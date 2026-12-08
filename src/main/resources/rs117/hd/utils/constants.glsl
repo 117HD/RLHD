@@ -68,6 +68,7 @@
 
 #include NEBULAE
 
+#include VANILLA_PLUS
 #include VANILLA_COLOR_BANDING
 #include UNDO_VANILLA_SHADING
 #include LEGACY_GREY_COLORS

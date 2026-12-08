@@ -341,6 +341,43 @@ public class ModelOverride
 				override.clearIds();
 	}
 
+	/**
+	 * Create the override which Vanilla+ uses in place of this one. Models are drawn as they are in vanilla,
+	 * so this only keeps which textures are used for vanilla-textured faces, since that is how seasonal foliage
+	 * is picked for each kind of tree, along with detail culling exemptions, which don't affect the look.
+	 * This should be called after normalizing, so that 117 HD's own model textures have already been removed.
+	 *
+	 * @return an override which still needs to be normalized, or null if there's nothing left to keep
+	 */
+	@Nullable
+	public ModelOverride vanillaPlusOverride() {
+		Map<Material, ModelOverride> textureOverrides = null;
+		if (materialOverrides != null) {
+			for (var entry : materialOverrides.entrySet()) {
+				var texture = entry.getValue().textureMaterial;
+				if (texture == Material.NONE)
+					continue;
+				if (textureOverrides == null)
+					textureOverrides = new HashMap<>();
+				textureOverrides.put(entry.getKey(), new ModelOverride().textureMaterial(texture));
+			}
+		}
+
+		if (textureMaterial == Material.NONE && textureOverrides == null && !disableDetailCulling)
+			return null;
+
+		return new ModelOverride()
+			.description(description)
+			.areas(areas)
+			.npcIds(npcIds)
+			.objectIds(objectIds)
+			.projectileIds(projectileIds)
+			.graphicsObjectIds(graphicsObjectIds)
+			.textureMaterial(textureMaterial)
+			.materialOverrides(textureOverrides)
+			.disableDetailCulling(disableDetailCulling);
+	}
+
 	public ModelOverride copy() {
 		var copy = new ModelOverride(
 			description,

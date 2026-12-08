@@ -19,6 +19,7 @@ layout(std140) uniform UBOGlobal {
     float colorBlindnessIntensity;
     float glareIntensity;
     float gammaCorrection;
+    float vanillaBrightness;
     float saturation;
 	float contrast;
     int colorFilterPrevious;

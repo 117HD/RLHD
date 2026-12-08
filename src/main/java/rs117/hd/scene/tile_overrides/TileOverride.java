@@ -20,6 +20,7 @@ import rs117.hd.scene.ground_materials.GroundMaterial;
 import rs117.hd.scene.water_types.WaterType;
 import rs117.hd.utils.ExpressionParser;
 import rs117.hd.utils.ExpressionPredicate;
+import rs117.hd.utils.HDVariables;
 import rs117.hd.utils.Props;
 import rs117.hd.utils.VariableSupplier;
 
@@ -72,8 +73,11 @@ public class TileOverride {
 	public transient int[] ids;
 	public transient boolean queriedAsOverlay;
 	public transient TileOverride replacement;
+	public transient boolean seasonal;
 	@Nonnull
 	private transient List<Map.Entry<ExpressionPredicate, TileOverride>> replacements = Collections.emptyList();
+	@Nonnull
+	private transient List<TileOverride> seasonalReplacements = Collections.emptyList();
 
 	private TileOverride(@Nullable String name, GroundMaterial groundMaterial) {
 		this.name = name;
@@ -152,6 +156,7 @@ public class TileOverride {
 
 		if (rawReplacements != null) {
 			replacements = new ArrayList<>();
+			boolean isAlwaysReplaced = false;
 			for (var entry : rawReplacements.entrySet()) {
 				var name = entry.getKey();
 				TileOverride replacement = null;
@@ -175,7 +180,8 @@ public class TileOverride {
 					}
 				}
 
-				var result = parseExpression(ExpressionParser.mergeJsonExpressions("||", entry.getValue()), constants);
+				var expression = ExpressionParser.mergeJsonExpressions("||", entry.getValue());
+				var result = parseExpression(expression, constants);
 				if (Props.DEVELOPMENT && result instanceof ExpressionParser.Expression) {
 					var expr = (ExpressionParser.Expression) result;
 					// Ensure all variables are defined
@@ -199,12 +205,64 @@ public class TileOverride {
 				}
 
 				replacements.add(Map.entry(predicate, replacement));
+				// Keep track of reachable replacements which depend on the seasonal theme
+				if (!isAlwaysReplaced && dependsOnSeasonalTheme(expression)) {
+					if (seasonalReplacements.isEmpty())
+						seasonalReplacements = new ArrayList<>();
+					seasonalReplacements.add(replacement);
+				}
+				isAlwaysReplaced |= isConstant;
 
 				// Skip parsing the remaining unnecessary replacements, unless in development mode, where we want to parse all anyway
 				if (isConstant && !Props.DEVELOPMENT)
 					break;
 			}
 		}
+	}
+
+	private static boolean dependsOnSeasonalTheme(String expression) {
+		var unresolved = parseExpression(expression);
+		return
+			unresolved instanceof ExpressionParser.Expression &&
+			((ExpressionParser.Expression) unresolved).variables.contains(HDVariables.VAR_SEASONAL_THEME);
+	}
+
+	/**
+	 * Mark overrides which only apply due to the current seasonal theme, along with any overrides they may be replaced by.
+	 * Requires the overrides to be normalized first.
+	 */
+	public static void markSeasonalOverrides(TileOverride[] overrides) {
+		for (var override : overrides)
+			for (var replacement : override.seasonalReplacements)
+				replacement.markSeasonal();
+	}
+
+	private void markSeasonal() {
+		if (seasonal || this == NONE)
+			return;
+		seasonal = true;
+		for (var entry : replacements) {
+			entry.getValue().markSeasonal();
+			// Any further replacements can't be reached
+			if (entry.getKey() == ExpressionPredicate.TRUE)
+				break;
+		}
+	}
+
+	/**
+	 * Strip everything except for color adjustments, leaving tiles textured and shaped as they are in vanilla.
+	 */
+	public void keepOnlyColorAdjustments() {
+		groundMaterial = GroundMaterial.NONE;
+		waterType = WaterType.NONE;
+		blended = true;
+		blendedAsOpposite = false;
+		forced = false;
+		depthTested = false;
+		doubleSidedFaces = false;
+		uvOrientation = 0;
+		uvScale = 1;
+		heightOffset = 0;
 	}
 
 	public TileOverride resolveConstantReplacements() {

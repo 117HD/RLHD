@@ -203,7 +203,8 @@ public class SkyManager {
 	}
 
 	public void updateConfig() {
-		configCycle = config.daylightCycle();
+		// Vanilla+ has no day & night cycle, and uses the game's sky color instead
+		configCycle = plugin.configVanillaPlus ? DaylightCycle.OFF : config.daylightCycle();
 		configMoonBehavior = config.moonBehavior();
 		configMoonPhase = configMoonBehavior == MoonBehavior.DISABLED ? MoonPhase.FIRST_QUARTER : config.moonPhase();
 		configCycleDuration = max(1e-6f, (float) config.customCycleDurationMinutes());

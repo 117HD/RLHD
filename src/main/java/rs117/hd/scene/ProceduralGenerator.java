@@ -29,6 +29,7 @@ import javax.inject.Inject;
 import javax.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
+import rs117.hd.HdPlugin;
 import rs117.hd.renderer.legacy.LegacySceneContext;
 import rs117.hd.scene.materials.Material;
 import rs117.hd.scene.model_overrides.ModelOverride;
@@ -77,6 +78,9 @@ public class ProceduralGenerator {
 			/* 10 */ { true, true, true, false, false, false },
 			/* 11 */ { true, true, false, false, false, false },
 		};
+
+	@Inject
+	private HdPlugin plugin;
 
 	@Inject
 	private TileOverrideManager tileOverrideManager;
@@ -324,6 +328,10 @@ public class ProceduralGenerator {
 	}
 
 	public WaterType seasonalWaterType(TileOverride override, int textureId) {
+		// Vanilla+ draws water using the game's own textures, without 117 HD's water surfaces or underwater terrain
+		if (plugin.configVanillaPlus)
+			return WaterType.NONE;
+
 		var waterType = override.waterType;
 
 		// As a fallback, always consider vanilla textured water tiles as water

@@ -396,7 +396,8 @@ public class EnvironmentManager {
 		sceneContext.environments.clear();
 		for (int i = 0; i < environments.length; i++) {
 			Environment environment = environments[i];
-			if (sceneContext.sceneBounds.intersects(environment.area.aabbs)) {
+			// Vanilla+ uses the default environment everywhere, so there's no fog, lighting or sky color per area
+			if (!plugin.configVanillaPlus && sceneContext.sceneBounds.intersects(environment.area.aabbs)) {
 				log.debug("Added environment: {}", environment);
 				sceneContext.environments.add(environment);
 			}

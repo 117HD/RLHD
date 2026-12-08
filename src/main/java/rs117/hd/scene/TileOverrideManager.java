@@ -125,6 +125,14 @@ public class TileOverrideManager {
 				}
 			}
 
+			if (plugin.configVanillaPlus) {
+				// Vanilla+ only keeps the color changes of seasonal overrides, such as snow in winter
+				TileOverride.markSeasonalOverrides(allOverrides);
+				for (var override : allOverrides)
+					if (override.seasonal)
+						override.keepOnlyColorAdjustments();
+			}
+
 			anyMatchOverrides = anyMatch;
 			idMatchOverrides = idMatch;
 			OVERRIDES = allOverrides;
@@ -242,13 +250,20 @@ public class TileOverrideManager {
 
 		final TileOverride override = getOverrideBeforeReplacements(worldPos, ids);
 		if (override.isConstant())
-			return override;
+			return filterForVanillaPlus(override);
 
 		final var vars = SceneContext.TILE_OVERRIDE_VARIABLES.get();
 		vars.setTile(tile);
 		TileOverride replacement = override.resolveReplacements(vars);
 		vars.setTile(null); // Avoid accidentally keeping the old scene in memory
-		return replacement;
+		return filterForVanillaPlus(replacement);
+	}
+
+	private TileOverride filterForVanillaPlus(TileOverride override) {
+		// Leave the tile as it is in vanilla, unless the seasonal theme changes it
+		if (plugin.configVanillaPlus && !override.seasonal)
+			return TileOverride.NONE;
+		return override;
 	}
 
 	@Nonnull
