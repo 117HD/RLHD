@@ -99,6 +99,8 @@ public class TileOverrideManager {
 				"textures", "groundTextures"
 			));
 
+			// Normalize everything first, so replacements can be followed when filtering below
+			var invalid = new HashSet<TileOverride>();
 			for (int i = 0; i < allOverrides.length; i++) {
 				var override = allOverrides[i];
 				try {
@@ -106,8 +108,13 @@ public class TileOverrideManager {
 					override.normalize(allOverrides, tileOverrideVars);
 				} catch (Exception ex) {
 					log.warn("Skipping invalid tile override '{}':", override.name, ex);
-					continue;
+					invalid.add(override);
 				}
+			}
+
+			for (var override : allOverrides) {
+				if (invalid.contains(override))
+					continue;
 
 				if (override.area == Area.NONE)
 					continue;
@@ -246,13 +253,20 @@ public class TileOverrideManager {
 
 		final TileOverride override = getOverrideBeforeReplacements(worldPos, ids);
 		if (override.isConstant())
-			return override;
+			return applyStyle(override);
 
 		final var vars = SceneContext.TILE_OVERRIDE_VARIABLES.get();
 		vars.setTile(tile);
 		TileOverride replacement = override.resolveReplacements(vars);
 		vars.setTile(null); // Avoid accidentally keeping the old scene in memory
-		return replacement;
+		return applyStyle(replacement);
+	}
+
+	private TileOverride applyStyle(TileOverride resolved) {
+		// In vanilla style, a tile which didn't resolve to a seasonal override is left untouched
+		if (plugin.configVanillaStyle && !TileOverride.isSeasonalName(resolved.name))
+			return TileOverride.NONE;
+		return resolved;
 	}
 
 	@Nonnull

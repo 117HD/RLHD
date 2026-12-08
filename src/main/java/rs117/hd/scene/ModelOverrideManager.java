@@ -141,8 +141,17 @@ public class ModelOverrideManager {
 	}
 
 	private void addOverride(@Nullable ModelOverride override, GamevalManager.Handle gamevals) {
-		if (override == null || !isOverrideAllowed(override.seasonalTheme, plugin.configSeasonalTheme, plugin.configVanillaStyle))
+		if (override == null)
 			return;
+
+		if (!isOverrideAllowed(override.seasonalTheme, plugin.configSeasonalTheme, plugin.configVanillaStyle)) {
+			if (!plugin.configVanillaStyle || override.seasonalTheme != null)
+				return;
+			override = override.seasonalFoliageOnly();
+			if (override == null)
+				return;
+			override.normalize(plugin);
+		}
 
 		for (int id : override.npcIds)
 			addEntry(ModelHash.TYPE_NPC, id, override, gamevals);

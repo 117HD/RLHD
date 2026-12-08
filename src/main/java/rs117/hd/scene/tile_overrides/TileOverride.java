@@ -217,10 +217,10 @@ public class TileOverride {
 	public boolean isSeasonal() {
 		if (isSeasonalName(name))
 			return true;
-		if (rawReplacements != null)
-			for (var replacementName : rawReplacements.keySet())
-				if (isSeasonalName(replacementName))
-					return true;
+		// Many overrides only reach a seasonal one indirectly, e.g. through SEASONAL_GRASS
+		for (var entry : replacements)
+			if (entry.getValue().isSeasonal())
+				return true;
 		return false;
 	}
 

@@ -1,6 +1,7 @@
 package rs117.hd.tests;
 
 import java.util.HashSet;
+import java.util.Map;
 import net.runelite.client.config.ConfigItem;
 import org.junit.Assert;
 import org.junit.Test;
@@ -9,6 +10,8 @@ import rs117.hd.config.SeasonalTheme;
 import rs117.hd.scene.EnvironmentManager;
 import rs117.hd.scene.ModelOverrideManager;
 import rs117.hd.scene.environments.Environment;
+import rs117.hd.scene.materials.Material;
+import rs117.hd.scene.model_overrides.ModelOverride;
 import rs117.hd.scene.tile_overrides.TileOverride;
 
 public class VanillaStyleTest {
@@ -63,5 +66,24 @@ public class VanillaStyleTest {
 		Assert.assertTrue(TileOverride.isSeasonalName("AUTUMN_GRASS"));
 		Assert.assertFalse(TileOverride.isSeasonalName("GRASS_1"));
 		Assert.assertFalse(TileOverride.isSeasonalName(null));
+	}
+
+	@Test
+	public void testSeasonalFoliageOnly() {
+		var autumnLeaves = new Material().seasonalFoliage(true);
+		var override = new ModelOverride()
+			.uvScale(.8f)
+			.materialOverrides(Map.of(Material.NONE, new ModelOverride().textureMaterial(autumnLeaves)));
+
+		var reduced = override.seasonalFoliageOnly();
+
+		Assert.assertNotNull(reduced);
+		Assert.assertEquals(1, reduced.uvScale, 0);
+		Assert.assertSame(autumnLeaves, reduced.materialOverrides.get(Material.NONE).textureMaterial);
+		// Nothing to keep without seasonal leaves
+		Assert.assertNull(new ModelOverride().seasonalFoliageOnly());
+		Assert.assertNull(new ModelOverride()
+			.materialOverrides(Map.of(Material.NONE, new ModelOverride().textureMaterial(new Material())))
+			.seasonalFoliageOnly());
 	}
 }

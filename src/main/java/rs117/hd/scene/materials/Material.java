@@ -145,6 +145,10 @@ public class Material {
 		return name;
 	}
 
+	public boolean isSeasonalFoliage() {
+		return seasonalFoliage;
+	}
+
 	public boolean isVanillaReplacement() {
 		return vanillaTextureIndex != -1 && (parent == null || parent.vanillaTextureIndex != vanillaTextureIndex);
 	}

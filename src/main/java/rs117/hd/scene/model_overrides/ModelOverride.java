@@ -341,6 +341,36 @@ public class ModelOverride
 				override.clearIds();
 	}
 
+	/**
+	 * A reduced override which only swaps in seasonal leaf textures, for use in vanilla style.
+	 * Autumn colors are assigned per tree by non-seasonal overrides, which are otherwise skipped.
+	 *
+	 * @return an override which still needs to be normalized, or null if there's nothing seasonal to keep
+	 */
+	@Nullable
+	public ModelOverride seasonalFoliageOnly() {
+		if (hide || materialOverrides == null)
+			return null;
+
+		var leaves = new HashMap<Material, ModelOverride>();
+		for (var entry : materialOverrides.entrySet()) {
+			var texture = entry.getValue().textureMaterial;
+			if (texture.isSeasonalFoliage())
+				leaves.put(entry.getKey(), new ModelOverride().textureMaterial(texture));
+		}
+		if (leaves.isEmpty())
+			return null;
+
+		return new ModelOverride()
+			.description(description)
+			.areas(areas)
+			.npcIds(npcIds)
+			.objectIds(objectIds)
+			.projectileIds(projectileIds)
+			.graphicsObjectIds(graphicsObjectIds)
+			.materialOverrides(leaves);
+	}
+
 	public ModelOverride copy() {
 		var copy = new ModelOverride(
 			description,
