@@ -4430,9 +4430,6 @@
       "FARMING_BORDER_CORNER",
       "FARMING_BORDER_STRAIGHT_DARK",
       "FARMING_BORDER_CORNER_DARK",
-      "KEBOS_FARMING_GUILD_BORDER_STRAIGHT",
-      "KEBOS_FARMING_GUILD_BORDER_CORNER",
-      "KEBOS_FARMING_GUILD_BORDER_CORNER_OUTSIDE",
       "GRASS_1",
       "GRASS_4",
       "GRASS_1_SWAMP",
@@ -79277,7 +79274,6 @@
     "uvType": "BOX",
     "uvScale": 1.5,
     "uvOrientation": 256,
-    "depthBias": 50,
     "objectIds": [
       "LUC2_GT_HENGE_PUZZLE_BASE_09",
       "LUC2_GT_HENGE_PUZZLE_BASE_10",
