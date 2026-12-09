@@ -498,6 +498,12 @@ public class ExpressionParser {
 				return new Expression(op, l, r, asExpression(t), isInParentheses);
 			}
 
+			// Short-circuit logical operators with a constant operand, such as seasonal theme conditions
+			if (op == Operator.AND && (Boolean.FALSE.equals(l) || Boolean.FALSE.equals(r)))
+				return false;
+			if (op == Operator.OR && (Boolean.TRUE.equals(l) || Boolean.TRUE.equals(r)))
+				return true;
+
 			var expr = this;
 			if (l != left || r != right)
 				expr = new Expression(op, l, r, null, isInParentheses);

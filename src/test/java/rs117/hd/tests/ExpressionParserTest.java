@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import org.junit.Assert;
 import org.junit.Test;
 import rs117.hd.config.SeasonalTheme;
+import rs117.hd.utils.ExpressionParser;
 import rs117.hd.utils.VariableSupplier;
 
 import static rs117.hd.utils.ExpressionParser.parseExpression;
@@ -50,6 +51,11 @@ public class ExpressionParserTest {
 		Assert.assertFalse(parsePredicate("!( blending )").test(vars));
 		Assert.assertEquals(false, parseExpression("!true"));
 		Assert.assertEquals(true, parseExpression("SUMMER == 1", name -> SeasonalTheme.valueOf(name).ordinal()));
+		VariableSupplier blendingOnly = name -> "blending".equals(name) ? true : null;
+		Assert.assertEquals(false, parseExpression("!blending && l < 20", blendingOnly));
+		Assert.assertEquals(false, parseExpression("l < 20 && !blending", blendingOnly));
+		Assert.assertEquals(true, parseExpression("blending || l < 20", blendingOnly));
+		Assert.assertTrue(parseExpression("blending && l < 20", blendingOnly) instanceof ExpressionParser.Expression);
 
 		assertThrows(() -> parseExpression("unexpected ( indeed"));
 		assertThrows(() -> parseExpression("(5 + ( missing paren)"));

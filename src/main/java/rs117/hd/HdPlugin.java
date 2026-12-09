@@ -79,6 +79,7 @@ import rs117.hd.config.ColorFilter;
 import rs117.hd.config.DefaultBoolean;
 import rs117.hd.config.DefaultSkyColor;
 import rs117.hd.config.DynamicLights;
+import rs117.hd.config.FogDepthMode;
 import rs117.hd.config.GroundBlending;
 import rs117.hd.config.SeasonalHemisphere;
 import rs117.hd.config.SeasonalTheme;
@@ -416,6 +417,7 @@ public class HdPlugin extends Plugin {
 	public UBOLights uboLightsCulling;
 
 	// Configs used frequently enough to be worth caching
+	public boolean configVanillaPlus;
 	public boolean configGroundTextures;
 	public boolean configGroundBlending;
 	public boolean configGroundBlendingColors;
@@ -456,6 +458,7 @@ public class HdPlugin extends Plugin {
 	public int configExpandedMapLoadingChunks;
 	public float configNightBrightness;
 	public DefaultSkyColor configDefaultSkyColor;
+	public FogDepthMode configFogDepthMode;
 	public DynamicLights configDynamicLights;
 	public ShadowMode configShadowMode;
 	public SeasonalTheme configSeasonalTheme;
@@ -986,8 +989,8 @@ public class HdPlugin extends Plugin {
 			.define("TILED_LIGHTING_LAYER_COUNT", configDynamicLights.getTiledLightingLayers())
 			.define("TILED_LIGHTING_TILE_SIZE", TILED_LIGHTING_TILE_SIZE)
 			.define("MAX_LIGHT_COUNT", configTiledLighting ? UBOLights.MAX_LIGHTS : configDynamicLights.getMaxSceneLights())
-			.define("NORMAL_MAPPING", config.normalMapping())
-			.define("PARALLAX_OCCLUSION_MAPPING", config.parallaxOcclusionMapping())
+			.define("NORMAL_MAPPING", config.normalMapping() && !configVanillaPlus)
+			.define("PARALLAX_OCCLUSION_MAPPING", config.parallaxOcclusionMapping() && !configVanillaPlus)
 			.define("SHADOW_MODE", configShadowMode)
 			.define("TERRAIN_SHADOWS", configTerrainShadows)
 			.define("TERRAIN_ONLY_PASS", false)
@@ -998,6 +1001,7 @@ public class HdPlugin extends Plugin {
 			.define("DAYLIGHT_CYCLE", !skyManager.isCycleDisabled())
 			.define("POINT_SPRITES", config.pointSprites().get(true))
 			.define("NEBULAE", config.enableNebulae())
+			.define("VANILLA_PLUS", configVanillaPlus)
 			.define("VANILLA_COLOR_BANDING", config.vanillaColorBanding())
 			.define("UNDO_VANILLA_SHADING", configShadingMode.undoVanillaShading)
 			.define("LEGACY_GREY_COLORS", configLegacyGreyColors)
@@ -1799,6 +1803,7 @@ public class HdPlugin extends Plugin {
 	private void updateCachedConfigs() {
 		VALIDATE_SHADERS = config.validateShaders().get(log.isDebugEnabled() && NVIDIA_GPU);
 
+		configVanillaPlus = config.vanillaPlus();
 		configExpandedMapLoadingChunks = useLowMemoryMode ? 0 : config.expandedMapLoadingChunks();
 		configNightBrightness = config.nightBrightness() / 100f;
 		configShadowMode = config.shadowMode();
@@ -1825,6 +1830,7 @@ public class HdPlugin extends Plugin {
 		configModelBatching = config.modelBatching();
 		configModelCaching = config.modelCaching();
 		configDefaultSkyColor = config.defaultSkyColor();
+		configFogDepthMode = config.fogDepthMode();
 		configDynamicLights = config.dynamicLights();
 		configTiledLighting = config.tiledLighting().get(!OLD_INTEL_GPU);
 		configTiledLightingImageLoadStore = config.imageLoadStore().get(true);
@@ -1848,7 +1854,7 @@ public class HdPlugin extends Plugin {
 		configFrameSynchronization = config.frameSynchronization().get(true);
 		configRecolorGroundObjects = config.recolorGroundObjects();
 
-		var newColorFilter = config.colorFilter();
+		var newColorFilter = configVanillaPlus ? ColorFilter.NONE : config.colorFilter();
 		if (newColorFilter != configColorFilter) {
 			configColorFilterPrevious = configColorFilter;
 			configColorFilter = newColorFilter;
@@ -1857,6 +1863,33 @@ public class HdPlugin extends Plugin {
 		if (configColorFilter == ColorFilter.CEL_SHADING) {
 			configGroundTextures = false;
 			configModelTextures = false;
+		}
+
+		if (configVanillaPlus) {
+			// Turn off everything which makes 117 HD look different from the GPU plugin, except for seasonal themes.
+			// Tile overrides, model overrides and environments are also limited to seasonal changes by their managers.
+			configShadowMode = ShadowMode.OFF;
+			configShadowsEnabled = false;
+			configTerrainShadows = false;
+			configVanillaShadowMode = VanillaShadowMode.SHOW;
+			configHideFakeShadows = false;
+			configDynamicLights = DynamicLights.NONE;
+			configShadingMode = ShadingMode.VANILLA;
+			configUnlitFaceColors = configShadingMode.unlitFaceColors;
+			configUndoVanillaShading = configShadingMode.undoVanillaShading;
+			configLegacyGreyColors = false;
+			configGroundTextures = false;
+			configModelTextures = false;
+			configGroundBlending = false;
+			configGroundBlendingColors = false;
+			configGroundBlendingTextures = false;
+			configWindDisplacement = false;
+			configCharacterDisplacement = false;
+			configDefaultSkyColor = DefaultSkyColor.RUNELITE;
+			configOverrideSky = true;
+			// The GPU plugin has no environmental fog, but it does have a static fog depth option
+			if (configFogDepthMode == FogDepthMode.DYNAMIC)
+				configFogDepthMode = FogDepthMode.NONE;
 		}
 
 		if (configSeasonalTheme == SeasonalTheme.AUTOMATIC) {
@@ -1953,6 +1986,7 @@ public class HdPlugin extends Plugin {
 							case KEY_INDIRECT_DRAW:
 							case KEY_STORAGE_BUFFERS:
 							case KEY_SHADING_MODE:
+							case KEY_VANILLA_PLUS:
 								restartPlugin();
 								// since we'll be restarting the plugin anyway, skip pending changes
 								return;
@@ -2170,6 +2204,14 @@ public class HdPlugin extends Plugin {
 		if (config.useLegacyBrightness())
 			return 1;
 		return 100f / config.brightness();
+	}
+
+	/**
+	 * The exponent which the GPU plugin applies to colors and textures, based on the in-game brightness setting.
+	 */
+	public float getVanillaBrightness() {
+		var textureProvider = client.getTextureProvider();
+		return textureProvider == null ? 1 : (float) textureProvider.getBrightness();
 	}
 
 	@Subscribe(priority = -1) // Run after the low detail plugin

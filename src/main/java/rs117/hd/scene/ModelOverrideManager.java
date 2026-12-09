@@ -75,6 +75,17 @@ public class ModelOverrideManager {
 						continue;
 					}
 
+					if (plugin.configVanillaPlus && override.seasonalTheme == null) {
+						// Vanilla+ keeps seasonal overrides as they are, but other overrides only keep their texture
+						// assignments, since those decide which seasonal foliage each kind of tree uses
+						var vanillaPlusOverride = override.vanillaPlusOverride();
+						if (vanillaPlusOverride != null) {
+							vanillaPlusOverride.normalize(plugin);
+							addOverride(vanillaPlusOverride, gamevals);
+						}
+						continue;
+					}
+
 					addOverride(override, gamevals);
 
 					if (override.hideInAreas.length > 0) {

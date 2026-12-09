@@ -3159,7 +3159,7 @@
       "WATER_FLAT_2",
       "WATER_FLAT"
     ],
-    "replacementCondition": "season == SeasonalTheme.WINTER"
+    "replacementCondition": "season == SeasonalTheme.WINTER && !vanillaPlus"
   },
   {
     "name": "ICE_1_HIGHGLOSS",
@@ -3824,6 +3824,32 @@
       "ROOF_WOODEN_SLATE"
     ],
     "replacementCondition": "season == SeasonalTheme.WINTER"
+  },
+  {
+    "name": "VANILLA_PLUS_WINTER_ROOF_SHINGLES_RED",
+    "parent": "WINTER_HD_ROOF_SHINGLES_RED",
+    "materialsToReplace": [
+      "ROOF_SHINGLES_RED"
+    ],
+    "replacementCondition": "season == SeasonalTheme.WINTER && vanillaPlus"
+  },
+  {
+    "name": "VANILLA_PLUS_WINTER_ROOF_SHINGLES_GRAY",
+    "parent": "WINTER_HD_ROOF_SHINGLES_GRAY",
+    "materialsToReplace": [
+      "ROOF_SHINGLES_GRAY"
+    ],
+    "replacementCondition": "season == SeasonalTheme.WINTER && vanillaPlus"
+  },
+  {
+    "name": "VANILLA_PLUS_WINTER_ROOF_BRICK_TILES",
+    "parent": "WINTER_HD_ROOF_BRICK_TILES",
+    "materialsToReplace": [
+      "ROOF_BRICK_TILE",
+      "ROOF_BRICK_TILE_GREEN",
+      "ROOF_BRICK_TILE_DARK"
+    ],
+    "replacementCondition": "season == SeasonalTheme.WINTER && vanillaPlus"
   },
   {
     "name": "WINTER_JAGGED_STONE_TILE",
