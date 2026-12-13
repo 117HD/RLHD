@@ -7994,7 +7994,7 @@
   },
   {
     "description": "Mount Karuulm - Rock - Walls",
-    "baseMaterial": "ROCK_3_SMOOTH",
+    "baseMaterial": "ROCK_3_SMOOTH_LIGHT",
     "uvType": "BOX",
     "uvScale": 0.66,
     "objectIds": [
@@ -8020,7 +8020,7 @@
   },
   {
     "description": "Mount Karuulm - Rock - Walls",
-    "baseMaterial": "ROCK_3_SMOOTH",
+    "baseMaterial": "ROCK_3_SMOOTH_LIGHT",
     "uvType": "BOX",
     "uvScale": 0.66,
     "depthBias": 1,
@@ -8036,7 +8036,7 @@
   },
   {
     "description": "Mount Karuulm - Rock - Walls - Sulphur",
-    "baseMaterial": "ROCK_3_SMOOTH",
+    "baseMaterial": "ROCK_3_SMOOTH_LIGHT",
     "uvType": "BOX",
     "uvScale": 0.66,
     "depthBias": 1,
@@ -8052,7 +8052,7 @@
   },
   {
     "description": "Mount Karuulm - Rock - Building walls",
-    "baseMaterial": "ROCK_3_SMOOTH",
+    "baseMaterial": "ROCK_3_SMOOTH_LIGHT",
     "uvType": "BOX",
     "uvOrientation": 256,
     "uvScale": 0.66,
@@ -8070,7 +8070,7 @@
       {
         "description": "Sulfur stone",
         "colors": "h == 8",
-        "baseMaterial": "ROCK_3_SMOOTH",
+        "baseMaterial": "ROCK_3_SMOOTH_LIGHT",
         "uvType": "BOX",
         "uvScale": 0.66
       }
@@ -47490,6 +47490,7 @@
         "description": "Stone Bricks",
         "colors": "h == 5",
         "baseMaterial": "ROCK_3_SMOOTH",
+        "shiftLightness": -5,
         "uvType": "BOX",
         "uvScale": 0.8,
         "uvOrientation": 128
@@ -68264,7 +68265,8 @@
     "uvType": "BOX",
     "uvScale": 0.6,
     "objectIds": [
-      "CAULDRON"
+      "CAULDRON",
+      "CAULDRON_GENERIC_DRINK"
     ],
     "colorOverrides": [
       {
@@ -72038,6 +72040,9 @@
     "baseMaterial": "LEAF_VEINS",
     "uvType": "BOX",
     "uvScale": 0.5,
+    "undoVanillaShading": false,
+    "upwardsNormals": true,
+    "shiftLightness": -4,
     "uvOrientation": 42,
     "objectIds": [
       "PLANT_FERN01_SHORT01",
@@ -72050,6 +72055,9 @@
     "baseMaterial": "LEAF_VEINS",
     "uvType": "BOX",
     "uvScale": 0.4,
+    "undoVanillaShading": false,
+    "upwardsNormals": true,
+    "shiftLightness": -5,
     "windDisplacementMode": "OBJECT_NO_GROUND_DISPLACEMENT",
     "objectIds": [
       "MM_HERB_DEAD",
@@ -72072,6 +72080,9 @@
     "uvType": "BOX",
     "uvScale": 0.4,
     "uvOrientation": 172,
+    "undoVanillaShading": false,
+    "upwardsNormals": true,
+    "shiftLightness": -4,
     "windDisplacementMode": "OBJECT_NO_GROUND_DISPLACEMENT",
     "objectIds": [
       "PLANT_FERN01_TALL01",
@@ -72081,12 +72092,19 @@
   },
   {
     "description": "Aldarin - Mixology - Stone -  Mastering Mixology Staircase",
-    "baseMaterial": "ROCK_3_SMOOTH",
+    "baseMaterial": "ROCK_6",
     "uvType": "BOX",
     "uvOrientation": 343,
     "objectIds": [
       "MM_LAB_STAIRS",
       "MM_LAB_STAIRS_ENTRY"
+    ]
+  },
+  {
+    "description": "Aldarin - Mixology - Godrays",
+    "undoVanillaShading": false,
+    "objectIds": [
+      "MM_LAB_LIGHT_GODRAY02_LARGE01_BRIGHT01"
     ]
   },
   {
@@ -72165,7 +72183,8 @@
       {
         "description": "Glass",
         "colors": "a < 255",
-        "baseMaterial": "BLANK_GLOSS"
+        "baseMaterial": "BLANK_GLOSS",
+        "undoVanillaShading": false
       },
       {
         "description": "Plants",
@@ -72264,7 +72283,9 @@
   },
   {
     "description": "Varlamore - Mastering Mixology - Wooden - Metallic - Bank Chest",
-    "baseMaterial": "WOOD_GRAIN_3",
+    "baseMaterial": "WOOD_GRAIN_3_LIGHT",
+    "undoVanillaShading": false,
+    "maxLightness": 15,
     "uvType": "BOX",
     "uvScale": 0.4,
     "uvOrientation": 512,
@@ -72332,6 +72353,7 @@
   {
     "description": "Varlamore - Mastering Mixology - Mixing Vessel",
     "baseMaterial": "SLIME_GRUNGE_LIGHT",
+    "undoVanillaShading": false,
     "objectIds": [
       "MM_LAB_VESSEL_EMPTY",
       "MM_LAB_VESSEL_READY_MAL",
@@ -72348,7 +72370,8 @@
     "colorOverrides": [
       {
         "colors": "a == 255 && h == 0 && s == 0",
-        "baseMaterial": "METALLIC_1_LIGHT_SEMIGLOSS"
+        "baseMaterial": "METALLIC_1_LIGHT_SEMIGLOSS",
+        "undoVanillaShading": false
       },
       {
         "description": "Wood base",
@@ -72356,7 +72379,8 @@
         "baseMaterial": "WOOD_GRAIN_3",
         "uvType": "BOX",
         "uvScale": 0.4,
-        "uvOrientation": 512
+        "uvOrientation": 512,
+        "undoVanillaShading": false
       },
       {
         "description": "Stone body",
@@ -72364,17 +72388,20 @@
         "baseMaterial": "SMOOTH_STONE",
         "uvType": "BOX",
         "uvScale": 0.8,
-        "uvOrientation": 768
+        "uvOrientation": 768,
+        "undoVanillaShading": false
       },
       {
         "colors": "a < 255 && s == 0",
-        "baseMaterial": "BLANK_GLOSS"
+        "baseMaterial": "BLANK_GLOSS",
+        "undoVanillaShading": false
       }
     ]
   },
   {
     "description": "Varlamore - Mastering Mixology - Retort",
     "baseMaterial": "SLIME_GRUNGE_LIGHT",
+    "undoVanillaShading": false,
     "objectIds": [
       "MM_LAB_MACHINE_RETORT_EMPTY",
       "MM_LAB_MACHINE_RETORT_MAL",
@@ -72391,12 +72418,14 @@
     "colorOverrides": [
       {
         "colors": "a == 255 && h == 0 && s == 0",
-        "baseMaterial": "METALLIC_1_LIGHT_SEMIGLOSS"
+        "baseMaterial": "METALLIC_1_LIGHT_SEMIGLOSS",
+        "undoVanillaShading": false
       },
       {
         "description": "Wood base",
         "colors": "h == 5 && s == 4 || h == 5 && s == 5",
         "baseMaterial": "WOOD_GRAIN_3",
+        "undoVanillaShading": false,
         "uvType": "BOX",
         "uvScale": 0.4,
         "uvOrientation": 512
@@ -72405,6 +72434,7 @@
         "description": "Stone body",
         "colors": "h == 5 || h == 6",
         "baseMaterial": "SMOOTH_STONE",
+        "undoVanillaShading": false,
         "uvType": "BOX",
         "uvScale": 0.8,
         "uvOrientation": 768
@@ -72415,6 +72445,7 @@
       },
       {
         "colors": "h == 4 || h == 8",
+        "undoVanillaShading": false,
         "baseMaterial": "GRUNGE_3_SMOOTH"
       }
     ]
@@ -72422,6 +72453,7 @@
   {
     "description": "Varlamore - Mastering Mixology - Agitator",
     "baseMaterial": "SLIME_GRUNGE_LIGHT",
+    "undoVanillaShading": false,
     "objectIds": [
       "MM_LAB_MACHINE_AGITATOR_AAA",
       "MM_LAB_MACHINE_AGITATOR_AA1",
@@ -72446,6 +72478,7 @@
         "baseMaterial": "WOOD_GRAIN_3",
         "uvType": "BOX",
         "uvScale": 0.4,
+        "undoVanillaShading": false,
         "uvOrientation": 512
       },
       {
@@ -72453,19 +72486,23 @@
         "colors": "h == 5 || h == 6",
         "baseMaterial": "SMOOTH_STONE",
         "uvType": "BOX",
+        "undoVanillaShading": false,
         "uvScale": 0.8,
         "uvOrientation": 768
       },
       {
         "colors": "a < 255 && s == 0",
         "baseMaterial": "BLANK_GLOSS",
-        "depthBias": 50
+        "undoVanillaShading": false,
+        "depthBias": 50,
+        "shiftLightness": -8
       }
     ]
   },
   {
     "description": "Varlamore - Mastering Mixology - Alembic",
     "baseMaterial": "SLIME_GRUNGE_LIGHT",
+    "undoVanillaShading": false,
     "objectIds": [
       "MM_LAB_MACHINE_ALEMBIC_EMPTY",
       "MM_LAB_MACHINE_ALEMBIC_MAL",
@@ -72482,12 +72519,14 @@
     "colorOverrides": [
       {
         "colors": "a == 255 && h == 0 && s == 0",
-        "baseMaterial": "METALLIC_1_LIGHT_SEMIGLOSS"
+        "baseMaterial": "METALLIC_1_LIGHT_SEMIGLOSS",
+        "undoVanillaShading": false
       },
       {
         "description": "Wood base",
         "colors": "h == 5 && s == 4 || h == 5 && s == 5",
         "baseMaterial": "WOOD_GRAIN_3",
+        "undoVanillaShading": false,
         "uvType": "BOX",
         "uvScale": 0.4,
         "uvOrientationZ": 512,
@@ -72497,6 +72536,7 @@
         "description": "Stone body",
         "colors": "h == 5 || h == 6",
         "baseMaterial": "SMOOTH_STONE",
+        "undoVanillaShading": false,
         "uvType": "BOX",
         "uvScale": 0.8,
         "uvOrientation": 768
@@ -72505,6 +72545,7 @@
         "description": "Bellows",
         "colors": "h == 7",
         "baseMaterial": "CARPET_LIGHT",
+        "undoVanillaShading": false,
         "uvType": "BOX",
         "uvScale": 0.4,
         "uvOrientation": 89
@@ -72519,13 +72560,15 @@
       },
       {
         "colors": "a < 255 && s == 0",
-        "baseMaterial": "BLANK_GLOSS"
+        "baseMaterial": "BLANK_GLOSS",
+        "undoVanillaShading": false
       }
     ]
   },
   {
     "description": "Varlamore - Mastering Mixology - Mixer",
     "baseMaterial": "SLIME_GRUNGE_LIGHT",
+    "undoVanillaShading": false,
     "objectIds": [
       "MM_LAB_MIXER01_EMPTY",
       "MM_LAB_MIXER02_EMPTY",
@@ -72547,7 +72590,8 @@
       {
         "description": "Metal",
         "colors": "a == 255 && h == 0 && s == 0",
-        "baseMaterial": "METALLIC_1_LIGHT_SEMIGLOSS"
+        "baseMaterial": "METALLIC_1_LIGHT_SEMIGLOSS",
+        "undoVanillaShading": false
       },
       {
         "description": "Wood base",
@@ -72555,7 +72599,8 @@
         "baseMaterial": "WOOD_GRAIN_3",
         "uvType": "BOX",
         "uvScale": 0.4,
-        "uvOrientation": 512
+        "uvOrientation": 512,
+        "undoVanillaShading": false
       },
       {
         "description": "Stone body",
@@ -72563,30 +72608,35 @@
         "baseMaterial": "SMOOTH_STONE",
         "uvType": "BOX",
         "uvScale": 0.8,
-        "uvOrientation": 768
+        "uvOrientation": 768,
+        "undoVanillaShading": false
       },
       {
         "description": "Paper",
         "colors": "h == 7 || h == 8",
-        "baseMaterial": "GRUNGE_3"
+        "baseMaterial": "GRUNGE_3",
+        "undoVanillaShading": false
       },
       {
         "description": "Glass",
         "colors": "a < 255 && s == 0",
-        "baseMaterial": "BLANK_GLOSS"
+        "baseMaterial": "BLANK_GLOSS",
+        "undoVanillaShading": false
       }
     ]
   },
   {
     "description": "Varlamore - Mastering Mixology - Hopper",
     "baseMaterial": "SLIME_GRUNGE_LIGHT",
+    "undoVanillaShading": false,
     "objectIds": [
       "MM_LAB_HOPPER"
     ],
     "colorOverrides": [
       {
         "colors": "a == 255 && h == 0 && s == 0",
-        "baseMaterial": "METALLIC_1_LIGHT_SEMIGLOSS"
+        "baseMaterial": "METALLIC_1_LIGHT_SEMIGLOSS",
+        "undoVanillaShading": false
       },
       {
         "description": "Wood base",
@@ -72594,7 +72644,8 @@
         "baseMaterial": "WOOD_GRAIN_3",
         "uvType": "BOX",
         "uvScale": 0.4,
-        "uvOrientation": 512
+        "uvOrientation": 512,
+        "undoVanillaShading": false
       },
       {
         "description": "Stone body",
@@ -72602,13 +72653,15 @@
         "baseMaterial": "SMOOTH_STONE_LIGHT",
         "uvType": "BOX",
         "uvScale": 0.8,
-        "uvOrientation": 768
+        "uvOrientation": 768,
+        "undoVanillaShading": false
       }
     ]
   },
   {
     "description": "Varlamore - Mastering Mixology - Conveyor Belt",
     "baseMaterial": "GRAY_75",
+    "undoVanillaShading": false,
     "uvScale": 0.4,
     "objectIds": [
       "MM_LAB_CONVEYOR"
@@ -72616,12 +72669,14 @@
     "colorOverrides": [
       {
         "colors": "a == 255 && h == 0 && s == 0",
-        "baseMaterial": "METALLIC_1_LIGHT_SEMIGLOSS"
+        "baseMaterial": "METALLIC_1_LIGHT_SEMIGLOSS",
+        "undoVanillaShading": false
       },
       {
         "description": "Wood base",
         "colors": "h == 5 && s == 4 || h == 5 && s == 5",
         "baseMaterial": "WOOD_GRAIN_3",
+        "undoVanillaShading": false,
         "uvType": "BOX",
         "uvScale": 0.4,
         "uvOrientation": 512
@@ -72630,6 +72685,7 @@
         "description": "Stone body",
         "colors": "h == 5 || h == 6",
         "baseMaterial": "SMOOTH_STONE",
+        "undoVanillaShading": false,
         "uvType": "BOX",
         "uvScale": 0.8,
         "uvOrientation": 768
@@ -72639,13 +72695,15 @@
   {
     "description": "Varlamore - Mastering Mixology - Herb Grinder",
     "baseMaterial": "SLIME_GRUNGE",
+    "undoVanillaShading": false,
     "objectIds": [
       "MM_LAB_MILL"
     ],
     "colorOverrides": [
       {
         "colors": "a == 255 && h == 0 && s == 0",
-        "baseMaterial": "METALLIC_1_LIGHT_SEMIGLOSS"
+        "baseMaterial": "METALLIC_1_LIGHT_SEMIGLOSS",
+        "undoVanillaShading": false
       },
       {
         "description": "Wood base",
@@ -72653,7 +72711,8 @@
         "baseMaterial": "WOOD_GRAIN_3",
         "uvType": "BOX",
         "uvScale": 0.4,
-        "uvOrientation": 512
+        "uvOrientation": 512,
+        "undoVanillaShading": false
       },
       {
         "description": "Stone body",
@@ -72661,7 +72720,8 @@
         "baseMaterial": "SMOOTH_STONE",
         "uvType": "BOX",
         "uvScale": 0.8,
-        "uvOrientation": 768
+        "uvOrientation": 768,
+        "undoVanillaShading": false
       }
     ]
   },
@@ -73295,8 +73355,9 @@
         "baseMaterial": "LEAF_VEINS",
         "colors": "h >= 10",
         "uvType": "BOX",
-        "uvScale": 0.6,
-        "uvOrientation": 89
+        "uvScale": 0.4,
+        "uvOrientation": 89,
+        "undoVanillaShading": false
       },
       {
         "description": "Stem",
@@ -82289,7 +82350,7 @@
       {
         "description": "Lava",
         "colors": "h >= 29",
-        "baseMaterial": "GRAY_75",
+        "baseMaterial": "GRAY_80",
         "receiveShadows": false
       },
       {
@@ -82317,7 +82378,7 @@
       {
         "description": "Lava",
         "colors": "h >= 29",
-        "baseMaterial": "GRAY_75",
+        "baseMaterial": "GRAY_80",
         "receiveShadows": false
       },
       {
@@ -82332,10 +82393,9 @@
   {
     "description": "Mount Karuulm - Rock - Lava edges",
     "baseMaterial": "ROCK_3_SEMI_SMOOTH",
+    "disableDetailCulling": true,
     "uvType": "BOX",
     "objectIds": [
-      "BRIMSTONE_LAVABUBBLES",
-      "BRIMSTONE_LAVAFIRE",
       "BRIMSTONE_FALLOFF_0",
       "BRIMSTONE_FALLOFF_1",
       "BRIMSTONE_FALLOFF_2",
@@ -82353,7 +82413,7 @@
       {
         "description": "Lava",
         "colors": "h >= 29",
-        "baseMaterial": "GRAY_75",
+        "baseMaterial": "GRAY_80",
         "receiveShadows": false
       },
       {
@@ -82362,6 +82422,42 @@
         "baseMaterial": "ROCK_6_LIGHT",
         "uvType": "BOX",
         "depthBias": 1
+      }
+    ]
+  },
+  {
+    "description": "Mount Karuulm - Rock - Lava Fire",
+    "baseMaterial": "GRAY_70",
+    "receiveShadows": false,
+    "upwardsNormals": true,
+    "disableDetailCulling": true,
+    "uvType": "BOX",
+    "objectIds": [
+      "BRIMSTONE_LAVAFIRE"
+    ],
+    "colorOverrides": [
+      {
+        "description": "Lava",
+        "colors": "h >= 29 && a == 255",
+        "baseMaterial": "GRAY_80",
+        "receiveShadows": false,
+        "upwardsNormals": true
+      }
+    ]
+  },
+  {
+    "description": "Mount Karuulm - Rock - Lava Bubbles",
+    "disableDetailCulling": true,
+    "objectIds": [
+      "BRIMSTONE_LAVABUBBLES"
+    ],
+    "colorOverrides": [
+      {
+        "description": "Lava",
+        "colors": "h >= 29",
+        "baseMaterial": "GRAY_80",
+        "receiveShadows": false,
+        "upwardsNormals": true
       }
     ]
   },
@@ -97854,6 +97950,7 @@
     ],
     "colorOverrides": [
       {
+        "baseMaterial": "NONE",
         "description": "Baked in Shadow - Hide",
         "colors": [ "s == 0 && a < 255" ],
         "hide": true
