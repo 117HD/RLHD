@@ -1,5 +1,6 @@
 package rs117.hd.scene;
 
+import java.nio.FloatBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -22,8 +23,13 @@ import static rs117.hd.utils.MathUtils.*;
 @Singleton
 @Slf4j
 public class DisplacementManager {
+	// Legacy renderer: positions are looped over in the compute shader via a UBO
 	public static final int MAX_CHARACTER_POSITION_COUNT = 50;
+	// Zone renderer: positions are baked into the displacement texture, so many more can be afforded
+	public static final int MAX_CHARACTER_DISPLACEMENT_MAP_COUNT = 400;
 	public static final int MAX_BOAT_COUNT = 20;
+	public static final int CHARACTER_DISPLACEMENT_MAP_RESOLUTION = 512;
+	public static final int CHARACTER_DISPLACEMENT_MAP_SIZE = 64 * LOCAL_TILE_SIZE; // Centered on the local player
 
 	private static final Comparator<CharacterPositionPair> CHARACTER_POSITION_PAIR_COMPARATOR =
 		Comparator.comparingDouble(p -> p.dist);
@@ -45,7 +51,7 @@ public class DisplacementManager {
 
 	private final boolean[] groundItems = new boolean[EXTENDED_SCENE_SIZE * EXTENDED_SCENE_SIZE];
 
-	private final ArrayList<CharacterPositionPair> characterPositionsPairs = new ArrayList<>(MAX_CHARACTER_POSITION_COUNT);
+	private final ArrayList<CharacterPositionPair> characterPositionsPairs = new ArrayList<>(MAX_CHARACTER_DISPLACEMENT_MAP_COUNT);
 	private int writtenCharacterPositions;
 	private float playerPosX, playerPosZ;
 
@@ -162,6 +168,20 @@ public class DisplacementManager {
 		}
 
 		Arrays.fill(groundItems, false);
+	}
+
+	public int writeCharacterPositions(FloatBuffer buffer) {
+		final int count = min(writtenCharacterPositions, MAX_CHARACTER_DISPLACEMENT_MAP_COUNT);
+		writtenCharacterPositions = 0;
+
+		for (int i = 0; i < count; i++) {
+			CharacterPositionPair pair = characterPositionsPairs.get(i);
+			pair.dist = Float.MAX_VALUE;
+			buffer.put(pair.x).put(pair.z).put(pair.radius).put(pair.strength);
+		}
+
+		Arrays.fill(groundItems, false);
+		return count;
 	}
 
 	private static class CharacterPositionPair {

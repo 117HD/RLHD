@@ -5,6 +5,7 @@ import rs117.hd.config.ShadowMode;
 
 import static org.lwjgl.opengl.GL33C.*;
 import static rs117.hd.HdPlugin.TEXTURE_UNIT_GAME;
+import static rs117.hd.renderer.zone.ZoneRenderer.TEXTURE_UNIT_DISPLACEMENT_MAP;
 import static rs117.hd.renderer.zone.ZoneRenderer.TEXTURE_UNIT_FACE_INDICES;
 import static rs117.hd.renderer.zone.ZoneRenderer.TEXTURE_UNIT_MODEL_DATA;
 import static rs117.hd.renderer.zone.ZoneRenderer.TEXTURE_UNIT_TEXTURED_FACES;
@@ -13,6 +14,7 @@ public abstract class ShadowShaderProgram extends ShaderProgram {
 	protected final UniformTexture uniTextureArray = addUniformTexture("textureArray");
 	protected final UniformTexture uniTextureFaces = addUniformTexBuffer("textureFaces");
 	protected final UniformTexture uniModelData = addUniformTexBuffer("modelData");
+	protected final UniformTexture uniCharacterDisplacementMap = addUniformTexture("characterDisplacementMap");
 	protected final UniformTexture uniFaceIndices = addUniformTexBuffer("faceIndices");
 
 	protected ShadowMode mode;
@@ -21,6 +23,7 @@ public abstract class ShadowShaderProgram extends ShaderProgram {
 		super(t -> t
 			.add(GL_VERTEX_SHADER, "shadow_vert.glsl")
 			.add(GL_FRAGMENT_SHADER, "shadow_frag.glsl"));
+		uniCharacterDisplacementMap.ignoreMissing = true;
 	}
 
 	@Override
@@ -29,6 +32,7 @@ public abstract class ShadowShaderProgram extends ShaderProgram {
 		uniTextureFaces.set(TEXTURE_UNIT_TEXTURED_FACES);
 		uniModelData.set(TEXTURE_UNIT_MODEL_DATA);
 		uniFaceIndices.set(TEXTURE_UNIT_FACE_INDICES);
+		uniCharacterDisplacementMap.set(TEXTURE_UNIT_DISPLACEMENT_MAP);
 	}
 
 	@Override

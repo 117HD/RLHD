@@ -2,8 +2,6 @@
 
 #include <utils/misc.glsl>
 
-#include MAX_CHARACTER_POSITION_COUNT
-
 layout(std140) uniform UBODisplacement {
     float windDirectionX;
     float windDirectionZ;
@@ -11,8 +9,10 @@ layout(std140) uniform UBODisplacement {
     float windCeiling;
     float windOffset;
 
-    int characterPositionCount;
-    vec4 characterPositions[MAX_CHARACTER_POSITION_COUNT];
+    vec4 characterDisplacementWindow;
 } uboDisplacement;
+
+#define CHARACTER_DISPLACEMENT_MAP
+uniform sampler2D characterDisplacementMap;
 
 #define DISPLACEMENT_UBO uboDisplacement
