@@ -1272,6 +1272,7 @@ public class ZoneRenderer implements Renderer {
 				if (allowDiscard) {
 					sceneCmd.SetShader(sceneDiscardProgram);
 					sceneCmd.Disable(GL_BLEND);
+					sceneCmd.Disable(GL_CULL_FACE);
 				} else if (plugin.configDitherFade) {
 					// Without discard, dither fading writes zero alpha, which relies on blending
 					sceneCmd.Enable(GL_BLEND);
@@ -1283,8 +1284,10 @@ public class ZoneRenderer implements Renderer {
 					z.renderOpaqueLevel(sceneCmd, Zone.LEVEL_TERRAIN);
 				z.renderOpaque(sceneCmd, ctx, 0);
 
-				if (allowDiscard)
+				if (allowDiscard) {
 					sceneCmd.SetShader(sceneProgram);
+					sceneCmd.Enable(GL_CULL_FACE);
+				}
 
 				if (renderGroundLevel && z.hasGapFiller)
 					z.renderOpaqueLevel(gapFillerCmd, Zone.LEVEL_GAP_FILLER);
