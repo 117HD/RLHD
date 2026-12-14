@@ -7374,10 +7374,19 @@
     "uvOrientation": -512,
     "flatNormals": true,
     "objectIds": [
-      "SHAYZIEN_STAIRS_BOTTOM_01",
-      "SHAYZIEN_STAIRS_BOTTOM_02",
       "SHAYZIEN_MANOR_STAIRS",
       "SHAYZIEN_MANOR_STAIRSTOP"
+    ]
+  },
+  {
+    "description": "Shayzien - Wooden - Staircase 2",
+    "baseMaterial": "WOOD_GRAIN_3",
+    "uvType": "BOX",
+    "uvScale": 0.8,
+    "flatNormals": true,
+    "objectIds": [
+      "SHAYZIEN_STAIRS_BOTTOM_01",
+      "SHAYZIEN_STAIRS_BOTTOM_02"
     ]
   },
   {
