@@ -118,9 +118,22 @@ void main() {
     vec3 downDir = vec3(0, -1, 0);
     float alphaFrac = 1.0;
 
-    #if ZONE_RENDERER && DITHER_FADE
+    #if ZONE_RENDERER
         float viewZ = 1.0 - gl_FragCoord.z;
-        if (fFade > 0.0 || viewZ < NEAR_PLANE_DITHER_START) {
+        #if DITHER_FADE
+            bool ditherFading = fFade > 0.0 || viewZ < NEAR_PLANE_DITHER_START;
+        #else
+            bool ditherFading = false;
+        #endif
+        #if ALLOW_DISCARD
+            // Culling is disabled for this program so that dither fading geometry shows its backfaces
+            if (!ditherFading && !gl_FrontFacing)
+                discard;
+        #endif
+    #endif
+
+    #if ZONE_RENDERER && DITHER_FADE
+        if (ditherFading) {
             float fadeAmount = mix(1.0 - saturate(viewZ / NEAR_PLANE_DITHER_START), fFade, saturate(fFade));
             float threshold = smoothstep(0.0, 1.0, pow(fadeAmount, 1.35));
             float noise = interleavedGradientNoise(gl_FragCoord.xy);
