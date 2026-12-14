@@ -125,9 +125,9 @@ void main() {
         #else
             bool ditherFading = false;
         #endif
-        #if ALLOW_DISCARD
+        #if ALLOW_DISCARD && DITHER_FADE
             // Culling is disabled for this program so that dither fading geometry shows its backfaces
-            if (!ditherFading && !gl_FrontFacing)
+            if (viewZ > NEAR_PLANE_DITHER_START * 1.5 && !gl_FrontFacing)
                 discard;
         #endif
     #endif
