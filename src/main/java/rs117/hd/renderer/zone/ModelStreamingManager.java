@@ -520,38 +520,19 @@ public class ModelStreamingManager {
 		if (AsyncCachedModel.POOL == null)
 			return;
 
+		final var queue = zone != null ? zone.pendingModelJobs : AsyncCachedModel.INFLIGHT;
+		if(queue.isEmpty())
+			return;
+
 		frameTimer.begin(Timer.MODEL_UPLOAD_COMPLETE);
+
 		pending.clear();
 		AsyncCachedModel model;
-		while ((model = (zone != null ? zone.pendingModelJobs.poll() : AsyncCachedModel.INFLIGHT.poll())) != null)
+		while ((model = queue.poll()) != null)
 			pending.add(model);
 
-		AsyncCachedModel pendingModel;
-		boolean shouldBlock = false, hasStolen = false;
-		int idx = 0;
-		while (!pending.isEmpty()) {
-			pendingModel = pending.get(idx);
-
-			if (pendingModel.isQueued() && pendingModel.canStart()) {
-				pendingModel.waitForCompletion(); // Await will pick up work items to process synchronously if it hasn't already started
-				pending.remove(idx);
-				hasStolen = true;
-			}
-
-			if (shouldBlock && pendingModel.waitForCompletion(10))
-				pending.remove(idx);
-
-			if (pending.isEmpty())
-				break;
-
-			idx = (idx + 1) % pending.size();
-			if (idx == 0 && !shouldBlock) {
-				// We've wrapped around to the start, check if any work was stolen.
-				// If no work was stolen, the next iteration we should block since we'll never be able to steal
-				shouldBlock = !hasStolen;
-				hasStolen = false;
-			}
-		}
+		for(int idx = pending.size() - 1; idx >= 0; idx--)
+			pending.remove(idx).waitForCompletion();
 
 		frameTimer.end(Timer.MODEL_UPLOAD_COMPLETE);
 	}

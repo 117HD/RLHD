@@ -314,14 +314,6 @@ public final class AsyncCachedModel extends Job implements Model {
 	}
 
 	@Override
-	protected boolean canStart() {
-		return
-			verticesX.isCached() && verticesY.isCached() && verticesZ.isCached() &&
-			faceIndices1.isCached() && faceIndices2.isCached() && faceIndices3.isCached() &&
-			faceColors3.isCached();
-	}
-
-	@Override
 	protected void onRun() {
 		try {
 			uploadFunc.upload(

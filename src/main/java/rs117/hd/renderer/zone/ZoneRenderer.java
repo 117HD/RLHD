@@ -1216,8 +1216,6 @@ public class ZoneRenderer implements Renderer {
 				sceneCmd.SetShader(sceneProgram);
 			}
 
-			modelStreamingManager.ensureAsyncUploadsComplete(z);
-
 			final boolean hasAlpha = z.sizeA != 0 || !z.alphaModels.isEmpty();
 			if (hasAlpha) {
 				final int offset = ctx.sceneContext.sceneOffset >> 3;
@@ -1227,6 +1225,8 @@ public class ZoneRenderer implements Renderer {
 				// Only sort if the alpha will be directly visible, since shadows don't require sorting
 				if (level == 0 && (!sceneManager.isRoot(ctx) || z.inSceneFrustum))
 					z.alphaSort(lzx, lzz, sceneCamera);
+
+				modelStreamingManager.ensureAsyncUploadsComplete(z);
 
 				if (skyRenderer.castsShadows && !ctx.isSquashed && (!sceneManager.isRoot(ctx) || z.inShadowFrustum)) {
 					directionalCmd.SetShader(plugin.configShadowMode == ShadowMode.DETAILED ? detailedShadowProgram : fastShadowProgram);

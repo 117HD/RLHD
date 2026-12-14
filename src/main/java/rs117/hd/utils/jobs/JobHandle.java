@@ -243,7 +243,7 @@ final class JobHandle extends AbstractQueuedSynchronizer {
 	boolean isCompleted() { return jobState.get() == STATE_COMPLETED; }
 
 	private boolean attemptProcessItem() throws InterruptedException {
-		if (worker != null || !isInQueue() || depCount.get() != 0 || !item.canStart() || !setRunning(null))
+		if (depCount.get() != 0 || !setRunning(null))
 			return false;
 
 		try {
