@@ -26,7 +26,6 @@ package rs117.hd.renderer.zone;
 
 import com.google.inject.Injector;
 import java.io.IOException;
-import java.nio.FloatBuffer;
 import java.util.Arrays;
 import java.util.Set;
 import javax.inject.Inject;
@@ -38,14 +37,12 @@ import net.runelite.api.hooks.*;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.ui.DrawManager;
-import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.*;
 import rs117.hd.HdPlugin;
 import rs117.hd.HdPluginConfig;
 import rs117.hd.config.ColorFilter;
 import rs117.hd.config.DynamicLights;
 import rs117.hd.config.ShadowMode;
-import rs117.hd.opengl.shader.CharacterDisplacementShaderProgram;
 import rs117.hd.opengl.shader.SceneShaderProgram;
 import rs117.hd.opengl.shader.ShaderException;
 import rs117.hd.opengl.shader.ShaderIncludes;
@@ -94,9 +91,6 @@ import static rs117.hd.renderer.zone.FrameContext.VAO_OPAQUE;
 import static rs117.hd.renderer.zone.FrameContext.VAO_PLAYER;
 import static rs117.hd.renderer.zone.FrameContext.VAO_PRESCENE;
 import static rs117.hd.renderer.zone.FrameContext.VAO_SHADOW;
-import static rs117.hd.scene.DisplacementManager.CHARACTER_DISPLACEMENT_MAP_RESOLUTION;
-import static rs117.hd.scene.DisplacementManager.CHARACTER_DISPLACEMENT_MAP_SIZE;
-import static rs117.hd.scene.DisplacementManager.MAX_CHARACTER_DISPLACEMENT_MAP_COUNT;
 import static rs117.hd.utils.MathUtils.*;
 
 @Slf4j
@@ -109,6 +103,7 @@ public class ZoneRenderer implements Renderer {
 	public static final int TEXTURE_UNIT_MODEL_DATA = GL_TEXTURE0 + TEXTURE_UNIT_COUNT++;
 	public static final int TEXTURE_UNIT_FACE_INDICES = GL_TEXTURE0 + TEXTURE_UNIT_COUNT++;
 	public static final int TEXTURE_UNIT_DISPLACEMENT_MAP = GL_TEXTURE0 + TEXTURE_UNIT_COUNT++;
+	public static final int TEXTURE_UNIT_DISPLACEMENT_CURRENT = GL_TEXTURE0 + TEXTURE_UNIT_COUNT++;
 
 	private static int SHADER_STORAGE_BINDING_COUNT = 0;
 	public static final int SHADER_STORAGE_BUFFER_TEXTURED_FACES = SHADER_STORAGE_BINDING_COUNT++;
@@ -157,6 +152,9 @@ public class ZoneRenderer implements Renderer {
 	private DisplacementManager displacementManager;
 
 	@Inject
+	private DisplacementPass displacementPass;
+
+	@Inject
 	private NpcDisplacementCache npcDisplacementCache;
 
 	@Inject
@@ -190,9 +188,6 @@ public class ZoneRenderer implements Renderer {
 	private TerrainShadowShaderProgram terrainShadowProgram;
 
 	@Inject
-	private CharacterDisplacementShaderProgram characterDisplacementProgram;
-
-	@Inject
 	private JobSystem jobSystem;
 
 	@Inject
@@ -214,13 +209,6 @@ public class ZoneRenderer implements Renderer {
 	public final CommandBuffer directionalCmd = new CommandBuffer("Directional");
 	public final CommandBuffer terrainShadowCmd = new CommandBuffer("TerrainShadow");
 
-	private int fboCharacterDisplacement;
-	private int texCharacterDisplacement;
-	private int vaoCharacterDisplacement;
-	private int vboCharacterDisplacement;
-	private int characterDisplacementCount;
-	private float characterDisplacementOriginX, characterDisplacementOriginZ;
-	private final FloatBuffer characterDisplacementInstances = BufferUtils.createFloatBuffer(MAX_CHARACTER_DISPLACEMENT_MAP_COUNT * 4);
 
 	private GLBuffer indirectDrawCmds;
 	public static GpuIntBuffer indirectDrawCmdsStaging;
@@ -326,7 +314,7 @@ public class ZoneRenderer implements Renderer {
 
 	@Override
 	public void initializeShaders(ShaderIncludes includes) throws ShaderException, IOException {
-		characterDisplacementProgram.compile(includes);
+		displacementPass.initializeShaders(includes);
 		sceneProgram.compile(includes);
 		sceneDiscardProgram.compile(includes);
 		sceneDynamicProgram.compile(includes);
@@ -339,7 +327,7 @@ public class ZoneRenderer implements Renderer {
 
 	@Override
 	public void destroyShaders() {
-		characterDisplacementProgram.destroy();
+		displacementPass.destroyShaders();
 		sceneProgram.destroy();
 		sceneDiscardProgram.destroy();
 		sceneDynamicProgram.destroy();
@@ -351,7 +339,8 @@ public class ZoneRenderer implements Renderer {
 	}
 
 	private void initializeBuffers() {
-		initializeCharacterDisplacementMap();
+		displacementPass.initialize();
+		renderState.reset();
 
 		eboAlpha = new GLBuffer.EBO("eboAlpha", GL_STREAM_DRAW);
 		eboAlpha.initialize(MiB);
@@ -369,7 +358,7 @@ public class ZoneRenderer implements Renderer {
 	}
 
 	private void destroyBuffers() {
-		destroyCharacterDisplacementMap();
+		displacementPass.destroy();
 
 		for (int i = 0; i < FRAMES_IN_FLIGHT; i++) {
 			if (frameContexts[i] != null)
@@ -392,119 +381,6 @@ public class ZoneRenderer implements Renderer {
 		if (indirectDrawCmdsStaging != null)
 			indirectDrawCmdsStaging.destroy();
 		indirectDrawCmdsStaging = null;
-	}
-
-	private void initializeCharacterDisplacementMap() {
-		texCharacterDisplacement = glGenTextures();
-		glActiveTexture(TEXTURE_UNIT_DISPLACEMENT_MAP);
-		glBindTexture(GL_TEXTURE_2D, texCharacterDisplacement);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-		glTexImage2D(
-			GL_TEXTURE_2D,
-			0,
-			GL_RGBA16F,
-			CHARACTER_DISPLACEMENT_MAP_RESOLUTION,
-			CHARACTER_DISPLACEMENT_MAP_RESOLUTION,
-			0,
-			GL_RGBA,
-			GL_FLOAT,
-			0
-		);
-
-		fboCharacterDisplacement = glGenFramebuffers();
-		glBindFramebuffer(GL_FRAMEBUFFER, fboCharacterDisplacement);
-		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texCharacterDisplacement, 0);
-
-		// One instance per character, rendered as a quad generated from gl_VertexID
-		vaoCharacterDisplacement = glGenVertexArrays();
-		vboCharacterDisplacement = glGenBuffers();
-		glBindVertexArray(vaoCharacterDisplacement);
-		glBindBuffer(GL_ARRAY_BUFFER, vboCharacterDisplacement);
-		glBufferData(GL_ARRAY_BUFFER, MAX_CHARACTER_DISPLACEMENT_MAP_COUNT * 4L * Float.BYTES, GL_STREAM_DRAW);
-		glVertexAttribPointer(0, 4, GL_FLOAT, false, 4 * Float.BYTES, 0);
-		glEnableVertexAttribArray(0);
-		glVertexAttribDivisor(0, 1);
-
-		glBindVertexArray(0);
-		glBindFramebuffer(GL_FRAMEBUFFER, plugin.awtContext.getFramebuffer(false));
-		renderState.reset();
-		checkGLErrors();
-	}
-
-	private void destroyCharacterDisplacementMap() {
-		if (fboCharacterDisplacement != 0)
-			glDeleteFramebuffers(fboCharacterDisplacement);
-		fboCharacterDisplacement = 0;
-
-		if (texCharacterDisplacement != 0)
-			glDeleteTextures(texCharacterDisplacement);
-		texCharacterDisplacement = 0;
-
-		if (vboCharacterDisplacement != 0)
-			glDeleteBuffers(vboCharacterDisplacement);
-		vboCharacterDisplacement = 0;
-
-		if (vaoCharacterDisplacement != 0)
-			glDeleteVertexArrays(vaoCharacterDisplacement);
-		vaoCharacterDisplacement = 0;
-	}
-
-	private void updateCharacterDisplacement() {
-		characterDisplacementCount = 0;
-		if (!plugin.configCharacterDisplacement)
-			return;
-
-		var localPlayer = client.getLocalPlayer();
-		var lp = localPlayer == null ? null : localPlayer.getLocalLocation();
-		if (lp != null) {
-			// Snap to whole texels to avoid shimmering as the player moves
-			float texelSize = (float) CHARACTER_DISPLACEMENT_MAP_SIZE / CHARACTER_DISPLACEMENT_MAP_RESOLUTION;
-			characterDisplacementOriginX = floor(lp.getX() / texelSize) * texelSize - CHARACTER_DISPLACEMENT_MAP_SIZE / 2f;
-			characterDisplacementOriginZ = floor(lp.getY() / texelSize) * texelSize - CHARACTER_DISPLACEMENT_MAP_SIZE / 2f;
-		}
-		uboDisplacement.characterDisplacementWindow.set(
-			characterDisplacementOriginX,
-			characterDisplacementOriginZ,
-			1f / CHARACTER_DISPLACEMENT_MAP_SIZE,
-			0
-		);
-
-		characterDisplacementInstances.clear();
-		characterDisplacementCount = displacementManager.writeCharacterPositions(characterDisplacementInstances);
-		characterDisplacementInstances.flip();
-		if (characterDisplacementCount > 0) {
-			glBindBuffer(GL_ARRAY_BUFFER, vboCharacterDisplacement);
-			glBufferSubData(GL_ARRAY_BUFFER, 0, characterDisplacementInstances);
-		}
-	}
-
-	private void characterDisplacementPass() {
-		if (!plugin.configCharacterDisplacement || fboCharacterDisplacement == 0)
-			return;
-
-		renderState.framebuffer.set(GL_FRAMEBUFFER, fboCharacterDisplacement);
-		renderState.viewport.set(0, 0, CHARACTER_DISPLACEMENT_MAP_RESOLUTION, CHARACTER_DISPLACEMENT_MAP_RESOLUTION);
-		renderState.drawBuffer.set(GL_COLOR_ATTACHMENT0);
-		renderState.apply();
-		glClearBufferfv(GL_COLOR, 0, new float[4]);
-
-		if (characterDisplacementCount == 0)
-			return;
-
-		renderState.disable.set(GL_DEPTH_TEST);
-		renderState.disable.set(GL_CULL_FACE);
-		renderState.enable.set(GL_BLEND);
-		renderState.blendFunc.set(GL_ONE, GL_ONE, GL_ONE, GL_ONE);
-		renderState.vao.setVao(vaoCharacterDisplacement);
-		renderState.program.set(characterDisplacementProgram);
-		renderState.apply();
-
-		glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, characterDisplacementCount);
-
-		renderState.disable.set(GL_BLEND);
 	}
 
 	@Override
@@ -1004,7 +880,7 @@ public class ZoneRenderer implements Renderer {
 		frameTimer.begin(Timer.RENDER_FRAME);
 		shouldRenderScene = true;
 
-		updateCharacterDisplacement();
+		displacementPass.update();
 		uboDisplacement.upload();
 
 		checkGLErrors();
@@ -1557,7 +1433,7 @@ public class ZoneRenderer implements Renderer {
 
 			frameTimer.begin(Timer.DRAW_SUBMIT);
 			if (shouldRenderScene) {
-				characterDisplacementPass();
+				displacementPass.render(renderState);
 				tiledLightingPass();
 				directionalShadowPass();
 				scenePass();

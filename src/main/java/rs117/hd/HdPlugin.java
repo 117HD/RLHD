@@ -96,7 +96,7 @@ import rs117.hd.opengl.uniforms.UBOSky;
 import rs117.hd.opengl.uniforms.UBOUI;
 import rs117.hd.overlays.FrameTimer;
 import rs117.hd.overlays.GammaCalibrationOverlay;
-import rs117.hd.overlays.CharacterDisplacementOverlay;
+import rs117.hd.overlays.DisplacementOverlay;
 import rs117.hd.overlays.ShadowMapOverlay;
 import rs117.hd.overlays.TiledLightingOverlay;
 import rs117.hd.overlays.Timer;
@@ -336,7 +336,7 @@ public class HdPlugin extends Plugin {
 	private ShadowMapOverlay shadowMapOverlay;
 
 	@Inject
-	private CharacterDisplacementOverlay characterDisplacementOverlay;
+	private DisplacementOverlay displacementOverlay;
 
 	@Inject
 	private TiledLightingOverlay tiledLightingOverlay;
@@ -1767,7 +1767,7 @@ public class HdPlugin extends Plugin {
 		glDrawArrays(GL_TRIANGLES, 0, 3);
 
 		shadowMapOverlay.render();
-		characterDisplacementOverlay.render();
+		displacementOverlay.render();
 		gammaCalibrationOverlay.render();
 
 		// Reset

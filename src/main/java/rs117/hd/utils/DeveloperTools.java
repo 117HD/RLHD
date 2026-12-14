@@ -20,7 +20,7 @@ import rs117.hd.HdPlugin;
 import rs117.hd.HdPluginConfig;
 import rs117.hd.overlays.FrameTimerOverlay;
 import rs117.hd.overlays.LightGizmoOverlay;
-import rs117.hd.overlays.CharacterDisplacementOverlay;
+import rs117.hd.overlays.DisplacementOverlay;
 import rs117.hd.overlays.ShadowMapOverlay;
 import rs117.hd.overlays.TileInfoOverlay;
 import rs117.hd.overlays.TiledLightingOverlay;
@@ -90,7 +90,7 @@ public class DeveloperTools implements KeyListener {
 	private ShadowMapOverlay shadowMapOverlay;
 
 	@Inject
-	private CharacterDisplacementOverlay characterDisplacementOverlay;
+	private DisplacementOverlay displacementOverlay;
 
 	@Inject
 	private LightGizmoOverlay lightGizmoOverlay;
@@ -127,7 +127,7 @@ public class DeveloperTools implements KeyListener {
 			tileInfoOverlay.setActive(tileInfoOverlayEnabled);
 			frameTimerOverlay.setActive(frameTimingsOverlayEnabled);
 			shadowMapOverlay.setActive(shadowMapOverlayEnabled);
-			characterDisplacementOverlay.setActive(displacementOverlayEnabled);
+			displacementOverlay.setActive(displacementOverlayEnabled);
 			lightGizmoOverlay.setActive(lightGizmoOverlayEnabled);
 			tiledLightingOverlay.setActive(tiledLightingOverlayEnabled);
 		});
@@ -139,7 +139,7 @@ public class DeveloperTools implements KeyListener {
 		tileInfoOverlay.setActive(false);
 		frameTimerOverlay.setActive(false);
 		shadowMapOverlay.setActive(false);
-		characterDisplacementOverlay.setActive(false);
+		displacementOverlay.setActive(false);
 		lightGizmoOverlay.setActive(false);
 		tiledLightingOverlay.setActive(false);
 		hideUiEnabled = false;
@@ -174,7 +174,7 @@ public class DeveloperTools implements KeyListener {
 				shadowMapOverlay.setActive(shadowMapOverlayEnabled = !shadowMapOverlayEnabled);
 				break;
 			case "displacement":
-				characterDisplacementOverlay.setActive(displacementOverlayEnabled = !displacementOverlayEnabled);
+				displacementOverlay.setActive(displacementOverlayEnabled = !displacementOverlayEnabled);
 				break;
 			case "lights":
 				lightGizmoOverlay.setActive(lightGizmoOverlayEnabled = !lightGizmoOverlayEnabled);
@@ -367,7 +367,7 @@ public class DeveloperTools implements KeyListener {
 		} else if (KEY_TOGGLE_SHADOW_MAP_OVERLAY.matches(e)) {
 			shadowMapOverlay.setActive(shadowMapOverlayEnabled = !shadowMapOverlayEnabled);
 		} else if (KEY_TOGGLE_DISPLACEMENT_OVERLAY.matches(e)) {
-			characterDisplacementOverlay.setActive(displacementOverlayEnabled = !displacementOverlayEnabled);
+			displacementOverlay.setActive(displacementOverlayEnabled = !displacementOverlayEnabled);
 		} else if (KEY_TOGGLE_LIGHT_GIZMO_OVERLAY.matches(e)) {
 			lightGizmoOverlay.setActive(lightGizmoOverlayEnabled = !lightGizmoOverlayEnabled);
 		} else if (KEY_TOGGLE_TILED_LIGHTING_OVERLAY.matches(e)) {

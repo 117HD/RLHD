@@ -14,12 +14,12 @@ import static rs117.hd.renderer.zone.ZoneRenderer.TEXTURE_UNIT_DISPLACEMENT_MAP;
 
 @Slf4j
 @Singleton
-public class CharacterDisplacementOverlay extends ShaderOverlay<CharacterDisplacementOverlay.Shader> {
+public class DisplacementOverlay extends ShaderOverlay<DisplacementOverlay.Shader> {
 	static class Shader extends ShaderOverlay.Shader {
-		private final UniformTexture uniDisplacementMap = addUniformTexture("characterDisplacementMap");
+		private final UniformTexture uniDisplacementMap = addUniformTexture("displacementTexture");
 
 		public Shader() {
-			super(t -> t.add(GL_FRAGMENT_SHADER, "overlays/character_displacement_overlay_frag.glsl"));
+			super(t -> t.add(GL_FRAGMENT_SHADER, "overlays/displacement_overlay_frag.glsl"));
 		}
 
 		@Override

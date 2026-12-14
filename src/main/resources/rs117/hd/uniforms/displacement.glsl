@@ -9,10 +9,10 @@ layout(std140) uniform UBODisplacement {
     float windCeiling;
     float windOffset;
 
-    vec4 characterDisplacementWindow;
+    vec4 displacementWindow;
 } uboDisplacement;
 
-#define CHARACTER_DISPLACEMENT_MAP
-uniform sampler2D characterDisplacementMap;
+#define DISPLACEMENT_TEXTURE
+uniform sampler2D displacementTexture;
 
 #define DISPLACEMENT_UBO uboDisplacement

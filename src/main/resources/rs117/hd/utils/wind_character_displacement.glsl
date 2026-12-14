@@ -47,14 +47,14 @@ float getModelWindDisplacementMod(int vertexFlags) {
     return modifiers[modifierIDx];
 }
 
-#ifdef CHARACTER_DISPLACEMENT_MAP
+#ifdef DISPLACEMENT_TEXTURE
 // The map accumulates, per character, the displacement direction & falloff, which scales linearly with height * strength
-vec3 sampleCharacterDisplacement(vec2 worldPos) {
-    vec4 window = DISPLACEMENT_UBO.characterDisplacementWindow;
+vec3 sampleDisplacement(vec2 worldPos) {
+    vec4 window = DISPLACEMENT_UBO.displacementWindow;
     vec2 uv = (worldPos - window.xy) * window.z;
     if (any(lessThan(uv, vec2(0))) || any(greaterThan(uv, vec2(1))))
         return vec3(0);
-    return textureLod(characterDisplacementMap, uv, 0).xyz;
+    return textureLod(displacementTexture, uv, 0).xyz;
 }
 #else
 vec3 applyCharacterDisplacement(vec4 characterData, vec2 vertPos, float height, float strength, inout float offsetAccum) {
@@ -140,8 +140,8 @@ vec3 applyWindDisplacementVertex(
     if (windDisplacementMode == WIND_DISPLACEMENT_OBJECT) {
         vec2 worldVert = worldVertPos.xz;
 #if CHARACTER_DISPLACEMENT
-#ifdef CHARACTER_DISPLACEMENT_MAP
-        displacement += sampleCharacterDisplacement(worldVert) * (modelHeight * strength);
+#ifdef DISPLACEMENT_TEXTURE
+        displacement += sampleDisplacement(worldVert) * (modelHeight * strength);
 #else
         float fractAccum = 0.0;
         for (int i = 0; i < DISPLACEMENT_UBO.characterPositionCount; i++) {

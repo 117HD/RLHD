@@ -14,7 +14,7 @@ public abstract class ShadowShaderProgram extends ShaderProgram {
 	protected final UniformTexture uniTextureArray = addUniformTexture("textureArray");
 	protected final UniformTexture uniTextureFaces = addUniformTexBuffer("textureFaces");
 	protected final UniformTexture uniModelData = addUniformTexBuffer("modelData");
-	protected final UniformTexture uniCharacterDisplacementMap = addUniformTexture("characterDisplacementMap");
+	protected final UniformTexture uniDisplacementTexture = addUniformTexture("displacementTexture");
 	protected final UniformTexture uniFaceIndices = addUniformTexBuffer("faceIndices");
 
 	protected ShadowMode mode;
@@ -23,7 +23,7 @@ public abstract class ShadowShaderProgram extends ShaderProgram {
 		super(t -> t
 			.add(GL_VERTEX_SHADER, "shadow_vert.glsl")
 			.add(GL_FRAGMENT_SHADER, "shadow_frag.glsl"));
-		uniCharacterDisplacementMap.ignoreMissing = true;
+		uniDisplacementTexture.ignoreMissing = true;
 	}
 
 	@Override
@@ -32,7 +32,7 @@ public abstract class ShadowShaderProgram extends ShaderProgram {
 		uniTextureFaces.set(TEXTURE_UNIT_TEXTURED_FACES);
 		uniModelData.set(TEXTURE_UNIT_MODEL_DATA);
 		uniFaceIndices.set(TEXTURE_UNIT_FACE_INDICES);
-		uniCharacterDisplacementMap.set(TEXTURE_UNIT_DISPLACEMENT_MAP);
+		uniDisplacementTexture.set(TEXTURE_UNIT_DISPLACEMENT_MAP);
 	}
 
 	@Override
