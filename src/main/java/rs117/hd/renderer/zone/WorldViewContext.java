@@ -21,6 +21,7 @@ import rs117.hd.utils.DestructibleHandler;
 import rs117.hd.utils.Mat4;
 import rs117.hd.utils.buffer.GLBuffer;
 import rs117.hd.utils.collections.ConcurrentPool;
+import rs117.hd.utils.collections.PrimitiveIntArray;
 import rs117.hd.utils.jobs.JobGroup;
 
 import static org.lwjgl.opengl.GL33C.*;
@@ -62,16 +63,15 @@ public class WorldViewContext {
 	@Nullable
 	public float[] projection;
 
-	final int worldViewId;
-	final int sizeX, sizeZ;
+	public final int worldViewId;
+	public final int sizeX, sizeZ;
 	@Nullable
 	WorldViewStruct uboWorldViewStruct;
-
 	private final float[] lastProjection = Mat4.zero();
 	private final int[] lastOrigin = new int[3];
 	private int lastOrientation;
 
-	Zone[][] zones;
+	public Zone[][] zones;
 	GLBuffer vboM;
 
 	int minLevel, level, maxLevel;
@@ -80,8 +80,8 @@ public class WorldViewContext {
 	private final Comparator<Zone> alphaSortComparator = Comparator.comparingInt((Zone z) -> z.dist).reversed();
 	private final List<Zone> alphaZones = new ArrayList<>();
 
-	CommandBuffer vaoSceneCmd;
-	CommandBuffer vaoDirectionalCmd;
+	public CommandBuffer vaoSceneCmd;
+	public CommandBuffer vaoDirectionalCmd;
 	final DynamicModelVAO[][] dynamicModelVaos = new DynamicModelVAO[FRAMES_IN_FLIGHT][VAO_COUNT];
 
 	public long loadTime;
@@ -236,11 +236,13 @@ public class WorldViewContext {
 		dynamicModelVaos[plugin.frame % FRAMES_IN_FLIGHT][type].draw(cmd);
 	}
 
+	void draw(CommandBuffer cmd, int type, PrimitiveIntArray drawIndexes) {
+		dynamicModelVaos[plugin.frame % FRAMES_IN_FLIGHT][type].draw(cmd, drawIndexes.array, drawIndexes.length);
+	}
+
 	void unmap() {
-		for (int i = 0; i < VAO_COUNT; i++) {
-			final boolean shouldCoalesce = i == VAO_OPAQUE || i == VAO_PLAYER || i == VAO_SHADOW;
-			dynamicModelVaos[plugin.frame % FRAMES_IN_FLIGHT][i].unmap(shouldCoalesce);
-		}
+		for (int i = 0; i < VAO_COUNT; i++)
+			dynamicModelVaos[plugin.frame % FRAMES_IN_FLIGHT][i].unmap();
 	}
 
 	void sortStaticAlphaModels(Camera camera) {
