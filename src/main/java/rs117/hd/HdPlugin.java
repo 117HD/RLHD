@@ -84,8 +84,10 @@ import rs117.hd.config.SeasonalTheme;
 import rs117.hd.config.ShadingMode;
 import rs117.hd.config.ShadowFiltering;
 import rs117.hd.config.ShadowMode;
+import rs117.hd.config.SsaoMode;
 import rs117.hd.config.VanillaShadowMode;
 import rs117.hd.opengl.Utils;
+import rs117.hd.utils.RenderState;
 import rs117.hd.opengl.shader.ShaderException;
 import rs117.hd.opengl.shader.ShaderIncludes;
 import rs117.hd.opengl.shader.TiledLightingShaderProgram;
@@ -181,6 +183,7 @@ public class HdPlugin extends Plugin {
 	public static final int TEXTURE_UNIT_TILED_LIGHTING_MAP = GL_TEXTURE0 + TEXTURE_UNIT_COUNT++;
 	public static final int TEXTURE_UNIT_SCENE_DEPTH = GL_TEXTURE0 + TEXTURE_UNIT_COUNT++;
 	public static final int TEXTURE_UNIT_NEBULA_MAP = GL_TEXTURE0 + TEXTURE_UNIT_COUNT++;
+	public static final int TEXTURE_UNIT_SSAO = GL_TEXTURE0 + TEXTURE_UNIT_COUNT++;
 
 	public static int MAX_IMAGE_UNITS;
 	public static int IMAGE_UNIT_COUNT = 0;
@@ -411,6 +414,7 @@ public class HdPlugin extends Plugin {
 
 	public int[] tiledLightingResolution;
 	public int tiledLightingLayerCount;
+
 	public int fboTiledLighting;
 	public int texTiledLighting;
 
@@ -455,6 +459,7 @@ public class HdPlugin extends Plugin {
 	public boolean configTiledLightingImageLoadStore;
 	public boolean configUseOIT;
 	public boolean configSceneDepth;
+	public SsaoMode configSsaoMode = SsaoMode.DISABLED;
 	public boolean configOverrideSky;
 	public boolean configReduceGlareIntensity;
 	public boolean configFrameSynchronization;
@@ -995,6 +1000,9 @@ public class HdPlugin extends Plugin {
 			.define("TILED_LIGHTING_TILE_SIZE", TILED_LIGHTING_TILE_SIZE)
 			.define("TILED_LIGHTING_DEPTH_CULLING", configUseOIT && configSceneDepth)
 			.define("TILED_LIGHTING_MSAA", msaaSamples)
+			.define("SSAO", configSsaoMode != SsaoMode.DISABLED)
+			.define("SSAO_QUALITY", configSsaoMode)
+			.define("SSAO_RESOLUTION_DIVISOR", max(1, configSsaoMode.getResolutionDivisor()))
 			.define("MAX_LIGHT_COUNT", configTiledLighting ? UBOLights.MAX_LIGHTS : configDynamicLights.getMaxSceneLights())
 			.define("NORMAL_MAPPING", config.normalMapping())
 			.define("PARALLAX_OCCLUSION_MAPPING", config.parallaxOcclusionMapping())
@@ -1864,6 +1872,7 @@ public class HdPlugin extends Plugin {
 		configTiledLighting = config.tiledLighting().get(!OLD_INTEL_GPU);
 		configUseOIT = config.useOIT();
 		configSceneDepth = config.useSceneDepth();
+		configSsaoMode = configSceneDepth ? config.ssao() : SsaoMode.DISABLED;
 		configTiledLightingImageLoadStore = config.imageLoadStore().get(true);
 		configOverrideSky = config.overrideSky();
 		configDetailDrawDistance = config.detailDrawDistance();
@@ -2029,6 +2038,7 @@ public class HdPlugin extends Plugin {
 							case KEY_IMAGE_LOAD_STORE:
 							case KEY_OIT:
 							case KEY_SCENE_DEPTH:
+							case KEY_SSAO:
 							case KEY_NORMAL_MAPPING:
 							case KEY_PARALLAX_OCCLUSION_MAPPING:
 							case KEY_UI_SCALING_MODE:

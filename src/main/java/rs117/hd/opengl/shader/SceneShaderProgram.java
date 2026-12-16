@@ -7,6 +7,7 @@ import static org.lwjgl.opengl.GL33C.*;
 import static rs117.hd.HdPlugin.TEXTURE_UNIT_GAME;
 import static rs117.hd.HdPlugin.TEXTURE_UNIT_NEBULA_MAP;
 import static rs117.hd.HdPlugin.TEXTURE_UNIT_SHADOW_MAP;
+import static rs117.hd.HdPlugin.TEXTURE_UNIT_SSAO;
 import static rs117.hd.HdPlugin.TEXTURE_UNIT_TERRAIN_SHADOW_MAP;
 import static rs117.hd.HdPlugin.TEXTURE_UNIT_TILED_LIGHTING_MAP;
 import static rs117.hd.renderer.zone.ZoneRenderer.TEXTURE_UNIT_TEXTURED_FACES;
@@ -18,6 +19,7 @@ public class SceneShaderProgram extends ShaderProgram {
 	protected final UniformTexture uniTiledLightingTextureArray = addUniformTexture("tiledLightingArray");
 	protected final UniformTexture uniTextureFaces = addUniformTexture("textureFaces");
 	protected final UniformTexture uniNebulaMap = addUniformTexture("nebulaMap");
+	protected final UniformTexture uniSsao = addUniformTexture("ssaoTexture");
 
 	public SceneShaderProgram() {
 		super(t -> t
@@ -26,6 +28,7 @@ public class SceneShaderProgram extends ShaderProgram {
 		uniTiledLightingTextureArray.ignoreMissing = true;
 		uniTerrainShadowMap.ignoreMissing = true;
 		uniNebulaMap.ignoreMissing = true;
+		uniSsao.ignoreMissing = true;
 	}
 
 	protected boolean isWater() {
@@ -45,6 +48,7 @@ public class SceneShaderProgram extends ShaderProgram {
 		uniTiledLightingTextureArray.set(TEXTURE_UNIT_TILED_LIGHTING_MAP);
 		uniTextureFaces.set(TEXTURE_UNIT_TEXTURED_FACES);
 		uniNebulaMap.set(TEXTURE_UNIT_NEBULA_MAP);
+		uniSsao.set(TEXTURE_UNIT_SSAO);
 	}
 
 	public static class Water extends SceneShaderProgram {}
@@ -134,6 +138,12 @@ public class SceneShaderProgram extends ShaderProgram {
 		Legacy() {
 			shaderTemplate.add(GL_GEOMETRY_SHADER, "scene_geom.glsl");
 			uniTextureFaces.ignoreMissing = true;
+		}
+
+		@Override
+		public void compile(ShaderIncludes includes) throws ShaderException, IOException {
+			// The legacy renderer has no scene depth pass to base SSAO on
+			super.compile(includes.copy().define("SSAO", false));
 		}
 	}
 }

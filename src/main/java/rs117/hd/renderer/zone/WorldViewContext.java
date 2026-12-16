@@ -82,6 +82,7 @@ public class WorldViewContext {
 
 	CommandBuffer vaoSceneCmd;
 	CommandBuffer vaoDepthCmd;
+	CommandBuffer vaoPlayerDepthCmd;
 	CommandBuffer vaoDirectionalCmd;
 	final DynamicModelVAO[][] dynamicModelVaos = new DynamicModelVAO[FRAMES_IN_FLIGHT][VAO_COUNT];
 
@@ -114,6 +115,7 @@ public class WorldViewContext {
 
 		vaoSceneCmd = new CommandBuffer("WorldViewScene");
 		vaoDepthCmd = new CommandBuffer("WorldViewDepth");
+		vaoPlayerDepthCmd = new CommandBuffer("WorldViewPlayerDepth");
 		vaoDirectionalCmd = new CommandBuffer("WorldViewDirectional");
 
 		for (int x = 0; x < sizeX; ++x)

@@ -51,12 +51,19 @@
 #ifndef DISPLAY_LIGHTING
 #define DISPLAY_LIGHTING 0
 #endif
+#ifndef DISPLAY_SSAO
+#define DISPLAY_SSAO 0
+#endif
 
 #include MATERIAL_CONSTANTS
 #include WATER_PASS
+#include SSAO
 
 uniform sampler2DArray textureArray;
 uniform sampler2D shadowMap;
+#if SSAO
+uniform sampler2D ssaoTexture;
+#endif
 #if TERRAIN_SHADOWS
     #if SHADOW_FILTERING == SHADOW_FILTERING_PCSS
         uniform sampler2D terrainShadowMap;
@@ -528,10 +535,21 @@ vec4 shadeScene(SurfaceSample surface, vec3 viewDir, bool isUnderwater, WaterTyp
     vec3 surfaceColor = vec3(0);
     vec3 surfaceColorOut = surfaceColor * max(combinedSpecularStrength, 0.2);
 
+#if SSAO
+    float ssao = texelFetch(ssaoTexture, ivec2(gl_FragCoord.xy), 0).r;
+    ambientLightOut *= ssao;
+    skyLightOut *= ssao;
+    lightOut *= mix(1.0, ssao, 0.45); // Artisitic choice since SSAO shouldn't reeeally be applied to the directional
+
+#if DISPLAY_SSAO
+    if (DISPLAY_SSAO == 1) return vec4(vec3(ssao), 1.0);
+#endif
+#endif
 
     // apply lighting
     vec3 compositeLight = ambientLightOut + lightOut + lightSpecularOut + skyLightOut + lightningOut +
     underglowOut + pointLightsOut + pointLightsSpecularOut + surfaceColorOut + transmissionOut;
+
 
     #if DISPLAY_LIGHTING
         if (DISPLAY_LIGHTING == 1) return vec4(compositeLight, 1.0);

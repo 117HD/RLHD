@@ -43,6 +43,7 @@ import rs117.hd.HdPluginConfig;
 import rs117.hd.config.ColorFilter;
 import rs117.hd.config.DynamicLights;
 import rs117.hd.config.ShadowMode;
+import rs117.hd.config.SsaoMode;
 import rs117.hd.opengl.shader.SceneShaderProgram;
 import rs117.hd.opengl.shader.ShaderException;
 import rs117.hd.opengl.shader.ShaderIncludes;
@@ -84,6 +85,7 @@ import static rs117.hd.HdPlugin.COLOR_FILTER_FADE_DURATION;
 import static rs117.hd.HdPlugin.NEAR_PLANE;
 import static rs117.hd.HdPlugin.ORTHOGRAPHIC_ZOOM;
 import static rs117.hd.HdPlugin.SUPPORTS_INDIRECT_DRAW;
+import static rs117.hd.HdPlugin.TEXTURE_UNIT_SCENE_DEPTH;
 import static rs117.hd.HdPluginConfig.*;
 import static rs117.hd.opengl.Utils.checkGLErrors;
 import static rs117.hd.renderer.zone.WorldViewContext.VAO_ALPHA;
@@ -154,6 +156,9 @@ public class ZoneRenderer implements Renderer {
 
 	@Inject
 	private SceneShaderProgram.Depth sceneDepthProgram;
+
+	@Inject
+	private SsaoRenderer ssaoRenderer;
 
 	@Inject
 	private SceneShaderProgram.Water waterProgram;
@@ -252,6 +257,7 @@ public class ZoneRenderer implements Renderer {
 
 		skyRenderer.initialize();
 		oitRenderer.initialize();
+		ssaoRenderer.initialize();
 
 		// Force updates that only run when the cameras change
 		sceneCamera.setDirty();
@@ -264,6 +270,7 @@ public class ZoneRenderer implements Renderer {
 		pendingSceneSwap = null;
 
 		destroyBuffers();
+		ssaoRenderer.destroy();
 		skyRenderer.destroy();
 
 		jobSystem.shutDown();
@@ -357,6 +364,7 @@ public class ZoneRenderer implements Renderer {
 	public void initializeShaders(ShaderIncludes includes) throws ShaderException, IOException {
 		sceneProgram.compile(includes);
 		sceneDepthProgram.compile(includes);
+		ssaoRenderer.initializeShaders(includes);
 		waterProgram.compile(includes);
 		sceneOpaqueProgram.compile(includes);
 		fastShadowProgram.compile(includes);
@@ -370,6 +378,7 @@ public class ZoneRenderer implements Renderer {
 	public void destroyShaders() {
 		sceneProgram.destroy();
 		sceneDepthProgram.destroy();
+		ssaoRenderer.destroyShaders();
 		waterProgram.destroy();
 		sceneOpaqueProgram.destroy();
 		fastShadowProgram.destroy();
@@ -466,6 +475,7 @@ public class ZoneRenderer implements Renderer {
 			ctx.hideRoofIds = hideRoofIds;
 			ctx.vaoSceneCmd.reset();
 			ctx.vaoDepthCmd.reset();
+			ctx.vaoPlayerDepthCmd.reset();
 			ctx.vaoDirectionalCmd.reset();
 
 			if (isTopLevel) {
@@ -788,6 +798,7 @@ public class ZoneRenderer implements Renderer {
 			indirectDrawCmdsStaging.clear();
 		sceneCmd.reset();
 		sceneDepthCmd.reset();
+		ssaoRenderer.playerDepthCmd.reset();
 		fastDirectionalCmd.reset();
 		detailedDirectionalCmd.reset();
 		terrainShadowCmd.reset();
@@ -1094,7 +1105,7 @@ public class ZoneRenderer implements Renderer {
 			renderState.enable.set(GL_CULL_FACE);
 			renderState.enable.set(GL_DEPTH_TEST);
 			renderState.disable.set(GL_BLEND);
-			renderState.depthFunc.set(GL_GEQUAL);
+			renderState.depthFunc.set(GL_GREATER);
 			renderState.depthMask.set(true);
 			renderState.colorMask.set(false, false, false, false);
 			renderState.apply();
@@ -1113,6 +1124,12 @@ public class ZoneRenderer implements Renderer {
 
 			frameTimer.end(Timer.RENDER_SCENE_DEPTH);
 			frameTimer.end(Timer.DRAW_DEPTH);
+		}
+
+		if (plugin.configSsaoMode != SsaoMode.DISABLED) {
+			frameTimer.begin(Timer.RENDER_SSAO);
+			ssaoRenderer.render(renderState);
+			frameTimer.end(Timer.RENDER_SSAO);
 		}
 
 		if (plugin.configUseOIT)
@@ -1405,6 +1422,7 @@ public class ZoneRenderer implements Renderer {
 
 					sceneCmd.ExecuteSubCommandBuffer(ctx.vaoSceneCmd);
 					sceneDepthCmd.ExecuteSubCommandBuffer(ctx.vaoDepthCmd);
+					ssaoRenderer.playerDepthCmd.ExecuteSubCommandBuffer(ctx.vaoPlayerDepthCmd);
 
 					if (skyRenderer.shouldRender(shouldRenderVanillaSkybox) && sceneManager.isRoot(ctx)) {
 						// Draw the sky after drawing top-level scene opaque
@@ -1430,6 +1448,8 @@ public class ZoneRenderer implements Renderer {
 					// Draw opaque
 					ctx.drawAll(VAO_OPAQUE, ctx.vaoSceneCmd);
 					ctx.drawAll(VAO_OPAQUE, ctx.vaoDepthCmd);
+					if (plugin.configSsaoMode != SsaoMode.DISABLED)
+						ctx.drawAll(VAO_PLAYER, ctx.vaoPlayerDepthCmd);
 
 					// Draw to shadow map
 					if (skyRenderer.castsShadows && !ctx.isSquashed) {

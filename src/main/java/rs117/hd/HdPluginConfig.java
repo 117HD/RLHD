@@ -53,6 +53,7 @@ import rs117.hd.config.ShadingMode;
 import rs117.hd.config.ShadowDistance;
 import rs117.hd.config.ShadowFiltering;
 import rs117.hd.config.ShadowMode;
+import rs117.hd.config.SsaoMode;
 import rs117.hd.config.ShadowResolution;
 import rs117.hd.config.StarMode;
 import rs117.hd.config.TextureResolution;
@@ -1410,6 +1411,19 @@ public interface HdPluginConfig extends Config
 	)
 	default boolean useSceneDepth() {
 		return true;
+	}
+
+	String KEY_SSAO = "experimentalSsaoMode";
+	@ConfigItem(
+		keyName = KEY_SSAO,
+		name = "Ambient occlusion",
+		description =
+			"Darkens creases and corners using screen space ambient occlusion. Requires the scene depth pass.<br>" +
+			"'Low' renders at half resolution, while 'Medium' and 'High' render at full resolution.",
+		section = experimentalSettings
+	)
+	default SsaoMode ssao() {
+		return SsaoMode.LOW;
 	}
 
 	String KEY_FASTER_MODEL_HASHING = "experimentalFasterModelHashing";

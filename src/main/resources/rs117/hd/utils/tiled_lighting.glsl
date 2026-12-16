@@ -1,5 +1,7 @@
 #pragma once
 
+#include <utils/depth.glsl>
+
 struct SortedLight {
     int lightIdx;
     float score;
@@ -38,17 +40,6 @@ uint packLightIndices(in SortedLight bin[SORTING_BIN_SIZE], in int binSize, inou
 // against normal maps / smooth shading that bend the shading normal away from the geometric
 // one. 0.5 is roughly 28 degrees
 const float PLANE_CULL_TILT_SLACK = 0.5;
-
-vec3 reconstructViewPos(ivec2 pixel, float depth) {
-    vec2 ndcXY = (vec2(pixel) + 0.5) / vec2(uboGlobal.sceneResolution) * 2.0 - 1.0;
-    vec4 worldPos = uboGlobal.invProjectionMatrix * vec4(ndcXY, depth * 2.0 - 1.0, 1.0);
-    worldPos /= worldPos.w;
-    return (uboGlobal.viewMatrix * worldPos).xyz;
-}
-
-float reconstructViewDepth(ivec2 pixel, float depth) {
-    return abs(reconstructViewPos(pixel, depth).z);
-}
 
 #if TILED_LIGHTING_DEPTH_CULLING
 float fetchAnchorDepth(ivec2 p) {
