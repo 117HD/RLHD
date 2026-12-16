@@ -45,6 +45,8 @@ public class CommandBuffer {
 
 	private static final int GL_EXECUTE_SUB_COMMAND_BUFFER = 17;
 
+	private static final int GL_DEPTH_FUNC_TYPE = 18;
+
 	private static final long INT_MASK = 0xFFFF_FFFFL;
 	private static final int DRAW_MODE_MASK = 0xF;
 
@@ -141,6 +143,11 @@ public class CommandBuffer {
 	public void DepthMask(boolean writeDepth) {
 		ensureCapacity(1);
 		cmd[writeHead++] = GL_DEPTH_MASK_TYPE & 0xFF | (writeDepth ? 1 : 0) << 8;
+	}
+
+	public void DepthFunc(int func) {
+		ensureCapacity(1);
+		cmd[writeHead++] = GL_DEPTH_FUNC_TYPE & 0xFF | ((long) func & INT_MASK) << 8;
 	}
 
 	public void ColorMask(boolean writeRed, boolean writeGreen, boolean writeBlue, boolean writeAlpha) {
@@ -321,6 +328,10 @@ public class CommandBuffer {
 					case GL_DEPTH_MASK_TYPE: {
 						int state = (int) (data >> 8) & 1;
 						renderState.depthMask.set(state == 1);
+						break;
+					}
+					case GL_DEPTH_FUNC_TYPE: {
+						renderState.depthFunc.set((int) (data >>> 8));
 						break;
 					}
 					case GL_COLOR_MASK_TYPE: {

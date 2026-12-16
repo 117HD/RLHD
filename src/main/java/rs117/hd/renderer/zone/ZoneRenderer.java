@@ -512,9 +512,13 @@ public class ZoneRenderer implements Renderer {
 
 				// Vanilla skyboxes require alpha blending
 				sceneCmd.Enable(GL_BLEND);
-				sceneCmd.DepthMask(false);
-				ctx.drawAll(VAO_PRESCENE, sceneCmd);
-				sceneCmd.DepthMask(true);
+				if(plugin.configSceneDepth) {
+					sceneCmd.DepthMask(false);
+					ctx.drawAll(VAO_PRESCENE, sceneCmd);
+					sceneCmd.DepthMask(true);
+				} else {
+					ctx.drawAll(VAO_PRESCENE, sceneCmd);
+				}
 			}
 			sceneCmd.Disable(GL_BLEND);
 
@@ -1037,7 +1041,7 @@ public class ZoneRenderer implements Renderer {
 
 		renderState.enable.set(GL_CULL_FACE);
 		renderState.enable.set(GL_DEPTH_TEST);
-		renderState.depthFunc.set(GL_GEQUAL);
+		renderState.depthFunc.set(plugin.configSceneDepth ? GL_EQUAL : GL_GEQUAL);
 		renderState.depthMask.set(!plugin.configSceneDepth);
 		renderState.blendFunc.set(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
 		renderState.toggle(GL_BLEND, !plugin.configUseOIT);
@@ -1442,6 +1446,7 @@ public class ZoneRenderer implements Renderer {
 					}
 
 					// Draw players with sorted alpha, without writing depth
+					ctx.vaoSceneCmd.DepthFunc(GL_GEQUAL);
 					ctx.vaoSceneCmd.DepthMask(false);
 					ctx.drawAll(VAO_PLAYER, ctx.vaoSceneCmd);
 					ctx.vaoSceneCmd.DepthMask(true);
@@ -1450,6 +1455,11 @@ public class ZoneRenderer implements Renderer {
 					ctx.vaoSceneCmd.ColorMask(false, false, false, false);
 					ctx.drawAll(VAO_PLAYER, ctx.vaoSceneCmd);
 					ctx.vaoSceneCmd.ColorMask(true, true, true, true);
+
+					if(plugin.configSceneDepth) {
+						ctx.vaoSceneCmd.DepthFunc(GL_GEQUAL);
+						ctx.vaoSceneCmd.DepthMask(false);
+					}
 
 					for (int zx = 0; zx < ctx.sizeX; ++zx)
 						for (int zz = 0; zz < ctx.sizeZ; ++zz)
