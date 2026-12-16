@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.lwjgl.system.MemoryStack;
+import rs117.hd.HdPlugin;
 import rs117.hd.opengl.GLFence;
 import rs117.hd.opengl.shader.ShaderProgram;
 import rs117.hd.overlays.FrameTimer;
@@ -18,6 +19,7 @@ import static org.lwjgl.opengl.GL33C.*;
 import static org.lwjgl.opengl.GL40.glDrawArraysIndirect;
 import static org.lwjgl.opengl.GL40.glDrawElementsIndirect;
 import static org.lwjgl.opengl.GL43.glMultiDrawArraysIndirect;
+import static org.lwjgl.opengl.GL45C.glBindTextureUnit;
 import static rs117.hd.utils.MathUtils.*;
 
 @Slf4j
@@ -371,8 +373,12 @@ public class CommandBuffer {
 						int texUnit = (int) (packed >> 32);
 						int texId = (int) packed;
 
-						glActiveTexture(texUnit);
-						glBindTexture(texType, texId);
+						if (HdPlugin.SUPPORTS_DIRECT_TEXTURE_BINDING) {
+							glBindTextureUnit(texUnit - GL_TEXTURE0, texId);
+						} else {
+							glActiveTexture(texUnit);
+							glBindTexture(texType, texId);
+						}
 						break;
 					}
 					case GL_USE_PROGRAM: {

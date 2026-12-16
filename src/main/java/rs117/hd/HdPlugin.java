@@ -354,6 +354,7 @@ public class HdPlugin extends Plugin {
 	public static boolean SUPPORTS_INDIRECT_DRAW;
 	public static boolean SUPPORTS_MULTI_INDIRECT_DRAW;
 	public static boolean SUPPORTS_STORAGE_BUFFERS;
+	public static boolean SUPPORTS_DIRECT_TEXTURE_BINDING;
 
 	public Canvas canvas;
 	public JFrame clientJFrame;
@@ -623,6 +624,7 @@ public class HdPlugin extends Plugin {
 					(GL_CAPS.OpenGL40 || GL_CAPS.GL_ARB_draw_indirect) &&
 					config.indirectDraw().get(NVIDIA_GPU && !APPLE);
 				SUPPORTS_MULTI_INDIRECT_DRAW = SUPPORTS_INDIRECT_DRAW && (GL_CAPS.OpenGL43 || GL_CAPS.GL_ARB_multi_draw_indirect);
+				SUPPORTS_DIRECT_TEXTURE_BINDING = GL_CAPS.OpenGL45 || GL_CAPS.GL_ARB_direct_state_access;
 				SUPPORTS_STORAGE_BUFFERS = GL_CAPS.GL_ARB_buffer_storage && !DEBUG_MAC_OS && config.storageBuffers().get(!INTEL_GPU);
 
 				log.info("Starting 117 HD... (count: {})", startupCount);
