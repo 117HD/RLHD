@@ -2112,6 +2112,91 @@
     "groundMaterial": "DIRT"
   },
   {
+    "name": "XMAS_VARROCK_SNOW_BLENDING",
+    "area": "VARROCK_XMAS_SNOW",
+    "groundMaterial": "SNOW_1",
+    "underlayIds": [
+      216
+    ],
+    "minLightness": 70,
+    "setHue": 3,
+    "setSaturation": 0,
+    "replacements": {
+      "XMAS_VARROCK_SNOW_NO_BLENDING": "!blending"
+    },
+    "timeCondition": "DATE >= 20261216 && DATE <= 20270113"
+  },
+  {
+    "name": "XMAS_VARROCK_SNOW_BLENDING_FIX",
+    "area": "VARROCK_XMAS_SNOW_PATH_FIX",
+    "groundMaterial": "SNOW_1",
+    "underlayIds": [
+      64,
+      93
+    ],
+    "minLightness": 70,
+    "setHue": 3,
+    "setSaturation": 0,
+    "replacements": {
+      "XMAS_VARROCK_SNOW_NO_BLENDING": "!blending"
+    },
+    "timeCondition": "DATE >= 20261216 && DATE <= 20270113"
+  },
+  {
+    "name": "XMAS_VARROCK_SNOW_NO_BLENDING",
+    "area": "VARROCK_XMAS_SNOW",
+    "groundMaterial": "SNOW_1",
+    "underlayIds": [
+      216
+    ],
+    "maxLightness": 75,
+    "setHue": 5,
+    "setSaturation": 0,
+    "timeCondition": "DATE >= 20261216 && DATE <= 20270113"
+  },
+  {
+    "name": "Varrock Xmas - Snow COBBLESTONE_PATHS",
+    "area": "VARROCK",
+    "shiftLightness": 4,
+    "overlayIds": [
+      341,
+      353
+    ],
+    "groundMaterial": "WINTER_JAGGED_STONE_TILE",
+    "replacements": {
+      "Varrock Xmas - Snow COBBLESTONE_PATHS Texture Blending Only": "blendingTexturesOnly"
+    },
+    "timeCondition": "DATE >= 20261216 && DATE <= 20270113"
+  },
+  {
+    "name": "Varrock Xmas - Snow COBBLESTONE_PATHS_FIX",
+    "area": "VARROCK_XMAS_SNOW_PATH_FIX",
+    "shiftLightness": 4,
+    "maxSaturation": 0,
+    "overlayIds": [
+      171,
+      172
+    ],
+    "groundMaterial": "WINTER_JAGGED_STONE_TILE",
+    "replacements": {
+      "Varrock Xmas - Snow COBBLESTONE_PATHS Texture Blending Only": "blendingTexturesOnly"
+    },
+    "timeCondition": "DATE >= 20261216 && DATE <= 20270113"
+  },
+  {
+    "name": "Varrock Xmas - Snow COBBLESTONE_PATHS Texture Blending Only",
+    "area": "VARROCK",
+    "shiftLightness": 4,
+    "blended": false,
+    "maxSaturation": 0,
+    "overlayIds": [
+      341,
+      353
+    ],
+    "groundMaterial": "WINTER_JAGGED_STONE_TILE",
+    "timeCondition": "DATE >= 20261216 && DATE <= 20270113"
+  },
+  {
     "name": "LUMBRIDGE_CHRISTMAS_EVENT",
     "area": "LUMBRIDGE",
     "overlayIds": [

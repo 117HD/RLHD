@@ -1,5 +1,14 @@
 [
   {
+    "area": "LUMBRIDGE",
+    "timeCondition": "DATE == 20261217 && TIME >= 1700 && TIME < 1800",
+    "ambientColor": "#ff00ff",
+    "ambientStrength": 3,
+    "directionalStrength": 0,
+    "fogColor": "#ff00ff",
+    "fogDepth": 100
+  },
+  {
     "area": "EVIL_BOB_ISLAND",
     "ambientColor": "#c0ae94",
     "ambientStrength": 3,
@@ -3351,6 +3360,16 @@
         ]
       }
     }
+  },
+  {
+    "area": "VARROCK_XMAS_ENVIRONMENT",
+    "ambientColor": "#6fb0ff",
+    "ambientStrength": 2,
+    "directionalColor": "#f4e5c9",
+    "directionalStrength": 2,
+    "fogColor": "#B8C4DD",
+    "fogDepth": 25,
+    "timeCondition": "DATE >= 20261216 && DATE <= 20270113"
   },
   {
     "key": "OVERWORLD",

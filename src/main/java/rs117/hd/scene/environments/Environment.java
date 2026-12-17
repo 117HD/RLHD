@@ -58,6 +58,9 @@ public class Environment {
 	public ExpressionPredicate varbitCondition = ExpressionPredicate.TRUE;
 	@JsonAdapter(ExpressionParser.PredicateAdapter.class)
 	public ExpressionPredicate varpCondition = ExpressionPredicate.TRUE;
+	// Uses local system time; DATE is YYYYMMDD and TIME is HHMM.
+	@JsonAdapter(ExpressionParser.PredicateAdapter.class)
+	public ExpressionPredicate timeCondition = ExpressionPredicate.TRUE;
 	@JsonAdapter(SrgbToLinearAdapter.class)
 	@Getter
 	private float[] ambientColor;
@@ -109,6 +112,8 @@ public class Environment {
 			varbitCondition = ExpressionPredicate.TRUE;
 		if (varpCondition == null)
 			varpCondition = ExpressionPredicate.TRUE;
+		if (timeCondition == null)
+			timeCondition = ExpressionPredicate.TRUE;
 		if (directionalColor == null)
 			directionalColor = rgb("#ffffff");
 		directionalColor = HDUtils.ensureArrayLength(directionalColor, 3);

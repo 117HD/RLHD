@@ -19,6 +19,24 @@
         "type": "string",
         "description": "The area the tile override should apply in. Defaults to NONE."
       },
+      "timeCondition": {
+        "description": "Optional condition based on the local system date and time. DATE is YYYYMMDD, TIME is HHMM, and YEAR, MONTH, DAY, DAY_OF_YEAR, and DAY_OF_WEEK (Monday = 1) are also available. Arrays match when any expression is true. Example: \"DATE >= 20261201 && DATE <= 20261231 && TIME >= 900 && TIME < 1700\".",
+        "oneOf": [
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          }
+        ]
+      },
       "overlayIds": {
         "type": "array",
         "description": "An array of overlay IDs which the override should apply to. Must be combined with an area to take effect.",
