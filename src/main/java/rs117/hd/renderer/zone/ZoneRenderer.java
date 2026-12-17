@@ -85,7 +85,6 @@ import static rs117.hd.HdPlugin.COLOR_FILTER_FADE_DURATION;
 import static rs117.hd.HdPlugin.NEAR_PLANE;
 import static rs117.hd.HdPlugin.ORTHOGRAPHIC_ZOOM;
 import static rs117.hd.HdPlugin.SUPPORTS_INDIRECT_DRAW;
-import static rs117.hd.HdPlugin.TEXTURE_UNIT_SCENE_DEPTH;
 import static rs117.hd.HdPluginConfig.*;
 import static rs117.hd.opengl.Utils.checkGLErrors;
 import static rs117.hd.renderer.zone.WorldViewContext.VAO_ALPHA;
@@ -1242,9 +1241,10 @@ public class ZoneRenderer implements Renderer {
 					z.renderOpaque(null, ctx, false);
 					z.flush(sceneCmd);
 
-					z.renderOpaque(sceneDepthCmd, ctx, false);
 					if (renderGroundLevel)
-						z.renderOpaqueLevel(sceneDepthCmd, Zone.LEVEL_TERRAIN);
+						z.appendOpaqueLevel(Zone.LEVEL_TERRAIN);
+					z.renderOpaque(null, ctx, false);
+					z.flush(sceneDepthCmd);
 
 					if (renderGroundLevel && z.hasGapFiller)
 						z.renderOpaqueLevel(gapFillerCmd, Zone.LEVEL_GAP_FILLER);
