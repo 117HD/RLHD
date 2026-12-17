@@ -56075,6 +56075,7 @@
     "description": "Dead Tree with snow",
     "baseMaterial": "BARK",
     "uvType": "BOX",
+    "uvScale": 0.7,
     "colorOverrides": [
       {
         "description": "Snow",
@@ -93507,20 +93508,50 @@
     ]
   },
   {
-    "description": "Xmas 2025 - Grass",
-    "baseMaterial": "GRAY_80",
-    "flatNormals": true,
+    "description": "Xmas Event - Grass",
+    "baseMaterial": "GRASS_BLADE",
+    "uvType": "MODEL_XY",
+    "upwardsNormals": true,
     "windDisplacementMode": "OBJECT",
     "castShadows": false,
+    "inheritTileColorType": "UNDERLAY",
     "objectIds": [
       "GRASS_SHORT_SNOW_1",
       "GRASS_SHORT_SNOW_2",
       "GRASS_SHORT_SNOW_3",
-      "GRASS_SHORT_SNOW_4"
+      "GRASS_SHORT_SNOW_4",
+      "GRASS_SHORT_SNOW_4_WALL_EDGE",
+      "GRASS_SHORT_SNOW_4_WALL_CORNER",
+      "GRASS_SHORT_SNOW_3_WALL_EDGE",
+      "GRASS_SHORT_SNOW_4_CASTLE_EDGE2",
+      "GRASS_SHORT_SNOW_4_CASTLE_EDGE",
+      "GRASS_SHORT_SNOW_3_CASTLE_EDGE"
     ]
   },
   {
-    "description": "Xmas 2025 - Bush",
+    "description": "Xmas Event - Tree with Snow",
+    "baseMaterial": "SMOOTH_SNOW",
+    "maxLightness": 85,
+    "shiftLightness": 6,
+    "uvType": "BOX",
+    "uvScale": 0.7,
+    "objectIds": [
+      "XMAS24_TREE01_SNOW01",
+      "XMAS24_OAKTREE01_SNOW01",
+      "XMAS24_TREE02_SNOW01",
+      "XMAS22_EVERGREEN_VSNOWY"
+    ],
+    "colorOverrides": [
+      {
+        "colors": "h == 5",
+        "baseMaterial": "BARK",
+        "uvScale": 0.7,
+        "uvType": "BOX"
+      }
+    ]
+  },
+  {
+    "description": "Xmas Event - Bush",
     "baseMaterial": "SMOOTH_SNOW_DIM",
     "uvType": "BOX",
     "objectIds": [
@@ -93529,7 +93560,9 @@
   },
   {
     "description": "Xmas 2025 - Snow Piles",
-    "baseMaterial": "SMOOTH_SNOW_DIM",
+    "baseMaterial": "SMOOTH_SNOW",
+    "undoVanillaShading": false,
+    "inheritTileColorType": "UNDERLAY",
     "uvType": "BOX",
     "objectIds": [
       "XMAS22_SNOWGAME01_SNOW03",
@@ -93537,11 +93570,12 @@
       "XMAS22_SNOWGAME01_SNOW05",
       "XMAS22_SNOWGAME01_SNOW01",
       "XMAS22_GENERIC_BLOCK_1X1",
-      "XMAS22_GENERIC_BLOCK_2X2"
+      "XMAS22_GENERIC_BLOCK_2X2",
+      "GUBLINCH_SNOW_3"
     ]
   },
   {
-    "description": "Xmas 2025 - Snow Piles",
+    "description": "Xmas Event - Table",
     "baseMaterial": "WOOD_GRAIN_3",
     "uvType": "BOX",
     "uvScale": 0.67,

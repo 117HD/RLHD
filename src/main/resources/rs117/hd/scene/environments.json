@@ -3362,6 +3362,16 @@
     }
   },
   {
+    "area": "VARROCK_XMAS_ENVIRONMENT",
+    "ambientColor": "#6fb0ff",
+    "ambientStrength": 2,
+    "directionalColor": "#f4e5c9",
+    "directionalStrength": 2,
+    "fogColor": "#B8C4DD",
+    "fogDepth": 25,
+    "timeCondition": "DATE >= 20261216 && DATE <= 20270114"
+  },
+  {
     "key": "OVERWORLD",
     "area": "OVERWORLD",
     "ambientColor": "#97baff",
