@@ -31,6 +31,8 @@ uniform sampler2D sceneDepthTexture;
 
 // Tuning. The radius is in world units, where a tile is 128
 const float SSAO_ANGLE_BIAS = 0.05;            // sin of the elevation below which occluders are ignored, hides tessellation artifacts
+const float SSAO_UPWARD_SURFACE_BIAS = 0.5;
+const float SSAO_UPWARD_NORMAL_THRESHOLD = -0.4;
 const float SSAO_STRENGTH = 2.5;
 const float SSAO_BLUR_FALLOFF = 0.35;         // higher weights the center of the blur window more
 #if SSAO_QUALITY == 1
@@ -166,7 +168,14 @@ void main() {
         float angle = (float(dirIdx) + noiseDir) / float(SSAO_DIRECTIONS) * 2.0 * PI;
         vec2 dir = vec2(cos(angle), sin(angle));
 
+    #if 0
         float horizon = SSAO_ANGLE_BIAS; // sin of the highest elevation found so far
+    #else
+        float horizon = normal.y <= SSAO_UPWARD_NORMAL_THRESHOLD
+            ? SSAO_UPWARD_SURFACE_BIAS
+            : SSAO_ANGLE_BIAS; // sin of the highest elevation found so far
+    #endif
+
         for (int stepIdx = 0; stepIdx < SSAO_STEPS; stepIdx++) {
             float jitter = fract(noiseStep + float(dirIdx * SSAO_STEPS + stepIdx) * 0.6180339887);
             float dist = (float(stepIdx) + jitter) * stepPixels + SSAO_PIXEL_TOO_CLOSE;
