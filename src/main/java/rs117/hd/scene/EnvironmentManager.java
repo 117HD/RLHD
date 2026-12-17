@@ -25,7 +25,6 @@
 package rs117.hd.scene;
 
 import java.io.IOException;
-import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
@@ -82,20 +81,6 @@ public class EnvironmentManager {
 		Integer id = varpConditionVars.get(name);
 		return id == null ? null : client.getVarpValue(id);
 	};
-	private final VariableSupplier timeVariableSupplier = name -> {
-		LocalDateTime now = LocalDateTime.now();
-		switch (name.toUpperCase()) {
-			case "DATE": return now.getYear() * 10000 + now.getMonthValue() * 100 + now.getDayOfMonth();
-			case "TIME": return now.getHour() * 100 + now.getMinute();
-			case "YEAR": return now.getYear();
-			case "MONTH": return now.getMonthValue();
-			case "DAY": return now.getDayOfMonth();
-			case "DAY_OF_YEAR": return now.getDayOfYear();
-			case "DAY_OF_WEEK": return now.getDayOfWeek().getValue();
-			default: return null;
-		}
-	};
-
 	private static final float TRANSITION_DURATION = 3; // seconds
 	// distance in tiles to skip transition (e.g. entering cave, teleporting)
 	// walking across a loading line causes a movement of 40-41 tiles
@@ -274,7 +259,7 @@ public class EnvironmentManager {
 		return
 			environment.varbitCondition.test(varbitVariableSupplier) &&
 			environment.varpCondition.test(varpVariableSupplier) &&
-			environment.timeCondition.test(timeVariableSupplier);
+			environment.timeCondition.test(VariableSupplier.TIME);
 	}
 
 	public void update(SceneContext sceneContext) {
