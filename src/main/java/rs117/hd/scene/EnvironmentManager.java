@@ -25,6 +25,7 @@
 package rs117.hd.scene;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
@@ -80,6 +81,19 @@ public class EnvironmentManager {
 	private final VariableSupplier varpVariableSupplier = name -> {
 		Integer id = varpConditionVars.get(name);
 		return id == null ? null : client.getVarpValue(id);
+	};
+	private final VariableSupplier timeVariableSupplier = name -> {
+		LocalDateTime now = LocalDateTime.now();
+		switch (name.toUpperCase()) {
+			case "DATE": return now.getYear() * 10000 + now.getMonthValue() * 100 + now.getDayOfMonth();
+			case "TIME": return now.getHour() * 100 + now.getMinute();
+			case "YEAR": return now.getYear();
+			case "MONTH": return now.getMonthValue();
+			case "DAY": return now.getDayOfMonth();
+			case "DAY_OF_YEAR": return now.getDayOfYear();
+			case "DAY_OF_WEEK": return now.getDayOfWeek().getValue();
+			default: return null;
+		}
 	};
 
 	private static final float TRANSITION_DURATION = 3; // seconds
@@ -259,7 +273,8 @@ public class EnvironmentManager {
 	private boolean isConditionSatisfied(Environment environment) {
 		return
 			environment.varbitCondition.test(varbitVariableSupplier) &&
-			environment.varpCondition.test(varpVariableSupplier);
+			environment.varpCondition.test(varpVariableSupplier) &&
+			environment.timeCondition.test(timeVariableSupplier);
 	}
 
 	public void update(SceneContext sceneContext) {
