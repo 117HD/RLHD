@@ -161,6 +161,9 @@ public class ZoneRenderer implements Renderer {
 	private SsaoRenderer ssaoRenderer;
 
 	@Inject
+	private SceneDepthRenderer sceneDepthRenderer;
+
+	@Inject
 	private SceneShaderProgram.Water waterProgram;
 
 	@Inject
@@ -257,7 +260,7 @@ public class ZoneRenderer implements Renderer {
 
 		skyRenderer.initialize();
 		oitRenderer.initialize();
-		ssaoRenderer.initialize();
+		sceneDepthRenderer.initialize();
 
 		// Force updates that only run when the cameras change
 		sceneCamera.setDirty();
@@ -271,6 +274,7 @@ public class ZoneRenderer implements Renderer {
 
 		destroyBuffers();
 		ssaoRenderer.destroy();
+		sceneDepthRenderer.destroy();
 		skyRenderer.destroy();
 
 		jobSystem.shutDown();
@@ -798,7 +802,7 @@ public class ZoneRenderer implements Renderer {
 			indirectDrawCmdsStaging.clear();
 		sceneCmd.reset();
 		sceneDepthCmd.reset();
-		ssaoRenderer.playerDepthCmd.reset();
+		sceneDepthRenderer.playerDepthCmd.reset();
 		fastDirectionalCmd.reset();
 		detailedDirectionalCmd.reset();
 		terrainShadowCmd.reset();
@@ -934,10 +938,7 @@ public class ZoneRenderer implements Renderer {
 
 		if (plugin.configUseOIT && plugin.configSceneDepth) {
 			glActiveTexture(HdPlugin.TEXTURE_UNIT_SCENE_DEPTH);
-			glBindTexture(
-				plugin.msaaSamples > 1 ? GL_TEXTURE_2D_MULTISAMPLE : GL_TEXTURE_2D,
-				plugin.getTexSceneDepth()
-			);
+			glBindTexture(GL_TEXTURE_2D, sceneDepthRenderer.getTexture());
 			glActiveTexture(OitRenderer.TEXTURE_UNIT_FIRST_LAYER);
 			glBindTexture(GL_TEXTURE_2D, oitRenderer.getFirstLayerDepthTexture());
 		}
@@ -1126,9 +1127,12 @@ public class ZoneRenderer implements Renderer {
 			frameTimer.end(Timer.DRAW_DEPTH);
 		}
 
+		if (sceneDepthRenderer.isRequired())
+			sceneDepthRenderer.render(renderState, sceneDepthProgram);
+
 		if (plugin.configSsaoMode != SsaoMode.DISABLED) {
 			frameTimer.begin(Timer.RENDER_SSAO);
-			ssaoRenderer.render(renderState, sceneDepthProgram);
+			ssaoRenderer.render(renderState);
 			frameTimer.end(Timer.RENDER_SSAO);
 		}
 
@@ -1422,7 +1426,7 @@ public class ZoneRenderer implements Renderer {
 
 					sceneCmd.ExecuteSubCommandBuffer(ctx.vaoSceneCmd);
 					sceneDepthCmd.ExecuteSubCommandBuffer(ctx.vaoDepthCmd);
-					ssaoRenderer.playerDepthCmd.ExecuteSubCommandBuffer(ctx.vaoPlayerDepthCmd);
+					sceneDepthRenderer.playerDepthCmd.ExecuteSubCommandBuffer(ctx.vaoPlayerDepthCmd);
 
 					if (skyRenderer.shouldRender(shouldRenderVanillaSkybox) && sceneManager.isRoot(ctx)) {
 						// Draw the sky after drawing top-level scene opaque
@@ -1448,7 +1452,7 @@ public class ZoneRenderer implements Renderer {
 					// Draw opaque
 					ctx.drawAll(VAO_OPAQUE, ctx.vaoSceneCmd);
 					ctx.drawAll(VAO_OPAQUE, ctx.vaoDepthCmd);
-					if (plugin.configSsaoMode != SsaoMode.DISABLED)
+					if (sceneDepthRenderer.isRequired())
 						ctx.drawAll(VAO_PLAYER, ctx.vaoPlayerDepthCmd);
 
 					// Draw to shadow map

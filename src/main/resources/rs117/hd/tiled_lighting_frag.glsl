@@ -1,7 +1,6 @@
 #version 330
 
 #include TILED_LIGHTING_DEPTH_CULLING
-#include TILED_LIGHTING_MSAA
 #include TILED_LIGHTING_LAYER
 #include TILED_IMAGE_STORE
 
@@ -22,11 +21,7 @@
 #include <utils/constants.glsl>
 
 #if TILED_LIGHTING_DEPTH_CULLING
-    #if TILED_LIGHTING_MSAA > 1
-        uniform sampler2DMS sceneDepthTexture;
-    #else
-        uniform sampler2D sceneDepthTexture;
-    #endif
+    uniform sampler2D sceneDepthTexture;
     uniform sampler2D alphaFirstLastDepth;
 #endif
 

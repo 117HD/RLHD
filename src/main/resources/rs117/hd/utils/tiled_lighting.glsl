@@ -132,27 +132,14 @@ TileDepthInfo computeTileDepthInfo(ivec2 tilePixelMin, ivec2 tilePixelMax) {
             ivec2 pixel = ivec2(x, y);
             float planeZ = anchorZ0 + dzdx * float(x - tilePixelMin.x) + dzdy * float(y - tilePixelMin.y);
 
-            #if TILED_LIGHTING_MSAA > 1
-                for (int sampleIdx = 0; sampleIdx < TILED_LIGHTING_MSAA; sampleIdx++) {
-                    float depth = texelFetch(sceneDepthTexture, pixel, sampleIdx).r;
-                    if (depth > 0.0) {
-                        minRaw = min(minRaw, depth);
-                        maxRaw = max(maxRaw, depth);
-                        float res = depth - planeZ;
-                        minRes = min(minRes, res);
-                        maxRes = max(maxRes, res);
-                    }
-                }
-            #else
-                float depth = texelFetch(sceneDepthTexture, pixel, 0).r;
-                if (depth > 0.0) {
-                    minRaw = min(minRaw, depth);
-                    maxRaw = max(maxRaw, depth);
-                    float res = depth - planeZ;
-                    minRes = min(minRes, res);
-                    maxRes = max(maxRes, res);
-                }
-            #endif
+            float depth = texelFetch(sceneDepthTexture, pixel, 0).r;
+            if (depth > 0.0) {
+                minRaw = min(minRaw, depth);
+                maxRaw = max(maxRaw, depth);
+                float res = depth - planeZ;
+                minRes = min(minRes, res);
+                maxRes = max(maxRes, res);
+            }
 
             vec2 alphaDepth = texelFetch(alphaFirstLastDepth, pixel, 0).rg;
             if (alphaDepth.x < 1e5) {

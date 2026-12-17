@@ -1001,7 +1001,6 @@ public class HdPlugin extends Plugin {
 			.define("TILED_LIGHTING_LAYER_COUNT", configDynamicLights.getTiledLightingLayers())
 			.define("TILED_LIGHTING_TILE_SIZE", TILED_LIGHTING_TILE_SIZE)
 			.define("TILED_LIGHTING_DEPTH_CULLING", configUseOIT && configSceneDepth)
-			.define("TILED_LIGHTING_MSAA", msaaSamples)
 			.define("SSAO", configSsaoMode != SsaoMode.DISABLED)
 			.define("SSAO_QUALITY", configSsaoMode)
 			.define("SSAO_RESOLUTION_DIVISOR", max(1, configSsaoMode.getResolutionDivisor()))

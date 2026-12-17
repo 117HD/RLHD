@@ -9,10 +9,9 @@
 //#define DEBUG_LIGHT_RADIUS_PADDING
 
 // The plane debug needs the same defines / depth inputs as the culling pass.
-// The overlay program must be given TILED_LIGHTING_DEPTH_CULLING / TILED_LIGHTING_MSAA and have
+// The overlay program must be given TILED_LIGHTING_DEPTH_CULLING and have
 // sceneDepthTexture and alphaFirstLastDepth bound, exactly like the culling program.
 #include TILED_LIGHTING_DEPTH_CULLING
-#include TILED_LIGHTING_MSAA
 
 #if DEBUG_PLANE_MODE > 0 && TILED_LIGHTING_DEPTH_CULLING
     #define PLANE_DEBUG
@@ -27,11 +26,7 @@ uniform usampler2DArray tiledLightingArray;
 #include <utils/misc.glsl>
 
 #ifdef PLANE_DEBUG
-    #if TILED_LIGHTING_MSAA > 1
-        uniform sampler2DMS sceneDepthTexture;
-    #else
-        uniform sampler2D sceneDepthTexture;
-    #endif
+    uniform sampler2D sceneDepthTexture;
     uniform sampler2D alphaFirstLastDepth;
 
     // tiled_lighting.glsl sizes packLightIndices() with this; the overlay never calls it.
