@@ -30,8 +30,8 @@ uniform sampler2D sceneDepthTexture;
 #endif
 
 // Tuning. The radius is in world units, where a tile is 128
-const float SSAO_ANGLE_BIAS = 0.1;            // sin of the elevation below which occluders are ignored, hides tessellation artifacts
-const float SSAO_STRENGTH = 2.0;
+const float SSAO_ANGLE_BIAS = 0.05;            // sin of the elevation below which occluders are ignored, hides tessellation artifacts
+const float SSAO_STRENGTH = 2.5;
 const float SSAO_BLUR_FALLOFF = 0.35;         // higher weights the center of the blur window more
 #if SSAO_QUALITY == 1
     // Low: half resolution
