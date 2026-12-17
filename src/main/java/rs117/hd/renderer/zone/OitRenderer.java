@@ -5,6 +5,8 @@ import javax.inject.Inject;
 import javax.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
 import rs117.hd.HdPlugin;
+import rs117.hd.opengl.GLFrameBuffer;
+import rs117.hd.opengl.GLTexture;
 import rs117.hd.opengl.shader.OITCompositeShaderProgram;
 import rs117.hd.opengl.shader.OITPrePassShaderProgram;
 import rs117.hd.opengl.shader.OitDepthMergeShaderProgram;
@@ -20,7 +22,6 @@ import static org.lwjgl.opengl.ARBSampleShading.GL_SAMPLE_SHADING_ARB;
 import static org.lwjgl.opengl.GL33C.*;
 import static rs117.hd.HdPlugin.SUPPORTS_INDIRECT_DRAW;
 import static rs117.hd.HdPlugin.TEXTURE_UNIT_COUNT;
-import static rs117.hd.opengl.Utils.checkFramebufferComplete;
 import static rs117.hd.opengl.Utils.checkGLErrors;
 import static rs117.hd.opengl.Utils.labelObject;
 
@@ -153,32 +154,16 @@ public class OitRenderer {
 		int oitDepthTexture = plugin.getTexSceneDepth();
 		int oitDepthTextureTarget = samples > 1 ? GL_TEXTURE_2D_MULTISAMPLE : GL_TEXTURE_2D;
 
-		fbo = glGenFramebuffers();
-		glBindFramebuffer(GL_FRAMEBUFFER, fbo);
-		labelObject(GL_FRAMEBUFFER, fbo, "Transparent FBO");
+		fbo = GLFrameBuffer.create("Transparent FBO");
 
 		if (samples == 1) {
-			glActiveTexture(TEXTURE_UNIT_COLOR_ACCUM);
-			colorAccumArrayTex = glGenTextures();
-			glBindTexture(GL_TEXTURE_2D_ARRAY, colorAccumArrayTex);
-			labelObject(GL_TEXTURE, colorAccumArrayTex, "OIT Color Accumulation");
-			glTexImage3D(
-				GL_TEXTURE_2D_ARRAY, 0, GL_RGBA16F,
-				width, height, BIN_COUNT,
-				0, GL_RGBA, GL_HALF_FLOAT, 0
+			colorAccumArrayTex = GLTexture.create2DArray(
+				TEXTURE_UNIT_COLOR_ACCUM, "OIT Color Accumulation", width, height, BIN_COUNT,
+				GL_RGBA16F, GL_RGBA, GL_HALF_FLOAT, GL_LINEAR, GL_CLAMP_TO_EDGE
 			);
-			glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-			glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-			glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-			glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 		} else {
-			colorAccumArrayMSTex = glGenTextures();
-			glBindTexture(GL_TEXTURE_2D_MULTISAMPLE_ARRAY, colorAccumArrayMSTex);
-			labelObject(GL_TEXTURE, colorAccumArrayMSTex, "OIT Color Accumulation MS");
-			glTexImage3DMultisample(
-				GL_TEXTURE_2D_MULTISAMPLE_ARRAY, samples, GL_RGBA16F,
-				width, height, BIN_COUNT,
-				true
+			colorAccumArrayMSTex = GLTexture.create2DMultisampleArray(
+				TEXTURE_UNIT_COLOR_ACCUM, "OIT Color Accumulation MS", samples, width, height, BIN_COUNT, GL_RGBA16F
 			);
 		}
 
@@ -187,72 +172,41 @@ public class OitRenderer {
 			accumDrawBuffers[k] = GL_COLOR_ATTACHMENT0 + k;
 			glFramebufferTextureLayer(GL_FRAMEBUFFER, accumDrawBuffers[k], samples > 1 ? colorAccumArrayMSTex : colorAccumArrayTex, 0, k);
 		}
-		glFramebufferTexture2D(
-			GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
-			oitDepthTextureTarget,
-			oitDepthTexture, 0
-		);
+		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, oitDepthTextureTarget, oitDepthTexture, 0);
 		glDrawBuffers(accumDrawBuffers);
-		checkFramebufferComplete(fbo);
+		GLFrameBuffer.checkComplete(fbo);
 
-		firstLayerDepthFBO = glGenFramebuffers();
-		glBindFramebuffer(GL_FRAMEBUFFER, firstLayerDepthFBO);
-		labelObject(GL_FRAMEBUFFER, firstLayerDepthFBO, "OIT Depth Layers FBO");
+		firstLayerDepthFBO = GLFrameBuffer.create("OIT Depth Layers FBO");
 
-		glActiveTexture(TEXTURE_UNIT_FIRST_LAYER);
-		firstLayerDepthTex = glGenTextures();
-		glBindTexture(GL_TEXTURE_2D, firstLayerDepthTex);
-		labelObject(GL_TEXTURE, firstLayerDepthTex, "OIT First Layer Depth");
-		glTexImage2D(
-			GL_TEXTURE_2D, 0, GL_RG32F,
-			width, height, 0, GL_RG, GL_FLOAT, 0
+		firstLayerDepthTex = GLTexture.create2D(
+			TEXTURE_UNIT_FIRST_LAYER, "OIT First Layer Depth", width, height,
+			GL_RG32F, GL_RG, GL_FLOAT, GL_NEAREST, GL_CLAMP_TO_EDGE
 		);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
 		if (samples == 1) {
-			glActiveTexture(TEXTURE_UNIT_NET_COVERAGE);
-			netCoverageTex = glGenTextures();
-			glBindTexture(GL_TEXTURE_2D, netCoverageTex);
-			labelObject(GL_TEXTURE, netCoverageTex, "OIT Net Coverage");
-			glTexImage2D(
-				GL_TEXTURE_2D, 0, GL_R16F,
-				width, height, 0, GL_RED, GL_HALF_FLOAT, 0
+			netCoverageTex = GLTexture.create2D(
+				TEXTURE_UNIT_NET_COVERAGE, "OIT Net Coverage", width, height,
+				GL_R16F, GL_RED, GL_HALF_FLOAT, GL_NEAREST, GL_CLAMP_TO_EDGE
 			);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 		} else {
-			glActiveTexture(TEXTURE_UNIT_NET_COVERAGE);
-			netCoverageMSTex = glGenTextures();
-			glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, netCoverageMSTex);
-			labelObject(GL_TEXTURE, netCoverageMSTex, "OIT Net Coverage MS");
-			glTexImage2DMultisample(GL_TEXTURE_2D_MULTISAMPLE, samples, GL_R16F, width, height, true);
+			netCoverageMSTex = GLTexture.create2DMultisample(
+				TEXTURE_UNIT_NET_COVERAGE, "OIT Net Coverage MS", samples, width, height, GL_R16F
+			);
 		}
 
 		if (samples > 1) {
-			glActiveTexture(TEXTURE_UNIT_FIRST_LAYER);
-			layerDepthMSTex = glGenTextures();
-			glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, layerDepthMSTex);
-			labelObject(GL_TEXTURE, layerDepthMSTex, "OIT Layer Depth MS");
-			glTexImage2DMultisample(GL_TEXTURE_2D_MULTISAMPLE, samples, GL_RG32F, width, height, true);
+			layerDepthMSTex = GLTexture.create2DMultisample(
+				TEXTURE_UNIT_FIRST_LAYER, "OIT Layer Depth MS", samples, width, height, GL_RG32F
+			);
 			glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D_MULTISAMPLE, layerDepthMSTex, 0);
-
 			glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D_MULTISAMPLE, netCoverageMSTex, 0);
 		} else {
 			glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, firstLayerDepthTex, 0);
 			glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, netCoverageTex, 0);
 		}
-		glFramebufferTexture2D(
-			GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
-			oitDepthTextureTarget,
-			oitDepthTexture, 0
-		);
+		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, oitDepthTextureTarget, oitDepthTexture, 0);
 		glDrawBuffers(new int[] { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1 });
-		checkFramebufferComplete(firstLayerDepthFBO);
+		GLFrameBuffer.checkComplete(firstLayerDepthFBO);
 
 		glActiveTexture(GL_TEXTURE0);
 		glBindTexture(GL_TEXTURE_2D, 0);
@@ -263,39 +217,23 @@ public class OitRenderer {
 	}
 
 	public void destroyFBO() {
-		if (fbo != 0)
-			glDeleteFramebuffers(fbo);
-		fbo = 0;
+		fbo = GLFrameBuffer.delete(fbo);
 		width = 0;
 		height = 0;
 
-		if (colorAccumArrayTex != 0)
-			glDeleteTextures(colorAccumArrayTex);
-		colorAccumArrayTex = 0;
+		colorAccumArrayTex = GLTexture.delete(colorAccumArrayTex);
 
-		if (colorAccumArrayMSTex != 0)
-			glDeleteTextures(colorAccumArrayMSTex);
-		colorAccumArrayMSTex = 0;
+		colorAccumArrayMSTex = GLTexture.delete(colorAccumArrayMSTex);
 
-		if (firstLayerDepthFBO != 0)
-			glDeleteFramebuffers(firstLayerDepthFBO);
-		firstLayerDepthFBO = 0;
+		firstLayerDepthFBO = GLFrameBuffer.delete(firstLayerDepthFBO);
 
-		if (firstLayerDepthTex != 0)
-			glDeleteTextures(firstLayerDepthTex);
-		firstLayerDepthTex = 0;
+		firstLayerDepthTex = GLTexture.delete(firstLayerDepthTex);
 
-		if (layerDepthMSTex != 0)
-			glDeleteTextures(layerDepthMSTex);
-		layerDepthMSTex = 0;
+		layerDepthMSTex = GLTexture.delete(layerDepthMSTex);
 
-		if (netCoverageTex != 0)
-			glDeleteTextures(netCoverageTex);
-		netCoverageTex = 0;
+		netCoverageTex = GLTexture.delete(netCoverageTex);
 
-		if (netCoverageMSTex != 0)
-			glDeleteTextures(netCoverageMSTex);
-		netCoverageMSTex = 0;
+		netCoverageMSTex = GLTexture.delete(netCoverageMSTex);
 	}
 
 	public void preSceneDraw(WorldViewContext context, boolean isTopLevel) {

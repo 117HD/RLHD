@@ -7,6 +7,8 @@ import javax.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
 import rs117.hd.HdPlugin;
 import rs117.hd.config.SsaoMode;
+import rs117.hd.opengl.GLFrameBuffer;
+import rs117.hd.opengl.GLTexture;
 import rs117.hd.opengl.shader.SceneShaderProgram;
 import rs117.hd.opengl.shader.ShaderException;
 import rs117.hd.opengl.shader.ShaderIncludes;
@@ -35,9 +37,6 @@ public class SsaoRenderer {
 
 	@Inject
 	private FrameTimer frameTimer;
-
-	@Inject
-	private SceneShaderProgram.Depth sceneDepthProgram;
 
 	@Inject
 	private SsaoShaderProgram occlusionProgram;
@@ -73,7 +72,7 @@ public class SsaoRenderer {
 		blurProgram.destroy();
 	}
 
-	public void render(RenderState renderState) {
+	public void render(RenderState renderState, SceneShaderProgram.Depth sceneDepthProgram) {
 		final int[] sceneRes = plugin.sceneResolution;
 		final SsaoMode mode = plugin.configSsaoMode;
 		final int divisor = max(1, mode.getResolutionDivisor());
@@ -83,9 +82,9 @@ public class SsaoRenderer {
 			destroy();
 			sceneResolution = sceneRes.clone();
 			resourcesMode = mode;
-			fboOcclusion = glGenFramebuffers();
-			fboBlur = glGenFramebuffers();
-			fboDepth = glGenFramebuffers();
+			fboOcclusion = GLFrameBuffer.create(null);
+			fboBlur = GLFrameBuffer.create(null);
+			fboDepth = GLFrameBuffer.create(null);
 			texDepth = createDepthStencilTarget(fboDepth, TEXTURE_UNIT_SCENE_DEPTH, sceneRes[0], sceneRes[1]);
 			// Occlusion and view depth at the SSAO resolution, then the blurred occlusion at scene resolution
 			texOcclusion = createColorTarget(fboOcclusion, TEXTURE_UNIT_SSAO, ssaoRes[0], ssaoRes[1], GL_RG32F, GL_RG);
@@ -153,23 +152,11 @@ public class SsaoRenderer {
 		sceneResolution = null;
 		resourcesMode = null;
 
-		if (fboOcclusion != 0)
-			glDeleteFramebuffers(fboOcclusion);
-		fboOcclusion = 0;
-		if (fboBlur != 0)
-			glDeleteFramebuffers(fboBlur);
-		fboBlur = 0;
-		if (fboDepth != 0)
-			glDeleteFramebuffers(fboDepth);
-		fboDepth = 0;
-		if (texDepth != 0)
-			glDeleteTextures(texDepth);
-		texDepth = 0;
-		if (texOcclusion != 0)
-			glDeleteTextures(texOcclusion);
-		texOcclusion = 0;
-		if (texBlurred != 0)
-			glDeleteTextures(texBlurred);
-		texBlurred = 0;
+		fboOcclusion = GLFrameBuffer.delete(fboOcclusion);
+		fboBlur = GLFrameBuffer.delete(fboBlur);
+		fboDepth = GLFrameBuffer.delete(fboDepth);
+		texDepth = GLTexture.delete(texDepth);
+		texOcclusion = GLTexture.delete(texOcclusion);
+		texBlurred = GLTexture.delete(texBlurred);
 	}
 }

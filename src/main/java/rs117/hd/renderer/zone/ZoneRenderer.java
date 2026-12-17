@@ -1128,7 +1128,7 @@ public class ZoneRenderer implements Renderer {
 
 		if (plugin.configSsaoMode != SsaoMode.DISABLED) {
 			frameTimer.begin(Timer.RENDER_SSAO);
-			ssaoRenderer.render(renderState);
+			ssaoRenderer.render(renderState, sceneDepthProgram);
 			frameTimer.end(Timer.RENDER_SSAO);
 		}
 

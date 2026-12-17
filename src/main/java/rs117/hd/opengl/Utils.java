@@ -27,12 +27,6 @@ public final class Utils {
 			glObjectLabel(type, object, label);
 	}
 
-	public static void checkFramebufferComplete(int framebuffer) {
-		int status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
-		if (status != GL_FRAMEBUFFER_COMPLETE)
-			throw new IllegalStateException("Framebuffer " + framebuffer + " is incomplete: 0x" + Integer.toHexString(status));
-	}
-
 	@SuppressWarnings("StatementWithEmptyBody")
 	public static void clearGLErrors() {
 		// @formatter:off
