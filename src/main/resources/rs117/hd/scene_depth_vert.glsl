@@ -9,16 +9,13 @@ layout (location = 3) in int vTextureFaceIdx;
 layout (location = 6) in int vWorldViewId;
 layout (location = 7) in ivec2 vSceneBase;
 
-uniform isamplerBuffer textureFaces;
-
+#define SCENE_MATERIALS 0
 #include <scene_common.glsl>
 
 void main() {
-    SceneVertex sv = resolveSceneVertex(vPosition, vTextureFaceIdx, vSceneBase, vWorldViewId, true);
-    int alphaBias = sv.faceAlphaBiasHsl[sv.vertex];
-
+    SceneVertex sv = resolveSceneVertex(vPosition, vTextureFaceIdx, vSceneBase, vWorldViewId, false);
     vec4 clipPosition = uboGlobal.projectionMatrix * vec4(sv.worldPosition, 1.0);
-    int depthBias = (alphaBias >> 16) & 0xFF;
+    int depthBias = sv.depthBias;
     if (!uboGlobal.orthographicProjection)
         clipPosition.z += depthBias / 128.0;
 

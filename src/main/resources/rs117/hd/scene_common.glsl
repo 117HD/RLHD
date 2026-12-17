@@ -723,6 +723,7 @@ vec4 shadeFragment() {
 struct SceneVertex {
     int vertex;
     int faceIdx;
+    int depthBias;
     vec3 sceneOffset;
     vec3 worldPosition;
     bool hasWorldView;
@@ -742,7 +743,8 @@ SceneVertex resolveSceneVertex(
     SceneVertex v;
 
     v.vertex = gl_VertexID % 3;
-    v.faceIdx = textureFaceIdx & 0x7FFFFFFF;
+    v.faceIdx = textureFaceIdx & 0xFFFFFF;
+    v.depthBias = textureFaceIdx >> 24 & 0x7F;
     if (textureFaceIdx < 0) // windingReversed
         v.vertex = 2 - v.vertex;
 
@@ -755,9 +757,15 @@ SceneVertex resolveSceneVertex(
         v.worldPosition = v.worldViewProjection * vec4(v.worldPosition, 1.0);
     }
 
+#if SCENE_MATERIALS
     v.faceAlphaBiasHsl = texelFetch(textureFaces, v.faceIdx).xyz;
     v.faceMaterialData = texelFetch(textureFaces, v.faceIdx + 1).xyz;
+#else
+    v.faceAlphaBiasHsl = ivec3(0);
+    v.faceMaterialData = ivec3(0);
+#endif
 
+#if SCENE_MATERIALS
     if (clampWaterDepth) {
         v.faceTerrainData = texelFetch(textureFaces, v.faceIdx + 2).xyz;
         int waterDepth = v.faceTerrainData[v.vertex] >> 11 & 0xFFF;
@@ -769,6 +777,9 @@ SceneVertex resolveSceneVertex(
         }
     } else
         v.faceTerrainData = ivec3(0);
+#else
+    v.faceTerrainData = ivec3(0);
+#endif
 
     return v;
 }

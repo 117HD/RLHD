@@ -1893,7 +1893,7 @@ public class SceneUploader implements AutoCloseable {
 
 			int depthBias = faceOverride.depthBias != -1 ? faceOverride.depthBias :
 				bias == null ? 0 : bias[face] & 0xFF;
-			int packedAlphaBiasHsl = transparency << 24 | depthBias << 16;
+			int packedAlphaBiasHsl = transparency << 24;
 			final VertexWriteCache vb = writeCache.getVertexBuffer(material.hasTransparency || transparency != 0);
 			final VertexWriteCache tb = writeCache.opaqueTex;
 
@@ -1911,21 +1911,21 @@ public class SceneUploader implements AutoCloseable {
 				vx1, vy1, vz1,
 				faceUVs[0], faceUVs[1], faceUVs[2],
 				modelNormals[0], modelNormals[1], modelNormals[2],
-				texturedFaceIdx, false
+				texturedFaceIdx, depthBias, false
 			);
 
 			vb.putStaticVertex(
 				vx2, vy2, vz2,
 				faceUVs[4], faceUVs[5], faceUVs[6],
 				modelNormals[3], modelNormals[4], modelNormals[5],
-				texturedFaceIdx, false
+				texturedFaceIdx, depthBias, false
 			);
 
 			vb.putStaticVertex(
 				vx3, vy3, vz3,
 				faceUVs[8], faceUVs[9], faceUVs[10],
 				modelNormals[6], modelNormals[7], modelNormals[8],
-				texturedFaceIdx, false
+				texturedFaceIdx, depthBias, false
 			);
 
 			if (faceOverride.doubleSidedFaces || material.doubleSidedFaces) {
@@ -1933,21 +1933,21 @@ public class SceneUploader implements AutoCloseable {
 					vx3, vy3, vz3,
 					faceUVs[8], faceUVs[9], faceUVs[10],
 					-modelNormals[6], -modelNormals[7], -modelNormals[8],
-					texturedFaceIdx, true
+					texturedFaceIdx, depthBias, true
 				);
 
 				vb.putStaticVertex(
 					vx2, vy2, vz2,
 					faceUVs[4], faceUVs[5], faceUVs[6],
 					-modelNormals[3], -modelNormals[4], -modelNormals[5],
-					texturedFaceIdx, true
+					texturedFaceIdx, depthBias, true
 				);
 
 				vb.putStaticVertex(
 					vx1, vy1, vz1,
 					faceUVs[0], faceUVs[1], faceUVs[2],
 					-modelNormals[0], -modelNormals[1], -modelNormals[2],
-					texturedFaceIdx, true
+					texturedFaceIdx, depthBias, true
 				);
 			}
 			len += 3;
@@ -2381,7 +2381,7 @@ public class SceneUploader implements AutoCloseable {
 
 			final int depthBias = faceOverride.depthBias != -1 ? faceOverride.depthBias :
 				hasBias ? bias[face] & 0xFF : 0;
-			final int packedAlphaBiasHsl = transparency << 24 | depthBias << 16;
+			final int packedAlphaBiasHsl = transparency << 24;
 			final boolean hasAlpha = material.hasTransparency || transparency != 0;
 
 			color1 |= packedAlphaBiasHsl;
@@ -2400,7 +2400,7 @@ public class SceneUploader implements AutoCloseable {
 			vb.putDynamicTriangle(
 				modelVertices,
 				vertexOffsetA, vertexOffsetB, vertexOffsetC,
-				faceUVs, faceNormals, texturedFaceIdx
+				faceUVs, faceNormals, texturedFaceIdx, depthBias
 			);
 		}
 

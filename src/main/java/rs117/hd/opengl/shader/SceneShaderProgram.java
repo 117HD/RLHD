@@ -55,6 +55,7 @@ public class SceneShaderProgram extends ShaderProgram {
 
 	public static class Depth extends SceneShaderProgram {
 		Depth() {
+			uniTextureFaces.ignoreMissing = true;
 			shaderTemplate
 				.add(GL_VERTEX_SHADER, "scene_depth_vert.glsl")
 				.add(GL_FRAGMENT_SHADER, "stub_frag.glsl");

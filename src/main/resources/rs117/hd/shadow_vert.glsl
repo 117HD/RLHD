@@ -41,6 +41,7 @@ layout (location = 0) in vec3 vPosition;
     layout (location = 7) in ivec2 vSceneBase;
 
 #if !TERRAIN_ONLY_PASS
+#define SCENE_MATERIALS 1
     uniform isamplerBuffer textureFaces;
     #include <scene_common.glsl>
 

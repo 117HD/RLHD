@@ -40,6 +40,7 @@ layout (location = 0) in vec3 vPosition;
     layout (location = 6) in int vWorldViewId;
     layout (location = 7) in ivec2 vSceneBase;
 
+#define SCENE_MATERIALS 1
     uniform isamplerBuffer textureFaces;
 
     #include <scene_common.glsl>
@@ -110,7 +111,7 @@ layout (location = 0) in vec3 vPosition;
         vViewZ = (uboGlobal.viewMatrix * vec4(worldPosition, 1.0)).z;
 
         vec4 clipPosition = uboGlobal.projectionMatrix * vec4(worldPosition, 1.0);
-        int depthBias = (alphaBiasHsl >> 16) & 0xff;
+        int depthBias = sv.depthBias;
         if (!uboGlobal.orthographicProjection)
             clipPosition.z += depthBias / 128.0;
 
