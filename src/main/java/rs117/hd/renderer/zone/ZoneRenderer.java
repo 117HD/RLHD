@@ -1040,7 +1040,6 @@ public class ZoneRenderer implements Renderer {
 
 	private void scenePass() {
 		frameTimer.begin(Timer.DRAW_SCENE);
-		renderState.disable.set(GL_STENCIL_TEST);
 		renderState.framebuffer.set(GL_DRAW_FRAMEBUFFER, plugin.fboScene);
 		renderState.toggle(GL_MULTISAMPLE, plugin.msaaSamples > 1);
 		renderState.viewport.set(0, 0, plugin.sceneResolution[0], plugin.sceneResolution[1]);
@@ -1085,7 +1084,6 @@ public class ZoneRenderer implements Renderer {
 	}
 
 	private void depthPass() {
-		renderState.disable.set(GL_STENCIL_TEST);
 		renderState.framebuffer.set(GL_DRAW_FRAMEBUFFER, plugin.fboScene);
 		renderState.toggle(GL_MULTISAMPLE, plugin.msaaSamples > 1);
 		renderState.viewport.set(0, 0, plugin.sceneResolution[0], plugin.sceneResolution[1]);
@@ -1127,7 +1125,7 @@ public class ZoneRenderer implements Renderer {
 		}
 
 		if (sceneDepthRenderer.isRequired())
-			sceneDepthRenderer.render(renderState, sceneDepthProgram);
+			sceneDepthRenderer.render(renderState, sceneDepthProgram, sceneDepthCmd, oitRenderer);
 
 		if (plugin.configSsaoMode != SsaoMode.DISABLED) {
 			frameTimer.begin(Timer.RENDER_SSAO);
@@ -1136,7 +1134,7 @@ public class ZoneRenderer implements Renderer {
 		}
 
 		if (plugin.configUseOIT)
-			oitRenderer.depthPass(renderState);
+			oitRenderer.depthPass(renderState, sceneDepthRenderer.getDepthTextureForOit());
 	}
 
 	@Override

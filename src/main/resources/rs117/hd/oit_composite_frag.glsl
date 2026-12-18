@@ -91,6 +91,9 @@ void main() {
 #else
 void main() {
 	ivec2 coords = ivec2(gl_FragCoord.xy);
+	float netVisibility = fetchNetCoverage(coords);
+	if (netVisibility >= 1.0 - OIT_EPSILON)
+		discard;
 
 	float remainingVisibility = 1.0; // background visibility remaining, front-to-back
 	float totalWeight = 0.0;
@@ -115,7 +118,7 @@ void main() {
 		discard;
 
 	vec3 blendedColor = weightedColorSum / totalWeight;
-	float finalAlpha = clamp(1.0 - fetchNetCoverage(coords), 0.0, 1.0);
+	float finalAlpha = clamp(1.0 - netVisibility, 0.0, 1.0);
 	frag = vec4(blendedColor * finalAlpha, finalAlpha); // premultiplied, blended onto fboScene
 }
 #endif

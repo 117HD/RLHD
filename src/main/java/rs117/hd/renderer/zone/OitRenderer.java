@@ -23,7 +23,6 @@ import static org.lwjgl.opengl.GL33C.*;
 import static rs117.hd.HdPlugin.SUPPORTS_INDIRECT_DRAW;
 import static rs117.hd.HdPlugin.TEXTURE_UNIT_COUNT;
 import static rs117.hd.opengl.Utils.checkGLErrors;
-import static rs117.hd.opengl.Utils.labelObject;
 
 /**
  * Owns the layered Weighted Blended Order Independent Transparency (WBOIT) pipeline: the
@@ -37,7 +36,6 @@ public class OitRenderer {
 	private static final float[] CLEAR_LAYER_DEPTH = { 1e6f, 0f, 0f, 0f };
 	private static final float[] CLEAR_COVERAGE = { 1f, 0f, 0f, 0f };
 	private static final float[] CLEAR_BIN = { 0f, 0f, 0f, 0f };
-	private static final int[] CLEAR_STENCIL = { 0 };
 
 	public static final int BIN_COUNT = 4;
 
@@ -204,6 +202,8 @@ public class OitRenderer {
 			glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, firstLayerDepthTex, 0);
 			glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, netCoverageTex, 0);
 		}
+		// Use a valid depth attachment while creating the FBO. depthPass replaces it with
+		// the player-inclusive scene depth texture before drawing.
 		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, oitDepthTextureTarget, oitDepthTexture, 0);
 		glDrawBuffers(new int[] { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1 });
 		GLFrameBuffer.checkComplete(firstLayerDepthFBO);
@@ -226,7 +226,6 @@ public class OitRenderer {
 		colorAccumArrayMSTex = GLTexture.delete(colorAccumArrayMSTex);
 
 		firstLayerDepthFBO = GLFrameBuffer.delete(firstLayerDepthFBO);
-
 		firstLayerDepthTex = GLTexture.delete(firstLayerDepthTex);
 
 		layerDepthMSTex = GLTexture.delete(layerDepthMSTex);
@@ -282,13 +281,21 @@ public class OitRenderer {
 	}
 
 	public void alphaDiscardDepthPass(RenderState renderState) {
+		alphaDiscardDepthPass(renderState, plugin.fboScene, plugin.msaaSamples > 1);
+	}
+
+	public void alphaDiscardDepthPass(RenderState renderState, int framebuffer) {
+		alphaDiscardDepthPass(renderState, framebuffer, false);
+	}
+
+	public void alphaDiscardDepthPass(RenderState renderState, int framebuffer, boolean multisample) {
 		if (alphaDiscardCmd.isEmpty())
 			return;
 
-		renderState.framebuffer.set(GL_FRAMEBUFFER, plugin.fboScene);
-		renderState.toggle(GL_MULTISAMPLE, plugin.msaaSamples > 1);
-		renderState.toggle(GL_SAMPLE_ALPHA_TO_COVERAGE, samples > 1);
-		renderState.program.set(samples > 1 ? sceneAlphaDiscardMSAAProgram : sceneAlphaDiscardProgram);
+		renderState.framebuffer.set(GL_FRAMEBUFFER, framebuffer);
+		renderState.toggle(GL_MULTISAMPLE, multisample);
+		renderState.toggle(GL_SAMPLE_ALPHA_TO_COVERAGE, multisample);
+		renderState.program.set(multisample ? sceneAlphaDiscardMSAAProgram : sceneAlphaDiscardProgram);
 
 		alphaDiscardCmd.execute(renderState);
 
@@ -296,7 +303,7 @@ public class OitRenderer {
 		renderState.apply();
 	}
 
-	public void depthPass(RenderState renderState) {
+	public void depthPass(RenderState renderState, int sceneDepthTexture) {
 		if (transparentCmd.isEmpty() && waterCmd.isEmpty())
 			return;
 
@@ -313,16 +320,13 @@ public class OitRenderer {
 		renderState.enable.set(GL_CULL_FACE);
 		renderState.depthFunc.set(GL_GEQUAL);
 		renderState.depthMask.set(false);
-		// Mark every pixel containing alpha (depth pass, no discard) so the composite can skip opaque-only pixels
-		renderState.enable.set(GL_STENCIL_TEST);
-		renderState.stencilFunc.set(GL_ALWAYS, 1, 0xFF);
-		renderState.stencilOp.set(GL_KEEP, GL_KEEP, GL_REPLACE);
-		renderState.stencilMask.set(0xFF);
+		// Do not let unrelated scene stencil state affect the prepass.
 		renderState.apply();
+		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
+			samples > 1 ? GL_TEXTURE_2D_MULTISAMPLE : GL_TEXTURE_2D, sceneDepthTexture, 0);
 
 		glClearBufferfv(GL_COLOR, 0, CLEAR_LAYER_DEPTH);
 		glClearBufferfv(GL_COLOR, 1, CLEAR_COVERAGE);
-		glClearBufferiv(GL_STENCIL, 0, CLEAR_STENCIL);
 
 		renderState.enable.set(GL_BLEND);
 		renderState.blendEquationi.set(0, GL_MIN);
@@ -340,8 +344,6 @@ public class OitRenderer {
 		}
 
 		renderState.disable.set(GL_BLEND);
-		renderState.stencilFunc.set(GL_EQUAL, 1, 0xFF);
-		renderState.stencilOp.set(GL_KEEP, GL_KEEP, GL_KEEP);
 
 		if (samples > 1)
 			depthMergeProgram.merge(
@@ -354,7 +356,6 @@ public class OitRenderer {
 		glBindTexture(GL_TEXTURE_2D, 0);
 
 		renderState.disable.set(GL_DEPTH_TEST);
-		renderState.disable.set(GL_STENCIL_TEST);
 
 		frameTimer.end(Timer.RENDER_ALPHA_PREPASS);
 		frameTimer.end(Timer.DRAW_ALPHA_PRE_PASS);
@@ -421,11 +422,6 @@ public class OitRenderer {
 				sampleShading ? colorAccumArrayMSTex : colorAccumArrayTex
 			);
 
-			// Only shade pixels the prepass marked as containing alpha
-			renderState.enable.set(GL_STENCIL_TEST);
-			renderState.stencilFunc.set(GL_EQUAL, 1, 0xFF);
-			renderState.stencilOp.set(GL_KEEP, GL_KEEP, GL_KEEP);
-
 			renderState.framebuffer.set(GL_FRAMEBUFFER, plugin.fboScene);
 			renderState.toggle(GL_MULTISAMPLE, plugin.msaaSamples > 1);
 			renderState.toggle(GL_SAMPLE_SHADING_ARB, sampleShading);
@@ -447,7 +443,6 @@ public class OitRenderer {
 		renderState.disable.set(GL_BLEND);
 		renderState.disable.set(GL_DEPTH_TEST);
 		renderState.disable.set(GL_CULL_FACE);
-		renderState.disable.set(GL_STENCIL_TEST);
 		renderState.depthFunc.set(GL_GEQUAL);
 		renderState.depthMask.set(true);
 		renderState.blendFunc.set(GL_ONE, GL_ZERO, GL_ONE, GL_ZERO);
