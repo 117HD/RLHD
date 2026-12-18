@@ -1,5 +1,7 @@
 #version 330
 
+#define OIT 1
+
 #include "scene_common.glsl"
 
 #include <utils/oit_common.glsl>

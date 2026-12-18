@@ -55,6 +55,10 @@
 #define DISPLAY_SSAO 0
 #endif
 
+#ifndef OIT
+#define OIT 0
+#endif
+
 #include MATERIAL_CONSTANTS
 #include WATER_PASS
 #include SSAO
@@ -242,7 +246,7 @@ SurfaceSample sampleSurface(vec3 viewDir, ivec4 tint, bool isUnderwater, WaterTy
         }
     #endif
 
-    #if PARALLAX_OCCLUSION_MAPPING
+    #if PARALLAX_OCCLUSION_MAPPING && !OIT
         applyDisplacement(
             surface.fragPos,
             uv1, uv2, uv3,
@@ -535,7 +539,7 @@ vec4 shadeScene(SurfaceSample surface, vec3 viewDir, bool isUnderwater, WaterTyp
     vec3 surfaceColor = vec3(0);
     vec3 surfaceColorOut = surfaceColor * max(combinedSpecularStrength, 0.2);
 
-#if SSAO
+#if SSAO && !OIT
     float ssao = texelFetch(ssaoTexture, ivec2(gl_FragCoord.xy), 0).r;
     ambientLightOut *= ssao;
     skyLightOut *= ssao;
