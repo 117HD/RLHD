@@ -33,7 +33,7 @@ uniform sampler2D sceneDepthTexture;
 const float SSAO_ANGLE_BIAS = 0.05;            // sin of the elevation below which occluders are ignored, hides tessellation artifacts
 const float SSAO_UPWARD_SURFACE_BIAS = 0.5;
 const float SSAO_UPWARD_NORMAL_THRESHOLD = -0.4;
-const float SSAO_STRENGTH = 2.5;
+const float SSAO_STRENGTH = 4.25;
 const float SSAO_BLUR_FALLOFF = 0.35;         // higher weights the center of the blur window more
 #if SSAO_QUALITY == 1
     // Low: half resolution
