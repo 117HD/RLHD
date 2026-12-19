@@ -38,6 +38,20 @@ vec2 saturate(vec2 value) {
     return clamp(value, vec2(0.0), vec2(1.0));
 }
 
+// Normalized rank from a shifted 4x4 Bayer pattern.
+float bayer4x4(ivec2 pixel, ivec2 shift) {
+    const int rank[16] = int[16](
+         0,  8,  2, 10,
+        12,  4, 14,  6,
+         3, 11,  1,  9,
+        15,  7, 13,  5
+    );
+    ivec2 shiftedPixel = pixel + shift;
+    int index = (shiftedPixel.y & 3) * 4 + (shiftedPixel.x & 3);
+    int value = rank[index];
+    return (float(value) + 0.5) / 16.0;
+}
+
 vec3 saturate(vec3 value) {
     return clamp(value, vec3(0.0), vec3(1.0));
 }

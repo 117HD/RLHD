@@ -16,6 +16,7 @@
 #include <uniforms/global.glsl>
 #include <utils/constants.glsl>
 #include <utils/depth.glsl>
+#include <utils/misc.glsl>
 
 // A resolved copy of the scene depth, with players added
 uniform sampler2D sceneDepthTexture;
@@ -34,7 +35,10 @@ uniform sampler2D sceneDepthTexture;
 const float SSAO_ANGLE_BIAS = 0.05;            // sin of the elevation below which occluders are ignored, hides tessellation artifacts
 const float SSAO_UPWARD_SURFACE_BIAS = 0.5;
 const float SSAO_UPWARD_NORMAL_THRESHOLD = -0.4;
+const float SSAO_UPWARD_BIAS_TRANSITION = 0.2;
 const float SSAO_BLUR_FALLOFF = 0.35;         // higher weights the center of the blur window more
+const float SSAO_MIN_VISIBILITY = 0.03;
+const float SSAO_GOLDEN_RATIO = 0.6180339887;
 #if SSAO_QUALITY == 1
     // Low: half resolution
     const int SSAO_DIRECTIONS = 4;
@@ -83,13 +87,19 @@ void main() {
 
     ivec2 halfSize = textureSize(ssaoTexture, 0);
     ivec2 halfPixel = pixel / SSAO_RESOLUTION_DIVISOR;
+    ivec2 cellPosition = pixel % SSAO_RESOLUTION_DIVISOR;
+    // Shift the even-sized window toward the full-resolution sample's half of its cell.
+    ivec2 windowShift = ivec2(
+        cellPosition.x * 2 >= SSAO_RESOLUTION_DIVISOR ? 1 : 0,
+        cellPosition.y * 2 >= SSAO_RESOLUTION_DIVISOR ? 1 : 0
+    );
     float sum = 0.0;
     float weightSum = 0.0;
     // Four 2x2 gathers cover the 4x4 window. Gather returns texels in the order (0,1), (1,1), (1,0), (0,0)
     const ivec2 gatherLane[4] = ivec2[](ivec2(0, 1), ivec2(1, 1), ivec2(1, 0), ivec2(0, 0));
     for (int by = -2; by < 2; by += 2) {
         for (int bx = -2; bx < 2; bx += 2) {
-            ivec2 base = halfPixel + ivec2(bx, by);
+            ivec2 base = halfPixel + windowShift + ivec2(bx, by);
             vec4 occlusion = gatherTexels(ssaoTexture, base + 1, 0);
             vec4 viewDepth = gatherTexels(ssaoTexture, base + 1, 1);
             for (int i = 0; i < 4; i++) {
@@ -99,7 +109,8 @@ void main() {
                 if (viewDepth[i] <= 0.0 || abs(viewDepth[i] - centerZ) > SSAO_BLUR_DEPTH_THRESHOLD)
                     continue;
                 // Favour nearby texels to keep contact shadows crisp
-                vec2 offset = vec2(p - halfPixel);
+                // Weight relative to the full-resolution pixel's position within its SSAO cell.
+                vec2 offset = vec2(p) + 0.5 - (vec2(pixel) + 0.5) / float(SSAO_RESOLUTION_DIVISOR);
                 float weight = 1.0 / (1.0 + SSAO_BLUR_FALLOFF * dot(offset, offset));
                 sum += occlusion[i] * weight;
                 weightSum += weight;
@@ -116,8 +127,7 @@ void main() {
 vec2 sampleHorizon(ivec2 sp, vec3 pos, vec3 normal, float invRadius) {
     if (any(lessThan(sp, ivec2(0))) || any(greaterThanEqual(sp, ivec2(uboGlobal.sceneResolution))))
         return vec2(0.0);
-
-    float sceneDepth = fetchDepth(sp);
+    float sceneDepth = texelFetch(sceneDepthTexture, sp, 0).r;
     if (sceneDepth <= 0.0)
         return vec2(0.0); // sky
 
@@ -159,25 +169,26 @@ void main() {
     float stepPixels = screenspaceRadius / float(SSAO_STEPS);
 
     // 4x4 noise patterns for the direction rotation and step jitter, removed again by the blur pass
-    int pattern = (halfPixel.x & 3) * 4 + (halfPixel.y & 3);
-    float noiseDir = float(pattern * 7 % 16) / 16.0;
-    float noiseStep = float(pattern * 5 % 16) / 16.0;
+    float noiseDir = bayer4x4(halfPixel, ivec2(0));
+    float noiseStep = bayer4x4(halfPixel, ivec2(1, 2));
+
+    // World up is -Y. Fade the floor-specific bias in to avoid a hard normal threshold.
+    float upwardWeight = 1.0 - smoothstep(
+        SSAO_UPWARD_NORMAL_THRESHOLD - SSAO_UPWARD_BIAS_TRANSITION,
+        SSAO_UPWARD_NORMAL_THRESHOLD + SSAO_UPWARD_BIAS_TRANSITION,
+        normal.y
+    );
+    float initialHorizon = mix(SSAO_ANGLE_BIAS, SSAO_UPWARD_SURFACE_BIAS, upwardWeight);
 
     float occlusion = 0.0;
     for (int dirIdx = 0; dirIdx < SSAO_DIRECTIONS; dirIdx++) {
         float angle = (float(dirIdx) + noiseDir) / float(SSAO_DIRECTIONS) * 2.0 * PI;
         vec2 dir = vec2(cos(angle), sin(angle));
 
-    #if 0
-        float horizon = SSAO_ANGLE_BIAS; // sin of the highest elevation found so far
-    #else
-        float horizon = normal.y <= SSAO_UPWARD_NORMAL_THRESHOLD
-            ? SSAO_UPWARD_SURFACE_BIAS
-            : SSAO_ANGLE_BIAS; // sin of the highest elevation found so far
-    #endif
+        float horizon = initialHorizon;
 
         for (int stepIdx = 0; stepIdx < SSAO_STEPS; stepIdx++) {
-            float jitter = fract(noiseStep + float(dirIdx * SSAO_STEPS + stepIdx) * 0.6180339887);
+            float jitter = fract(noiseStep + float(dirIdx * SSAO_STEPS + stepIdx) * SSAO_GOLDEN_RATIO);
             float dist = (float(stepIdx) + jitter) * stepPixels + SSAO_PIXEL_TOO_CLOSE;
             ivec2 sp = pixel + ivec2(round(dir * dist));
 
@@ -189,8 +200,10 @@ void main() {
         }
     }
 
-    float visibility = pow(clamp(1.0 - occlusion / float(SSAO_DIRECTIONS) * AO_STRENGTH, 0.0, 1.0), SSAO_FINAL_POWER);
-    result = vec2(max(visibility, 0.03), posZ); // disallow total occlusion
+    float visibility = pow(clamp(1.0 - occlusion / float(SSAO_DIRECTIONS) * AO_STRENGTH,
+        0.0, 1.0), SSAO_FINAL_POWER);
+    visibility = max(visibility, SSAO_MIN_VISIBILITY); // disallow total occlusion
+    result = vec2(visibility, posZ);
 }
 
 #endif

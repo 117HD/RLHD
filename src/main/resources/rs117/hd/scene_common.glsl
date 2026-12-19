@@ -416,16 +416,16 @@ SurfaceSample sampleSurface(vec3 viewDir, ivec4 tint, bool isUnderwater, WaterTy
 
     // ambient occlusion - material2/3 fetches skipped when not needed
     float ao1 = material1.ambientOcclusionMap == -1 ? 1 : texture(textureArray, vec3(uv1, material1.ambientOcclusionMap)).r;
-#if PARALLAX_OCCLUSION_MAPPING && (SSAO_QUALITY == 1 || SSAO_QUALITY == 3)
-    ao1 *= sampleParallaxAO(material1, uv1);
+#if PARALLAX_OCCLUSION_MAPPING && (SSAO_QUALITY == 1 || SSAO_QUALITY == 2 || SSAO_QUALITY == 3)
+    ao1 *= sampleParallaxAO(material1, uv1, surface.fragPos);
 #endif
     surface.aoFactor = ao1;
     if (!identicalMaterials) {
         float ao2 = material2.ambientOcclusionMap == -1 ? 1 : texture(textureArray, vec3(uv2, material2.ambientOcclusionMap)).r;
         float ao3 = material3.ambientOcclusionMap == -1 ? 1 : texture(textureArray, vec3(uv3, material3.ambientOcclusionMap)).r;
-#if PARALLAX_OCCLUSION_MAPPING && (SSAO_QUALITY == 1 || SSAO_QUALITY == 3)
-        ao2 *= sampleParallaxAO(material2, uv2);
-        ao3 *= sampleParallaxAO(material3, uv3);
+#if PARALLAX_OCCLUSION_MAPPING && (SSAO_QUALITY == 1 || SSAO_QUALITY == 2 || SSAO_QUALITY == 3)
+        ao2 *= sampleParallaxAO(material2, uv2, surface.fragPos);
+        ao3 *= sampleParallaxAO(material3, uv3, surface.fragPos);
 #endif
         surface.aoFactor =
             fTexBlend.x * ao1 +
