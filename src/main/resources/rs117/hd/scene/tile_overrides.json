@@ -186,6 +186,15 @@
   {
     "name": "WINTER_JAGGED_STONE_TILE_LIGHTER",
     "groundMaterial": "WINTER_JAGGED_STONE_TILE",
+    "shiftLightness": 23,
+    "replacements": {
+      "WINTER_JAGGED_STONE_TILE_LIGHTER_TEXTURE_ONLY": "blendingTexturesOnly"
+    }
+  },
+  {
+    "name": "WINTER_JAGGED_STONE_TILE_LIGHTER_TEXTURE_ONLY",
+    "blended": false,
+    "groundMaterial": "WINTER_JAGGED_STONE_TILE",
     "shiftLightness": 23
   },
   {
@@ -5176,15 +5185,55 @@
     "overlayIds": [
       11
     ],
+    "groundMaterial": "VARROCK_PATHS",
+    "replacements": {
+      "SHAYZIEN_INTERIOR_FLOOR_11_UNBLENDED": "blendingTexturesOnly"
+    }
+  },
+  {
+    "name": "SHAYZIEN_INTERIOR_FLOOR_11_TEXTURE_BLENDING_ONLY",
+    "area": "SHAYZIEN_INTERIORS_COBBLE",
+    "blended": false,
+    "overlayIds": [
+      11
+    ],
+    "groundMaterial": "TILES_2X2_1_GLOSS"
+  },
+  {
+    "name": "SHAYZIEN_INTERIOR_FLOOR_11_TEXTURE_BLENDING_ONLY",
+    "area": "SHAYZIEN_INTERIORS_TILE",
+    "blended": false,
+    "overlayIds": [
+      11
+    ],
+    "groundMaterial": "TILES_2X2_1_GLOSS"
+  },
+  {
+    "name": "SHAYZIEN_INTERIOR_UPPER_FLOOR_TILE_50",
+    "area": "SHAYZIEN_INTERIORS_TILE_50",
+    "blended": false,
+    "overlayIds": [
+      50
+    ],
+    "groundMaterial": "TILES_2X2_1_GLOSS"
+  },
+  {
+    "name": "SHAYZIEN_INTERIOR_UPPER_FLOOR_COBBLE_50",
+    "area": "SHAYZIEN_INTERIORS_COBBLE_50",
+    "blended": false,
+    "overlayIds": [
+      50
+    ],
     "groundMaterial": "VARROCK_PATHS"
   },
   {
     "name": "SHAYZIEN_BANK_FLOOR_11",
     "area": "SHAYZIEN_BANK",
+    "blended": false,
     "overlayIds": [
       11
     ],
-    "groundMaterial": "VARROCK_PATHS"
+    "groundMaterial": "TILES_2X2_1_GLOSS"
   },
   {
     "name": "BLOOD_ALTAR_BLOOD",
@@ -5316,6 +5365,16 @@
       11
     ],
     "groundMaterial": "VARROCK_PATHS"
+  },
+  {
+    "name": "OVERLAY_ZEAH_PATHS",
+    "area": "SHAYZIEN_TILED_PATH",
+    "overlayIds": [
+      11,
+      50
+    ],
+    "groundMaterial": "DIRTY_MARBLE_GLOSS",
+    "blended": false
   },
   {
     "name": "OVERLAY_KOUREND_PATH",

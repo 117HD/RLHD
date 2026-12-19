@@ -4406,10 +4406,13 @@
   },
   {
     "description": "Fixes weird pattern made by grass in POH",
-    "areas": [ "PLAYER_OWNED_HOUSE" ],
-    "baseMaterial": "GRAY_45",
+    "areas": [ "PLAYER_OWNED_HOUSE", "DADDYS_HOME_CUTSCENE" ],
+    "minLightness": 14,
+    "baseMaterial": "GRASS_BLADE",
+    "uvType": "MODEL_XY",
     "windDisplacementMode": "OBJECT",
     "upwardsNormals": true,
+    "inheritTileColorType": "UNDERLAY",
     "castShadows": false,
     "windDisplacementModifier": 1,
     "objectIds": [
@@ -4430,9 +4433,6 @@
       "FARMING_BORDER_CORNER",
       "FARMING_BORDER_STRAIGHT_DARK",
       "FARMING_BORDER_CORNER_DARK",
-      "KEBOS_FARMING_GUILD_BORDER_STRAIGHT",
-      "KEBOS_FARMING_GUILD_BORDER_CORNER",
-      "KEBOS_FARMING_GUILD_BORDER_CORNER_OUTSIDE",
       "GRASS_1",
       "GRASS_4",
       "GRASS_1_SWAMP",
@@ -7377,10 +7377,19 @@
     "uvOrientation": -512,
     "flatNormals": true,
     "objectIds": [
-      "SHAYZIEN_STAIRS_BOTTOM_01",
-      "SHAYZIEN_STAIRS_BOTTOM_02",
       "SHAYZIEN_MANOR_STAIRS",
       "SHAYZIEN_MANOR_STAIRSTOP"
+    ]
+  },
+  {
+    "description": "Shayzien - Wooden - Staircase 2",
+    "baseMaterial": "WOOD_GRAIN_3",
+    "uvType": "BOX",
+    "uvScale": 0.8,
+    "flatNormals": true,
+    "objectIds": [
+      "SHAYZIEN_STAIRS_BOTTOM_01",
+      "SHAYZIEN_STAIRS_BOTTOM_02"
     ]
   },
   {
@@ -12223,7 +12232,8 @@
       "KR_SMASHEDCHAIR",
       "KR_STOOL",
       "KR_ROCKING_CHAIR",
-      "TFA_CHAIR_NEXUS01"
+      "TFA_CHAIR_NEXUS01",
+      "DADDYSHOME_CHAIR_FIXED"
     ],
     "uvType": "BOX",
     "flatNormals": true
@@ -19949,7 +19959,8 @@
       "LUC2_MOV_STOOL",
       "PEST_STOOL",
       "TOTE_PORTAL_TO_GOTR_CHILD_HIDDEN",
-      "DK_STOOL"
+      "DK_STOOL",
+      "DADDYSHOME_STOOL_FIXED"
     ],
     "uvType": "BOX",
     "flatNormals": true,
@@ -20076,6 +20087,21 @@
         "colors": "a < 255",
         "baseMaterial": "GRAY_110",
         "receiveShadows": false
+      }
+    ]
+  },
+  {
+    "description": "Objects - Standing Torch - Metal and Stone",
+    "baseMaterial": "SMOOTH_STONE",
+    "objectIds": [
+      "PENG_ARDOUGNE_TORCH"
+    ],
+    "uvType": "BOX",
+    "uvScale": 0.25,
+    "colorOverrides": [
+      {
+        "colors": "h == 0",
+        "baseMaterial": "METALLIC_1_LIGHT"
       }
     ]
   },
@@ -32883,7 +32909,8 @@
       "DT2_GHORROCK_BED_POOR",
       "DT2_GHORROCK_THANKYOU_BED",
       "DT2_HIDEOUT_BED",
-      "DADDYSHOME_BED_BROKEN_0OP"
+      "DADDYSHOME_BED_BROKEN_0OP",
+      "DADDYSHOME_BED_FIXED"
     ],
     "uvType": "BOX",
     "uvScale": 0.66
@@ -79338,7 +79365,6 @@
     "uvType": "BOX",
     "uvScale": 1.5,
     "uvOrientation": 256,
-    "depthBias": 50,
     "objectIds": [
       "LUC2_GT_HENGE_PUZZLE_BASE_09",
       "LUC2_GT_HENGE_PUZZLE_BASE_10",
