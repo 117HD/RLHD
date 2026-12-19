@@ -20268,7 +20268,8 @@
     "duration": 0,
     "range": 20,
     "objectIds": [
-      "SNAKEBOSS_STANDING_TORCH"
+      "SNAKEBOSS_STANDING_TORCH",
+      "PENG_ARDOUGNE_TORCH"
     ]
   },
   {
@@ -38896,7 +38897,7 @@
     ]
   },
   {
-    "description": "STANDING_TORCH",
+    "description": "STANDING_TORCH_ICE",
     "height": 90,
     "radius": 160,
     "strength": 7.5,

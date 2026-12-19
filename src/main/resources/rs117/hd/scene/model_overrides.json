@@ -20091,6 +20091,21 @@
     ]
   },
   {
+    "description": "Objects - Standing Torch - Metal and Stone",
+    "baseMaterial": "SMOOTH_STONE",
+    "objectIds": [
+      "PENG_ARDOUGNE_TORCH"
+    ],
+    "uvType": "BOX",
+    "uvScale": 0.25,
+    "colorOverrides": [
+      {
+        "colors": "h == 0",
+        "baseMaterial": "METALLIC_1_LIGHT"
+      }
+    ]
+  },
+  {
     "description": "Objects - Stone - Stalagmites - Limestone",
     "baseMaterial": "STONE",
     "objectIds": [
