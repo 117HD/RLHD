@@ -1648,6 +1648,8 @@ public class ZoneRenderer implements Renderer {
 
 				frameTimer.begin(Timer.SWAP_BUFFERS);
 				plugin.awtContext.swapBuffers();
+				if (plugin.configUseOIT)
+					oitRenderer.clearDepthPassBuffers();
 				frameTimer.end(Timer.SWAP_BUFFERS);
 				drawManager.processDrawComplete(plugin::screenshot);
 			} catch (RuntimeException ex) {

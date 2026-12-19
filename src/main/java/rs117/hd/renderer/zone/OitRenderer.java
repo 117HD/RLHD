@@ -325,9 +325,6 @@ public class OitRenderer {
 		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
 			samples > 1 ? GL_TEXTURE_2D_MULTISAMPLE : GL_TEXTURE_2D, sceneDepthTexture, 0);
 
-		glClearBufferfv(GL_COLOR, 0, CLEAR_LAYER_DEPTH);
-		glClearBufferfv(GL_COLOR, 1, CLEAR_COVERAGE);
-
 		renderState.enable.set(GL_BLEND);
 		renderState.blendEquationi.set(0, GL_MIN);
 		renderState.blendFunci.set(0, GL_ONE, GL_ONE, GL_ONE, GL_ONE);
@@ -366,6 +363,14 @@ public class OitRenderer {
 		frameTimer.end(Timer.DRAW_ALPHA_PRE_PASS);
 
 		checkGLErrors();
+	}
+
+	public void clearDepthPassBuffers() {
+		int previousDrawFramebuffer = glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
+		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, firstLayerDepthFBO);
+		glClearBufferfv(GL_COLOR, 0, CLEAR_LAYER_DEPTH);
+		glClearBufferfv(GL_COLOR, 1, CLEAR_COVERAGE);
+		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, previousDrawFramebuffer);
 	}
 
 	public void render( RenderState renderState) {
