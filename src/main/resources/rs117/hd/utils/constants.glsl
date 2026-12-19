@@ -6,6 +6,8 @@
 #define TAU (2*PI)
 #define EPSILON 0.00001
 
+#define AO_STRENGTH 2.5
+
 #define SHORT_MAX 32767 // 2^15 - 1
 
 #define TILE_SIZE 128

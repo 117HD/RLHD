@@ -14,6 +14,7 @@
 #endif
 
 #include <uniforms/global.glsl>
+#include <utils/constants.glsl>
 #include <utils/depth.glsl>
 
 // A resolved copy of the scene depth, with players added
@@ -33,7 +34,6 @@ uniform sampler2D sceneDepthTexture;
 const float SSAO_ANGLE_BIAS = 0.05;            // sin of the elevation below which occluders are ignored, hides tessellation artifacts
 const float SSAO_UPWARD_SURFACE_BIAS = 0.5;
 const float SSAO_UPWARD_NORMAL_THRESHOLD = -0.4;
-const float SSAO_STRENGTH = 4.25;
 const float SSAO_BLUR_FALLOFF = 0.35;         // higher weights the center of the blur window more
 #if SSAO_QUALITY == 1
     // Low: half resolution
@@ -189,7 +189,7 @@ void main() {
         }
     }
 
-    float visibility = pow(clamp(1.0 - occlusion / float(SSAO_DIRECTIONS) * SSAO_STRENGTH, 0.0, 1.0), SSAO_FINAL_POWER);
+    float visibility = pow(clamp(1.0 - occlusion / float(SSAO_DIRECTIONS) * AO_STRENGTH, 0.0, 1.0), SSAO_FINAL_POWER);
     result = vec2(max(visibility, 0.03), posZ); // disallow total occlusion
 }
 

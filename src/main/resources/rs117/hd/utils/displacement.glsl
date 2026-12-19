@@ -33,6 +33,40 @@ float sampleHeight(const Material material, const vec2 uv) {
     return linearToSrgb(texture(textureArray, vec3(uv, material.displacementMap)).r);
 }
 
+// Estimate local heightfield self-occlusion around the POM intersection.
+// Higher neighboring samples block more of the ambient hemisphere.
+float sampleParallaxAO(const Material material, const vec2 uv) {
+    if (material.displacementMap == -1)
+        return 1.0;
+
+#if SSAO_QUALITY == 1
+    const int directions = 4;
+    const int steps = 2;
+    const float radius = 5.0;
+#else // SSAO_QUALITY == 3 (High)
+    const int directions = 8;
+    const int steps = 3;
+    const float radius = 7.0;
+#endif
+    vec2 texel = 1.0 / vec2(textureSize(textureArray, 0).xy);
+    float centerHeight = sampleHeight(material, uv);
+    float occlusion = 0.0;
+    for (int d = 0; d < directions; ++d) {
+        float angle = (float(d) + 0.5) * (2.0 * PI / float(directions));
+        vec2 direction = vec2(cos(angle), sin(angle));
+        float horizon = 0.0;
+        for (int s = 1; s <= steps; ++s) {
+            float distance = radius * float(s) / float(steps);
+            float neighborHeight = sampleHeight(material, uv + direction * texel * distance);
+            float rise = neighborHeight - centerHeight;
+            horizon = max(horizon, rise * radius / distance);
+        }
+        occlusion += clamp(horizon, 0.0, 1.0);
+    }
+    return clamp(1.0 - occlusion / float(directions) * AO_STRENGTH,
+        max(0.0, 1.0 - AO_STRENGTH), 1.0);
+}
+
 vec3 sampleDisplacementMap(
     inout vec2 uv,
     const Material material,

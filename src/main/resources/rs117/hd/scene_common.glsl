@@ -51,8 +51,8 @@
 #ifndef DISPLAY_LIGHTING
 #define DISPLAY_LIGHTING 0
 #endif
-#ifndef DISPLAY_SSAO
-#define DISPLAY_SSAO 0
+#ifndef DISPLAY_AO
+#define DISPLAY_AO 0
 #endif
 
 #ifndef OIT
@@ -62,6 +62,7 @@
 #include MATERIAL_CONSTANTS
 #include WATER_PASS
 #include SSAO
+#include SSAO_QUALITY
 
 uniform sampler2DArray textureArray;
 uniform sampler2D shadowMap;
@@ -415,14 +416,21 @@ SurfaceSample sampleSurface(vec3 viewDir, ivec4 tint, bool isUnderwater, WaterTy
 
     // ambient occlusion - material2/3 fetches skipped when not needed
     float ao1 = material1.ambientOcclusionMap == -1 ? 1 : texture(textureArray, vec3(uv1, material1.ambientOcclusionMap)).r;
+#if PARALLAX_OCCLUSION_MAPPING && (SSAO_QUALITY == 1 || SSAO_QUALITY == 3)
+    ao1 *= sampleParallaxAO(material1, uv1);
+#endif
     surface.aoFactor = ao1;
     if (!identicalMaterials) {
+        float ao2 = material2.ambientOcclusionMap == -1 ? 1 : texture(textureArray, vec3(uv2, material2.ambientOcclusionMap)).r;
+        float ao3 = material3.ambientOcclusionMap == -1 ? 1 : texture(textureArray, vec3(uv3, material3.ambientOcclusionMap)).r;
+#if PARALLAX_OCCLUSION_MAPPING && (SSAO_QUALITY == 1 || SSAO_QUALITY == 3)
+        ao2 *= sampleParallaxAO(material2, uv2);
+        ao3 *= sampleParallaxAO(material3, uv3);
+#endif
         surface.aoFactor =
             fTexBlend.x * ao1 +
-            fTexBlend.y * (material2.ambientOcclusionMap == -1 ? 1 :
-                texture(textureArray, vec3(uv2, material2.ambientOcclusionMap)).r) +
-            fTexBlend.z * (material3.ambientOcclusionMap == -1 ? 1 :
-                texture(textureArray, vec3(uv3, material3.ambientOcclusionMap)).r);
+            fTexBlend.y * ao2 +
+            fTexBlend.z * ao3;
     }
 
     surface.unlit = dot(fTexBlend, vec3(
@@ -470,7 +478,6 @@ vec4 shadeScene(SurfaceSample surface, vec3 viewDir, bool isUnderwater, WaterTyp
 
     // ambient light
     vec3 ambientLightOut = uboGlobal.ambientColor * uboGlobal.ambientStrength;
-    ambientLightOut *= surface.aoFactor;
 
     // directional light
     vec3 dirLightColor = uboGlobal.lightColor * uboGlobal.lightStrength;
@@ -539,15 +546,17 @@ vec4 shadeScene(SurfaceSample surface, vec3 viewDir, bool isUnderwater, WaterTyp
     vec3 surfaceColor = vec3(0);
     vec3 surfaceColorOut = surfaceColor * max(combinedSpecularStrength, 0.2);
 
-#if SSAO && !OIT
-    float ssao = texelFetch(ssaoTexture, ivec2(gl_FragCoord.xy), 0).r;
-    ambientLightOut *= ssao;
-    skyLightOut *= ssao;
-    lightOut *= mix(1.0, ssao, 0.45); // Artisitic choice since SSAO shouldn't reeeally be applied to the directional
-
-#if DISPLAY_SSAO
-    if (DISPLAY_SSAO == 1) return vec4(vec3(ssao), 1.0);
+#if !OIT
+    float ao = surface.aoFactor;
+#if SSAO
+    ao *= texelFetch(ssaoTexture, ivec2(gl_FragCoord.xy), 0).r * surface.aoFactor;
 #endif
+#if DISPLAY_AO
+    if (DISPLAY_AO == 1) return vec4(vec3(ao), 1.0);
+#endif
+    ambientLightOut *= ao;
+    skyLightOut *= ao;
+    lightOut *= mix(1.0, ao, 0.45); // Artisitic choice since SSAO shouldn't reeeally be applied to the directional
 #endif
 
     // apply lighting
