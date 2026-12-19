@@ -12232,7 +12232,8 @@
       "KR_SMASHEDCHAIR",
       "KR_STOOL",
       "KR_ROCKING_CHAIR",
-      "TFA_CHAIR_NEXUS01"
+      "TFA_CHAIR_NEXUS01",
+      "DADDYSHOME_CHAIR_FIXED"
     ],
     "uvType": "BOX",
     "flatNormals": true
@@ -19958,7 +19959,8 @@
       "LUC2_MOV_STOOL",
       "PEST_STOOL",
       "TOTE_PORTAL_TO_GOTR_CHILD_HIDDEN",
-      "DK_STOOL"
+      "DK_STOOL",
+      "DADDYSHOME_STOOL_FIXED"
     ],
     "uvType": "BOX",
     "flatNormals": true,
@@ -32892,7 +32894,8 @@
       "DT2_GHORROCK_BED_POOR",
       "DT2_GHORROCK_THANKYOU_BED",
       "DT2_HIDEOUT_BED",
-      "DADDYSHOME_BED_BROKEN_0OP"
+      "DADDYSHOME_BED_BROKEN_0OP",
+      "DADDYSHOME_BED_FIXED"
     ],
     "uvType": "BOX",
     "uvScale": 0.66
