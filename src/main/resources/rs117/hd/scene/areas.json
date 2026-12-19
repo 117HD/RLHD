@@ -9359,10 +9359,15 @@
     "hideOtherAreas": true
   },
   {
+    "name": "DADDYS_HOME_CUTSCENE",
+    "regions": [ 7257 ]
+  },
+  {
     "name": "PLAYER_OWNED_HOUSE",
     "regionBoxes": [
       [ 7534, 8303 ]
-    ]
+    ],
+    "regions": [ 7257 ]
   },
   {
     "name": "PLAYER_OWNED_HOUSE_FREM",
@@ -13289,6 +13294,7 @@
       "LMS_ARENA_DESERTED_ISLAND",
       "LMS_ARENA_WILD_VARROCK",
       "PLAYER_OWNED_HOUSE",
+      "DADDYS_HOME_CUTSCENE",
       "PURO_PURO",
       "ENCHANTED_VALLEY",
       "RANDOM_EVENT_BEE_KEEPER",

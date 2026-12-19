@@ -4406,10 +4406,13 @@
   },
   {
     "description": "Fixes weird pattern made by grass in POH",
-    "areas": [ "PLAYER_OWNED_HOUSE" ],
-    "baseMaterial": "GRAY_45",
+    "areas": [ "PLAYER_OWNED_HOUSE", "DADDYS_HOME_CUTSCENE" ],
+    "minLightness": 14,
+    "baseMaterial": "GRASS_BLADE",
+    "uvType": "MODEL_XY",
     "windDisplacementMode": "OBJECT",
     "upwardsNormals": true,
+    "inheritTileColorType": "UNDERLAY",
     "castShadows": false,
     "windDisplacementModifier": 1,
     "objectIds": [
