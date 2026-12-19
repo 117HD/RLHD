@@ -28380,6 +28380,7 @@
   },
   {
     "description": "HOME_TELEPORT",
+    "teleport": true,
     "height": 20,
     "radius": 135,
     "strength": 55,
@@ -28400,6 +28401,7 @@
   },
   {
     "description": "TELEPORT_TABLET",
+    "teleport": true,
     "height": 75,
     "radius": 135,
     "strength": 75,
@@ -28422,6 +28424,7 @@
   },
   {
     "description": "TWISTED_HOME_TELEPORT",
+    "teleport": true,
     "height": 20,
     "radius": 135,
     "strength": 55,
@@ -28442,6 +28445,7 @@
   },
   {
     "description": "TRAILBLAZER_HOME_TELEPORT_START",
+    "teleport": true,
     "height": 50,
     "radius": 350,
     "strength": 25,
@@ -28462,6 +28466,7 @@
   },
   {
     "description": "TRAILBLAZER_HOME_TELEPORT_MIDDLE",
+    "teleport": true,
     "height": 50,
     "radius": 350,
     "strength": 25,
@@ -28481,6 +28486,7 @@
   },
   {
     "description": "TRAILBLAZER_HOME_TELEPORT_END",
+    "teleport": true,
     "height": 50,
     "radius": 350,
     "strength": 25,
@@ -28502,6 +28508,7 @@
   },
   {
     "description": "SHATTERED_HOME_TELEPORT_START",
+    "teleport": true,
     "height": 20,
     "radius": 200,
     "strength": 25,
@@ -28520,6 +28527,7 @@
   },
   {
     "description": "SHATTERED_HOME_TELEPORT_MIDDLE",
+    "teleport": true,
     "height": 20,
     "radius": 200,
     "strength": 25,
@@ -28538,6 +28546,7 @@
   },
   {
     "description": "SHATTERED_HOME_TELEPORT_END",
+    "teleport": true,
     "height": 20,
     "radius": 200,
     "strength": 25,
@@ -28559,6 +28568,7 @@
   },
   {
     "description": "RAGING_ECHOES_HOME_TELEPORT_START",
+    "teleport": true,
     "height": 25,
     "radius": 150,
     "strength": 20,
@@ -28577,6 +28587,7 @@
   },
   {
     "description": "RAGING_ECHOES_HOME_TELEPORT_MIDDLE",
+    "teleport": true,
     "height": 25,
     "radius": 175,
     "strength": 20,
@@ -28592,6 +28603,7 @@
   },
   {
     "description": "RAGING_ECHOES_HOME_TELEPORT_END_BOTTOM",
+    "teleport": true,
     "height": 25,
     "radius": 200,
     "strength": 20,
@@ -28609,6 +28621,7 @@
   },
   {
     "description": "RAGING_ECHOES_HOME_TELEPORT_END_TOP",
+    "teleport": true,
     "offset": [ 0, 240, -27 ],
     "radius": 115,
     "strength": 8,
@@ -28627,6 +28640,7 @@
   },
   {
     "description": "DEMONIC_PACTS_HOME_TELEPORT_START",
+    "teleport": true,
     "offset": [ 0, 50, 0 ],
     "radius": 200,
     "strength": 15,
@@ -28647,6 +28661,7 @@
   },
   {
     "description": "DEMONIC_PACTS_HOME_TELEPORT_START_HIGHLIGHT_1",
+    "teleport": true,
     "offset": [ -45, 40, -45 ],
     "radius": 100,
     "strength": 10,
@@ -28667,6 +28682,7 @@
   },
   {
     "description": "DEMONIC_PACTS_HOME_TELEPORT_START_HIGHLIGHT_2",
+    "teleport": true,
     "offset": [ 45, 40, 45 ],
     "radius": 100,
     "strength": 10,
@@ -28687,6 +28703,7 @@
   },
   {
     "description": "DEMONIC_PACTS_HOME_TELEPORT_START_HIGHLIGHT_3",
+    "teleport": true,
     "offset": [ -45, 40, 45 ],
     "radius": 100,
     "strength": 10,
@@ -28707,6 +28724,7 @@
   },
   {
     "description": "DEMONIC_PACTS_HOME_TELEPORT_START_HIGHLIGHT_4",
+    "teleport": true,
     "offset": [ 45, 40, -45 ],
     "radius": 100,
     "strength": 10,
@@ -28727,6 +28745,7 @@
   },
   {
     "description": "DEMONIC_PACTS_HOME_TELEPORT_MIDDLE",
+    "teleport": true,
     "height": 50,
     "radius": 200,
     "strength": 15,
@@ -28747,6 +28766,7 @@
   },
   {
     "description": "DEMONIC_PACTS_HOME_TELEPORT_MIDDLE_HIGHLIGHT_1",
+    "teleport": true,
     "offset": [ -45, 40, -45 ],
     "radius": 100,
     "strength": 10,
@@ -28767,6 +28787,7 @@
   },
   {
     "description": "DEMONIC_PACTS_HOME_TELEPORT_MIDDLE_HIGHLIGHT_2",
+    "teleport": true,
     "offset": [ 45, 40, 45 ],
     "radius": 100,
     "strength": 10,
@@ -28787,6 +28808,7 @@
   },
   {
     "description": "DEMONIC_PACTS_HOME_TELEPORT_MIDDLE_HIGHLIGHT_3",
+    "teleport": true,
     "offset": [ -45, 40, 45 ],
     "radius": 100,
     "strength": 10,
@@ -28807,6 +28829,7 @@
   },
   {
     "description": "DEMONIC_PACTS_HOME_TELEPORT_MIDDLE_HIGHLIGHT_4",
+    "teleport": true,
     "offset": [ 45, 40, -40 ],
     "radius": 100,
     "strength": 10,
@@ -28827,6 +28850,7 @@
   },
   {
     "description": "DEMONIC_PACTS_HOME_TELEPORT_END",
+    "teleport": true,
     "height": 50,
     "radius": 200,
     "strength": 15,
@@ -28846,6 +28870,7 @@
   },
   {
     "description": "DEMONIC_PACTS_HOME_TELEPORT_END_HIGHLIGHT_1",
+    "teleport": true,
     "offset": [ 45, 40, -45 ],
     "radius": 100,
     "strength": 10,
@@ -28865,6 +28890,7 @@
   },
   {
     "description": "DEMONIC_PACTS_HOME_TELEPORT_END_HIGHLIGHT_2",
+    "teleport": true,
     "offset": [ -45, 40, 45 ],
     "radius": 100,
     "strength": 10,
@@ -28884,6 +28910,7 @@
   },
   {
     "description": "DEMONIC_PACTS_HOME_TELEPORT_END_HIGHLIGHT_3",
+    "teleport": true,
     "offset": [ -45, 40, -45 ],
     "radius": 100,
     "strength": 10,
@@ -28903,6 +28930,7 @@
   },
   {
     "description": "DEMONIC_PACTS_HOME_TELEPORT_END_HIGHLIGHT_4",
+    "teleport": true,
     "offset": [ 45, 40, 45 ],
     "radius": 100,
     "strength": 10,
@@ -28922,6 +28950,7 @@
   },
   {
     "description": "TRAILBLAZER_LOW_ALCH",
+    "nonCombatSpell": true,
     "height": 140,
     "offset": [ 0, 20, 35 ],
     "radius": 170,
@@ -28946,6 +28975,7 @@
   },
   {
     "description": "TRAILBLAZER_HIGH_ALCH",
+    "nonCombatSpell": true,
     "height": 140,
     "offset": [ 0, 20, 35 ],
     "radius": 170,
@@ -28970,6 +29000,7 @@
   },
   {
     "description": "TRAILBLAZER_LOW_ALCH_HOTSPOT_FLAME_FRONT",
+    "nonCombatSpell": true,
     "offset": [ 0, 160, 70 ],
     "radius": 30,
     "fixedDespawnTime": true,
@@ -28992,6 +29023,7 @@
   },
   {
     "description": "TRAILBLAZER_LOW_ALCH_HOTSPOT_FLAME_LEFT",
+    "nonCombatSpell": true,
     "offset": [ -25, 170, 50 ],
     "radius": 30,
     "fixedDespawnTime": true,
@@ -29014,6 +29046,7 @@
   },
   {
     "description": "TRAILBLAZER_LOW_ALCH_HOTSPOT_FLAME_RIGHT",
+    "nonCombatSpell": true,
     "offset": [ 25, 170, 50 ],
     "radius": 30,
     "fixedDespawnTime": true,
@@ -29036,6 +29069,7 @@
   },
   {
     "description": "TRAILBLAZER_HIGH_ALCH_HOTSPOT_FLAME_FRONT",
+    "nonCombatSpell": true,
     "offset": [ 0, 160, 77 ],
     "radius": 30,
     "fixedDespawnTime": true,
@@ -29059,6 +29093,7 @@
   },
   {
     "description": "TRAILBLAZER_HIGH_ALCH_HOTSPOT_FLAME_LEFT",
+    "nonCombatSpell": true,
     "offset": [ -25, 170, 50 ],
     "radius": 30,
     "fixedDespawnTime": true,
@@ -29082,6 +29117,7 @@
   },
   {
     "description": "TRAILBLAZER_HIGH_ALCH_HOTSPOT_FLAME_RIGHT",
+    "nonCombatSpell": true,
     "offset": [ 25, 170, 50 ],
     "radius": 30,
     "fixedDespawnTime": true,
@@ -29105,6 +29141,7 @@
   },
   {
     "description": "TRAILBLAZER_HIGH_ALCH_HOTSPOT_FLAME_TOP",
+    "nonCombatSpell": true,
     "offset": [ 0, 200, 50 ],
     "radius": 60,
     "fixedDespawnTime": true,
@@ -29128,6 +29165,7 @@
   },
   {
     "description": "TRAILBLAZER_ALCH_HOTSPOT_RIGHT_HAND",
+    "nonCombatSpell": true,
     "height": 140,
     "offset": [ 65, 20, 0 ],
     "radius": 200,
@@ -29153,6 +29191,7 @@
   },
   {
     "description": "TRAILBLAZER_ALCH_LEFT_HAND",
+    "nonCombatSpell": true,
     "height": 140,
     "offset": [ -65, 20, 0 ],
     "radius": 200,
@@ -29286,6 +29325,7 @@
   },
   {
     "description": "SUPERHEAT_ITEM",
+    "nonCombatSpell": true,
     "height": 200,
     "offset": [ 0, 20, 0 ],
     "radius": 125,
@@ -31746,6 +31786,7 @@
   },
   {
     "description": "VILE_VIGOUR",
+    "nonCombatSpell": true,
     "height": 50,
     "radius": 150,
     "strength": 15,
@@ -31874,6 +31915,7 @@
   },
   {
     "description": "ARCEUUS_SPELLBOOK_TELEPORTS",
+    "teleport": true,
     "height": 50,
     "radius": 250,
     "strength": 20,
@@ -42739,6 +42781,7 @@
   },
   {
     "description": "Icy Basalt Teleport",
+    "teleport": true,
     "graphicsObjectIds": [ "MY2ARM_FLAME_TELEPORT_WEISS" ],
     "radius": 250,
     "strength": 10,
@@ -42750,6 +42793,7 @@
   },
   {
     "description": "Stony Basalt Teleport",
+    "teleport": true,
     "graphicsObjectIds": [ "MY2ARM_FLAME_TELEPORT_SPOT" ],
     "radius": 250,
     "strength": 10,
@@ -42761,6 +42805,7 @@
   },
   {
     "description": "Standard Spellbook Teleport",
+    "teleport": true,
     "graphicsObjectIds": [ "TELEPORT_CASTING" ],
     "radius": 350,
     "strength": 16,
@@ -42780,6 +42825,7 @@
   },
   {
     "description": "FAIRY_RING_TELEPORT_ANIMATION",
+    "teleport": true,
     "offset": [ 0, 60, 0 ],
     "radius": 250,
     "strength": 12,
@@ -44323,9 +44369,10 @@
     "fadeOutDuration": 200
   },
   {
-    "description": "Royal Titans - Ice",
+    "description": "Giantsoul Amulet Teleport - Ice",
+    "teleport": true,
     "offset": [ 0, 100, 10 ],
-    "radius": 175,
+    "radius": 190,
     "strength": 15,
     "color": [
       0,
@@ -44341,8 +44388,9 @@
   },
   {
     "description": "Giantsoul Amulet Teleport - Fire",
+    "teleport": true,
     "offset": [ 0, 225, 10 ],
-    "radius": 200,
+    "radius": 220,
     "strength": 25,
     "color": [
       252,
@@ -46444,6 +46492,7 @@
   },
   {
     "description": "Ectophial",
+    "teleport": true,
     "offset": [ 0, 25, 0 ],
     "radius": 250,
     "spawnDelay": 610,
@@ -46697,6 +46746,7 @@
   },
   {
     "description": "Pendant of Ates Teleport",
+    "teleport": true,
     "offset": [ 0, 125, 0 ],
     "radius": 275,
     "strength": 15,
@@ -55185,6 +55235,7 @@
   },
   {
     "description": "HIGH_ALCH_1",
+    "nonCombatSpell": true,
     "offset": [ 0, 150, 50 ],
     "radius": 300,
     "strength": 8,
@@ -55205,6 +55256,7 @@
   },
   {
     "description": "HIGH_ALCH_2",
+    "nonCombatSpell": true,
     "offset": [ 0, 150, 50 ],
     "radius": 145,
     "strength": 10,
@@ -55226,6 +55278,7 @@
   },
   {
     "description": "HIGH_ALCH_3",
+    "nonCombatSpell": true,
     "offset": [ 0, 150, 50 ],
     "radius": 300,
     "strength": 8,
@@ -55246,6 +55299,7 @@
   },
   {
     "description": "HIGH_ALCH_4",
+    "nonCombatSpell": true,
     "offset": [ 0, 150, 50 ],
     "radius": 250,
     "strength": 10,
@@ -55266,6 +55320,7 @@
   },
   {
     "description": "LOW_ALCH",
+    "nonCombatSpell": true,
     "offset": [ 0, 150, 50 ],
     "radius": 250,
     "strength": 10,
