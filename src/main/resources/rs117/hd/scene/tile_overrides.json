@@ -5181,26 +5181,6 @@
   },
   {
     "name": "SHAYZIEN_INTERIOR_FLOOR_11",
-    "area": "SHAYZIEN_INTERIORS_COBBLE",
-    "overlayIds": [
-      11
-    ],
-    "groundMaterial": "VARROCK_PATHS",
-    "replacements": {
-      "SHAYZIEN_INTERIOR_FLOOR_11_UNBLENDED": "blendingTexturesOnly"
-    }
-  },
-  {
-    "name": "SHAYZIEN_INTERIOR_FLOOR_11_TEXTURE_BLENDING_ONLY",
-    "area": "SHAYZIEN_INTERIORS_COBBLE",
-    "blended": false,
-    "overlayIds": [
-      11
-    ],
-    "groundMaterial": "TILES_2X2_1_GLOSS"
-  },
-  {
-    "name": "SHAYZIEN_INTERIOR_FLOOR_11_TEXTURE_BLENDING_ONLY",
     "area": "SHAYZIEN_INTERIORS_TILE",
     "blended": false,
     "overlayIds": [
@@ -5367,7 +5347,7 @@
     "groundMaterial": "VARROCK_PATHS"
   },
   {
-    "name": "OVERLAY_ZEAH_PATHS",
+    "name": "SHAYZIEN_TILED_PATH",
     "area": "SHAYZIEN_TILED_PATH",
     "overlayIds": [
       11,
@@ -6882,7 +6862,7 @@
     "overlayIds": [
       130
     ],
-    "waterType": "WATER",
+    "waterType": "CAVE_WATER_LIGHT",
     "blended": false
   },
   {
@@ -8597,12 +8577,6 @@
       64
     ],
     "groundMaterial": "SANDY_STONE_FLOOR"
-  },
-  {
-    "name": "RIVER_ELID_WATERFALL",
-    "area": "RIVER_ELID_WATERFALL",
-    "waterType": "WATER",
-    "blended": false
   },
   {
     "name": "SOPHANEM_TRAPDOOR",
@@ -11731,6 +11705,31 @@
       "DEFAULT_DIRT": "s == 1",
       "DEFAULT_GRASS": "s != 0"
     }
+  },
+  {
+    "name": "LUNAR_ISLE_WATERFALLS_FIX",
+    "area": "LUNAR_ISLE_WATERFALLS",
+    "waterType": "WATER",
+    "forced": true
+  },
+  {
+    "name": "WYRMSCRAIG_CAVERN_EXIT_WATER_FIX",
+    "area": "WYRMSCRAIG_CAVERN_EXIT_WATER",
+    "waterType": "CAVE_WATER_MURKY",
+    "forced": true,
+    "heightOffset": -240
+  },
+  {
+    "name": "GREAT_CONCH_WATERFALLS_FIX",
+    "area": "GREAT_CONCH_WATERFALLS",
+    "waterType": "WATER",
+    "forced": true
+  },
+  {
+    "name": "RIVER_ELID_WATERFALL_FIX",
+    "area": "RIVER_ELID_WATERFALL",
+    "waterType": "WATER",
+    "forced": true
   },
   {
     "name": "TAG - Areas - END"

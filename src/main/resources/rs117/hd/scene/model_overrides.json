@@ -24630,6 +24630,7 @@
     "description": "Elid - Genie's Crevice - Walls",
     "baseMaterial": "DIRT_1_DARK",
     "uvType": "BOX",
+    "minLightness": 10,
     "uvScale": 0.8,
     "objectIds": [
       "ELID_UNDERGROUND_WALLS",
@@ -24647,11 +24648,20 @@
       "ELID_STALAGTITES",
       "ELID_STALAGTITES_TWIN",
       "ELID_STALAGTITES_FALLOFF"
+    ],
+    "colorOverrides": [
+      {
+        "colors": "s == 0 && l == 2",
+        "baseMaterial": "BLACK"
+      }
     ]
   },
   {
     "description": "Elid - Dungeon - Exit",
     "baseMaterial": "DIRT_1_VERY_DARK",
+    "undoVanillaShading": false,
+    "shiftLightness": -30,
+    "minLightness": 30,
     "objectIds": [
       "ELID_UNDERGROUND_EXIT"
     ],
@@ -24660,7 +24670,8 @@
         "colors": "h == 0 || a < 255",
         "baseMaterial": "NONE",
         "uvType": "BOX",
-        "uvScale": 0.6
+        "uvScale": 0.6,
+        "depthBias": 255
       }
     ]
   },
@@ -24690,6 +24701,13 @@
     ]
   },
   {
+    "description": "Elid - Genie's Crevice - Prevent clickbox casting shadows",
+    "castShadows": false,
+    "objectIds": [
+      "ELID_CREVICE_CLICKZONE"
+    ]
+  },
+  {
     "description": "Elid - Source Cave",
     "baseMaterial": "DIRT_2",
     "uvType": "BOX",
@@ -24699,6 +24717,11 @@
       "DESERT_WATER_CAVE"
     ],
     "colorOverrides": [
+      {
+        "colors": "h == 0",
+        "baseMaterial": "NONE",
+        "depthBias": 1
+      },
       {
         "colors": "h == 7 && l < 3 || h == 8 && l < 27",
         "baseMaterial": "LIGHT_BARK",
@@ -24715,11 +24738,19 @@
   },
   {
     "description": "Elid - Source Cave - Root",
-    "baseMaterial": "LIGHT_BARK",
+    "baseMaterial": "BARK",
     "uvType": "BOX",
     "uvScale": 0.6,
+    "heightOffset": -22,
     "objectIds": [
       "DESERT_WATER_CAVE_ROOT"
+    ]
+  },
+  {
+    "description": "Elid - Source Cave - Climbing Rope",
+    "heightOffset": 150,
+    "objectIds": [
+      "ELID_CLIMBING_ROPE_UP_3X3"
     ]
   },
   {
@@ -33771,6 +33802,7 @@
   },
   {
     "description": "Waterfalls - Replace Vanilla Droplets",
+    "hideInAreas": [ "DS2_SHIPS" ],
     "textureMaterial": "WATER_DROPS",
     "objectIds": [
       "WATERFALL_OVERLAY_1",
@@ -90551,16 +90583,6 @@
     ]
   },
   {
-    "description": "Fix Waterfalls that are holes in the world without an opaque texture or hide in areas not needed",
-    "areas": [ "THE_GREAT_CONCH", "LUNAR_ISLE", "RIVER_ELID_WATERFALL" ],
-    "hideInAreas": [ "DS2_SHIPS" ],
-    "textureMaterial": "WATER_FLAT_FLOW",
-    "objectIds": [
-      "WATERFALL_OVERLAY",
-      "WATERFALL_OVERLAY_1_BRIGHTER"
-    ]
-  },
-  {
     "description": "Weiss - Fire of Nourishment",
     "castShadows": false,
     "receiveShadows": false,
@@ -107526,25 +107548,19 @@
   },
   {
     "description": "Wyrmscraig - Large Cave Exit",
-    "uvType": "BOX",
-    "textureMaterial": "WATER_FLAT_FLOW_2",
-    "shiftLightness": -50,
-    "shiftHue": 40,
-    "retainVanillaUvs": false,
-    "uvScale": 1.5,
+    "textureMaterial": "TRANSPARENT",
     "objectIds": [
       "WYRMSCRAIG_CAVE_EXIT_SAILABLE"
     ],
     "colorOverrides": [
       {
         "colors": "a < 255",
-        "baseMaterial": "NONE",
+        "baseMaterial": "LAVA",
         "hide": true
       },
       {
         "colors": "h == 39",
-        "baseMaterial": "NONE",
-        "uvType": "BOX"
+        "baseMaterial": "NONE"
       },
       {
         "colors": "h == 0",

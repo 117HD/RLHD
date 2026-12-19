@@ -407,11 +407,12 @@ public class SceneUploader implements AutoCloseable {
 		final boolean isTileVisBelow = (settings[tileZ][tileExX][tileExY] & TILE_FLAG_VIS_BELOW) != 0;
 
 		SceneTilePaint paint = t.getSceneTilePaint();
-		if (paint != null && paint.getNeColor() != HIDDEN_HSL) {
+		TileOverride override = paint == null ? TileOverride.NONE : ctx.getTileOverride(tileZ, tileExX, tileExY, TILE_OVERRIDE_MAIN);
+		// Hidden tiles are only drawn when forced by a tile override
+		if (paint != null && (paint.getNeColor() != HIDDEN_HSL || override.forced)) {
 			z.sizeO += 2;
 			z.sizeF += 2;
 
-			TileOverride override = ctx.getTileOverride(tileZ, tileExX, tileExY, TILE_OVERRIDE_MAIN);
 			WaterType waterType = proceduralGenerator.seasonalWaterType(override, paint.getTexture());
 			if (waterType != WaterType.NONE) {
 				z.hasWater = true;
@@ -904,10 +905,10 @@ public class SceneUploader implements AutoCloseable {
 		int neColor = paint.getNeColor();
 		int nwColor = paint.getNwColor();
 
-		if (neColor == HIDDEN_HSL)
+		TileOverride override = ctx.getTileOverride(tileZ, tileExX, tileExY, TILE_OVERRIDE_MAIN);
+		if (neColor == HIDDEN_HSL && !override.forced)
 			return;
 
-		TileOverride override = ctx.getTileOverride(tileZ, tileExX, tileExY, TILE_OVERRIDE_MAIN);
 		WaterType waterType = proceduralGenerator.seasonalWaterType(override, paint.getTexture());
 		if (onlyWaterSurface && waterType == WaterType.NONE)
 			return;
@@ -1267,12 +1268,12 @@ public class SceneUploader implements AutoCloseable {
 			int colorA = triangleColorA[face];
 			int colorB = triangleColorB[face];
 			int colorC = triangleColorC[face];
-			if (colorA == HIDDEN_HSL)
+			boolean isOverlay = ProceduralGenerator.isOverlayFace(tile, face);
+			var override = isOverlay ? overlayOverride : underlayOverride;
+			if (colorA == HIDDEN_HSL && !override.forced)
 				continue;
 
 			int textureId = triangleTextures == null ? -1 : triangleTextures[face];
-			boolean isOverlay = ProceduralGenerator.isOverlayFace(tile, face);
-			var override = isOverlay ? overlayOverride : underlayOverride;
 			WaterType waterType = proceduralGenerator.seasonalWaterType(override, textureId);
 			boolean isWater = waterType != WaterType.NONE;
 			if (onlyWaterSurface && !isWater)
