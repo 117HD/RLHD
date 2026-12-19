@@ -9666,6 +9666,7 @@
     "shiftAlpha": -10,
     "setHue": 29,
     "setSaturation": 2,
+    "heightOffset": -8,
     "objectIds": [
       "GOBLIN_CAVEWALL_FLOWINGGUNGYWATER"
     ],
