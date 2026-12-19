@@ -53,8 +53,8 @@ import rs117.hd.config.ShadingMode;
 import rs117.hd.config.ShadowDistance;
 import rs117.hd.config.ShadowFiltering;
 import rs117.hd.config.ShadowMode;
-import rs117.hd.config.SsaoMode;
 import rs117.hd.config.ShadowResolution;
+import rs117.hd.config.SsaoMode;
 import rs117.hd.config.StarMode;
 import rs117.hd.config.TextureResolution;
 import rs117.hd.config.UIScalingMode;
@@ -1423,7 +1423,7 @@ public interface HdPluginConfig extends Config
 		section = experimentalSettings
 	)
 	default SsaoMode ssao() {
-		return SsaoMode.LOW;
+		return SsaoMode.MEDIUM;
 	}
 
 	String KEY_FASTER_MODEL_HASHING = "experimentalFasterModelHashing";
