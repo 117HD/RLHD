@@ -1430,6 +1430,7 @@ public class ZoneRenderer implements Renderer {
 						// Draw the sky after drawing top-level scene opaque
 						skyRenderer.appendTo(sceneCmd);
 						sceneCmd.SetShader(sceneProgram);
+						sceneCmd.DepthFunc(plugin.configSceneDepth ? GL_EQUAL : GL_GEQUAL);
 					}
 					break;
 				case DrawCallbacks.PRE_PASS_ALPHA:

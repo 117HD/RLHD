@@ -343,6 +343,11 @@ public class OitRenderer {
 			waterCmd.execute(renderState);
 		}
 
+		// Reset Additive Blend Mode
+		renderState.blendEquationi.set(0, GL_FUNC_ADD);
+		renderState.blendFunci.set(0, GL_ONE, GL_ONE, GL_ONE, GL_ONE);
+		renderState.blendEquationi.set(1, GL_FUNC_ADD);
+		renderState.blendFunci.set(1, GL_ONE, GL_ONE, GL_ONE, GL_ONE);
 		renderState.disable.set(GL_BLEND);
 
 		if (samples > 1)
