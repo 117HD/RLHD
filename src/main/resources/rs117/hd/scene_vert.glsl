@@ -108,12 +108,16 @@ layout (location = 0) in vec3 vPosition;
         OUT.uv = computeVertexUvs(materialData, worldPosition, vUv.xyz);
         OUT.normal = worldNormal;
 
-        vViewZ = (uboGlobal.viewMatrix * vec4(worldPosition, 1.0)).z;
-
         vec4 clipPosition = uboGlobal.projectionMatrix * vec4(worldPosition, 1.0);
         int depthBias = sv.depthBias;
-        if (!uboGlobal.orthographicProjection)
+        if (!uboGlobal.orthographicProjection && depthBias != 0) {
             clipPosition.z += depthBias / 128.0;
+
+            vec4 biasedViewPosition = uboGlobal.viewMatrix * uboGlobal.invProjectionMatrix * clipPosition;
+            vViewZ = biasedViewPosition.z / biasedViewPosition.w;
+        } else {
+            vViewZ = (uboGlobal.viewMatrix * vec4(worldPosition, 1.0)).z;
+        }
 
         gl_Position = clipPosition;
     }
