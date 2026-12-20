@@ -4,17 +4,13 @@
 //
 // Upstream passes give us two things per pixel:
 //   - colorAccum: OIT_BIN_COUNT depth bins, each holding an accumulated
-//     premultiplied color + coverage for fragments near that depth
-//     (written by SceneFragTransparencyOIT, with a Gaussian splat across
-//     neighboring bins to soften bin edges).
+//     premultiplied color and alpha weight.
 //   - netCoverage: the *exact* total alpha for the pixel, order-independent
 //     because it's built from a multiplicative (1-a) blend rather than
 //     depth sorting.
 //
-// We walk the bins front-to-back and use each bin's alpha only as a
-// relative *weight* to reconstruct the blended color (standard
-// Adst *= (1-a) front-to-back accumulation). The final output alpha isn't
-// taken from that sum - it's replaced with the exact netCoverage value, so
+// We walk the bins front-to-back using each bin's clamped additive alpha as a
+// relative weight. The final output alpha is replaced with exact netCoverage, so
 // small errors in the binned weights can only bias which layers' colors
 // dominate, never the actual opacity.
 
@@ -29,8 +25,8 @@
 
 // 0 - normal composite
 // 1 - resolveBin(DEBUG_LAYER) color, unweighted
-// 2 - heatmap of DEBUG_LAYER coverage
-// 3 - heatmap of total coverage across all bins
+// 2 - heatmap of DEBUG_LAYER accumulated alpha weight
+// 3 - heatmap of summed alpha weights across bins
 // 4 - alpha coverage
 #define DEBUG_MODE 0
 #define DEBUG_LAYER 0
@@ -47,8 +43,7 @@ layout(location = 0) out vec4 frag;
 	#define OIT_SAMPLE_INDEX 0
 #endif
 
-// Fetches one bin and returns its resolved (straight, non-premultiplied) color.
-// `coverage` receives the bin's own accumulated alpha, used as this bin's blend weight.
+// Fetches one bin's resolved color and its additive alpha weight.
 vec3 resolveBin(ivec2 coords, int layer, out float coverage) {
 	vec4 accum = texelFetch(colorAccum, ivec3(coords, layer), OIT_SAMPLE_INDEX);
 	coverage = clamp(accum.a, 0.0, 1.0);
@@ -67,7 +62,9 @@ void main() {
 	float coverage;
 	vec3 color = resolveBin(coords, DEBUG_LAYER, coverage);
 	#if DEBUG_MODE == 1
-		frag = vec4(color, 1.0);
+		// Keep uncovered MSAA samples transparent. Forcing alpha to one paints
+		// empty samples black at the edge of a transparent surface.
+		frag = vec4(color * coverage, coverage);
 	#else
 		frag = heatmap(coverage, 1.0);
 	#endif

@@ -164,7 +164,6 @@ public class OitRenderer {
 				TEXTURE_UNIT_COLOR_ACCUM, "OIT Color Accumulation MS", samples, width, height, BIN_COUNT, GL_RGBA16F
 			);
 		}
-
 		int[] accumDrawBuffers = new int[BIN_COUNT];
 		for (int k = 0; k < BIN_COUNT; k++) {
 			accumDrawBuffers[k] = GL_COLOR_ATTACHMENT0 + k;
@@ -312,6 +311,9 @@ public class OitRenderer {
 
 		renderState.framebuffer.set(GL_FRAMEBUFFER, firstLayerDepthFBO);
 		renderState.toggle(GL_MULTISAMPLE, samples > 1);
+		renderState.toggle(GL_SAMPLE_SHADING_ARB, samples > 1);
+		if (samples > 1)
+			renderState.sampleShading.set(1.0f);
 		renderState.program.set(prePassProgram);
 		renderState.viewport.set(0, 0, width, height);
 		if(SUPPORTS_INDIRECT_DRAW)
@@ -324,6 +326,8 @@ public class OitRenderer {
 		renderState.apply();
 		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
 			samples > 1 ? GL_TEXTURE_2D_MULTISAMPLE : GL_TEXTURE_2D, sceneDepthTexture, 0);
+		if (samples > 1)
+			glClearBufferfv(GL_COLOR, 0, CLEAR_LAYER_DEPTH);
 
 		renderState.enable.set(GL_BLEND);
 		renderState.blendEquationi.set(0, GL_MIN);
@@ -346,6 +350,7 @@ public class OitRenderer {
 		renderState.blendEquationi.set(1, GL_FUNC_ADD);
 		renderState.blendFunci.set(1, GL_ONE, GL_ONE, GL_ONE, GL_ONE);
 		renderState.disable.set(GL_BLEND);
+		renderState.disable.set(GL_SAMPLE_SHADING_ARB);
 
 		if (samples > 1)
 			depthMergeProgram.merge(
@@ -377,6 +382,7 @@ public class OitRenderer {
 		alphaDiscardPass(renderState);
 
 		if (!transparentCmd.isEmpty() || !waterCmd.isEmpty()) {
+			final boolean sampleShading = samples > 1;
 			frameTimer.begin(Timer.DRAW_ALPHA);
 			frameTimer.begin(Timer.RENDER_ALPHA);
 			renderState.program.set(sceneTransparentOITProgram);
@@ -391,6 +397,9 @@ public class OitRenderer {
 
 			renderState.framebuffer.set(GL_FRAMEBUFFER, fbo);
 			renderState.toggle(GL_MULTISAMPLE, samples > 1);
+			renderState.toggle(GL_SAMPLE_SHADING_ARB, samples > 1);
+			if (samples > 1)
+				renderState.sampleShading.set(1.0f);
 			renderState.apply();
 			for (int k = 0; k < BIN_COUNT; k++)
 				glClearBufferfv(GL_COLOR, k, CLEAR_BIN);
@@ -415,8 +424,6 @@ public class OitRenderer {
 
 			frameTimer.begin(Timer.DRAW_ALPHA_COMPOSITE);
 			frameTimer.begin(Timer.RENDER_ALPHA_COMPOSITE);
-
-			final boolean sampleShading = samples > 1;
 
 			renderState.program.set(sampleShading ? compositeSampleShadingProgram : compositeProgram);
 			renderState.depthFunc.set(GL_ALWAYS);

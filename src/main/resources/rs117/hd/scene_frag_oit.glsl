@@ -16,8 +16,6 @@ in float vViewZ;
 void main() {
 	vec4 outputColor = shadeFragment();
 
-	#include OIT_MRT_INIT
-
 	if (outputColor.a <= OIT_ALPHA_DISCARD)
 		return;
 
@@ -29,22 +27,18 @@ void main() {
 	float z = abs(vViewZ);
 
 	OitBinLayout bins = oitComputeBinLayout(firstLayerSample, farthestLayer, z, OIT_BIN_COUNT);
-	bool isOpaque = outputColor.a >= OIT_ALPHA_OPAQUE;
-
-	if (isOpaque) {
-		int k = bins.home;
-		float bw = 1.0;
-		#include OIT_MRT_WRITE
-	} else {
-		float halfWidth = max(OIT_EPSILON, bins.binWidth * 0.5);
-		float splatScale = OIT_BIN_SPLAT_SIGMA / halfWidth;
-		for (int k = max(0, bins.home - 1); k <= min(OIT_BIN_COUNT, bins.home + 1); ++k) {
-			float center = bins.firstLayer + (float(k) + 0.5) * bins.binWidth;
-			float bw = oitBinSplatWeight(z, center, splatScale);
-			if (bw < OIT_EPSILON)
-				continue;
-
-		    #include OIT_MRT_WRITE
-		}
-	}
+	// Keep the nearest transparent surface in its own bin. Otherwise a bright
+	// near surface and a darker surface behind it can collide in bin 0 and their
+	// colors get averaged before compositing, exposing the rear silhouette.
+	float frontDepthTolerance = max(1e-4, bins.firstLayer * 1e-6);
+	frontDepthTolerance = max(frontDepthTolerance, abs(dFdx(z)) + abs(dFdy(z)));
+	bool isFrontLayer = abs(z - bins.firstLayer) <= frontDepthTolerance;
+	float remainingDepth = max(1.0, farthestLayer - bins.firstLayer);
+	float remainingBinWidth = remainingDepth / float(max(1, OIT_BIN_COUNT - 1));
+	int k = isFrontLayer
+		? 0
+		: 1 + clamp(int(floor((z - bins.firstLayer) / remainingBinWidth)), 0, OIT_BIN_COUNT - 2);
+	float bw = 1.0;
+	#include OIT_MRT_INIT
+	#include OIT_MRT_WRITE
 }
