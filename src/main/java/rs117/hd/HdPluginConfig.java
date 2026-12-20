@@ -1402,23 +1402,12 @@ public interface HdPluginConfig extends Config
 		return true;
 	}
 
-	String KEY_SCENE_DEPTH = "experimentalSceneDepth";
-	@ConfigItem(
-		keyName = KEY_SCENE_DEPTH,
-		name = "Use scene depth pass",
-		description = "Renders opaque scene depth before scene color.",
-		section = experimentalSettings
-	)
-	default boolean useSceneDepth() {
-		return true;
-	}
-
 	String KEY_SSAO = "experimentalSsaoMode";
 	@ConfigItem(
 		keyName = KEY_SSAO,
 		name = "Ambient occlusion",
 		description =
-			"Darkens creases and corners using screen space ambient occlusion. Requires the scene depth pass.<br>" +
+			"Darkens creases and corners using screen space ambient occlusion.<br>" +
 			"'Low' renders at half resolution, while 'Medium' and 'High' render at full resolution.",
 		section = experimentalSettings
 	)

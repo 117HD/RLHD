@@ -264,7 +264,7 @@ public class OitRenderer {
 		renderState.disable.set(GL_BLEND);
 
 		renderState.depthFunc.set(GL_GEQUAL);
-		renderState.depthMask.set(plugin.configSceneDepth);
+		renderState.depthMask.set(true);
 
 		alphaDiscardCmd.execute(renderState);
 

@@ -460,7 +460,6 @@ public class HdPlugin extends Plugin {
 	public boolean configTiledLighting;
 	public boolean configTiledLightingImageLoadStore;
 	public boolean configUseOIT;
-	public boolean configSceneDepth;
 	public SsaoMode configSsaoMode = SsaoMode.DISABLED;
 	public boolean configOverrideSky;
 	public boolean configReduceGlareIntensity;
@@ -1000,7 +999,7 @@ public class HdPlugin extends Plugin {
 			.define("TILED_LIGHTING", configTiledLighting)
 			.define("TILED_LIGHTING_LAYER_COUNT", configDynamicLights.getTiledLightingLayers())
 			.define("TILED_LIGHTING_TILE_SIZE", TILED_LIGHTING_TILE_SIZE)
-			.define("TILED_LIGHTING_DEPTH_CULLING", configUseOIT && configSceneDepth)
+			.define("TILED_LIGHTING_DEPTH_CULLING", configUseOIT)
 			.define("SSAO", configSsaoMode != SsaoMode.DISABLED)
 			.define("SSAO_QUALITY", configSsaoMode)
 			.define("SSAO_RESOLUTION_DIVISOR", max(1, configSsaoMode.getResolutionDivisor()))
@@ -1776,8 +1775,7 @@ public class HdPlugin extends Plugin {
 		configDynamicLights = config.dynamicLights();
 		configTiledLighting = config.tiledLighting().get(!OLD_INTEL_GPU);
 		configUseOIT = config.useOIT();
-		configSceneDepth = config.useSceneDepth();
-		configSsaoMode = configSceneDepth ? config.ssao() : SsaoMode.DISABLED;
+		configSsaoMode = config.ssao();
 		configTiledLightingImageLoadStore = config.imageLoadStore().get(true);
 		configOverrideSky = config.overrideSky();
 		configDetailDrawDistance = config.detailDrawDistance();
@@ -1942,7 +1940,6 @@ public class HdPlugin extends Plugin {
 							case KEY_TILED_LIGHTING:
 							case KEY_IMAGE_LOAD_STORE:
 							case KEY_OIT:
-							case KEY_SCENE_DEPTH:
 							case KEY_SSAO:
 							case KEY_NORMAL_MAPPING:
 							case KEY_PARALLAX_OCCLUSION_MAPPING:

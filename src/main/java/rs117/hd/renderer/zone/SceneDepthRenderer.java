@@ -56,8 +56,7 @@ public class SceneDepthRenderer {
 		return plugin.configSsaoMode != SsaoMode.DISABLED || plugin.configUseOIT;
 	}
 
-	public void render(RenderState renderState, SceneShaderProgram.Depth sceneDepthProgram,
-		CommandBuffer sceneDepthCmd, OitRenderer oitRenderer) {
+	public void render(RenderState renderState, SceneShaderProgram.Depth sceneDepthProgram) {
 		final int[] sceneRes = plugin.sceneResolution;
 		final int samples = Math.max(1, plugin.msaaSamples);
 
@@ -87,31 +86,14 @@ public class SceneDepthRenderer {
 		renderState.disable.set(GL_BLEND);
 		renderState.framebuffer.set(GL_DRAW_FRAMEBUFFER, targetFbo);
 		renderState.apply();
-		if (plugin.configSceneDepth) {
-			renderState.disable.set(GL_DEPTH_TEST);
-			renderState.apply();
-			glBindFramebuffer(GL_READ_FRAMEBUFFER, plugin.fboScene);
-			glBlitFramebuffer(
-				0, 0, sceneRes[0], sceneRes[1],
-				0, 0, sceneRes[0], sceneRes[1],
-				GL_DEPTH_BUFFER_BIT, GL_NEAREST
-			);
-		} else {
-			// OIT needs an occlusion depth source even when the optional depth prepass is off.
-			renderState.enable.set(GL_DEPTH_TEST);
-			renderState.enable.set(GL_CULL_FACE);
-			renderState.depthFunc.set(GL_GREATER);
-			renderState.depthMask.set(true);
-			renderState.stencilMask.set(0xFF);
-			renderState.colorMask.set(false, false, false, false);
-			renderState.program.set(sceneDepthProgram);
-			renderState.apply();
-			glClearDepth(0);
-			glClear(GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
-			sceneDepthCmd.execute(renderState);
-			oitRenderer.alphaDiscardDepthPass(renderState, targetFbo, samples > 1);
-			renderState.colorMask.set(true, true, true, true);
-		}
+		renderState.disable.set(GL_DEPTH_TEST);
+		renderState.apply();
+		glBindFramebuffer(GL_READ_FRAMEBUFFER, plugin.fboScene);
+		glBlitFramebuffer(
+			0, 0, sceneRes[0], sceneRes[1],
+			0, 0, sceneRes[0], sceneRes[1],
+			GL_DEPTH_BUFFER_BIT, GL_NEAREST
+		);
 
 		if (!playerDepthCmd.isEmpty()) {
 			renderState.enable.set(GL_CULL_FACE);

@@ -525,13 +525,9 @@ public class ZoneRenderer implements Renderer {
 
 				// Vanilla skyboxes require alpha blending
 				sceneCmd.Enable(GL_BLEND);
-				if(plugin.configSceneDepth) {
-					sceneCmd.DepthMask(false);
-					ctx.drawAll(VAO_PRESCENE, sceneCmd);
-					sceneCmd.DepthMask(true);
-				} else {
-					ctx.drawAll(VAO_PRESCENE, sceneCmd);
-				}
+				sceneCmd.DepthMask(false);
+				ctx.drawAll(VAO_PRESCENE, sceneCmd);
+				sceneCmd.DepthMask(true);
 			}
 			sceneCmd.Disable(GL_BLEND);
 
@@ -935,7 +931,7 @@ public class ZoneRenderer implements Renderer {
 		renderState.viewport.set(0, 0, plugin.tiledLightingResolution[0], plugin.tiledLightingResolution[1]);
 		renderState.vao.setVao(plugin.vaoTri);
 
-		if (plugin.configUseOIT && plugin.configSceneDepth) {
+		if (plugin.configUseOIT) {
 			glActiveTexture(HdPlugin.TEXTURE_UNIT_SCENE_DEPTH);
 			glBindTexture(GL_TEXTURE_2D, sceneDepthRenderer.getTexture());
 			glActiveTexture(OitRenderer.TEXTURE_UNIT_FIRST_LAYER);
@@ -1051,8 +1047,8 @@ public class ZoneRenderer implements Renderer {
 
 		renderState.enable.set(GL_CULL_FACE);
 		renderState.enable.set(GL_DEPTH_TEST);
-		renderState.depthFunc.set(plugin.configSceneDepth ? GL_EQUAL : GL_GEQUAL);
-		renderState.depthMask.set(!plugin.configSceneDepth);
+		renderState.depthFunc.set(plugin.configUseOIT ? GL_EQUAL : GL_GEQUAL);
+		renderState.depthMask.set(false);
 		renderState.blendFunc.set(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
 		renderState.toggle(GL_BLEND, !plugin.configUseOIT);
 
@@ -1096,36 +1092,34 @@ public class ZoneRenderer implements Renderer {
 
 		skyRenderer.clear(shouldRenderVanillaSkybox);
 
-		if (plugin.configSceneDepth) {
-			frameTimer.begin(Timer.DRAW_DEPTH);
-			frameTimer.begin(Timer.RENDER_SCENE_DEPTH);
+		frameTimer.begin(Timer.DRAW_DEPTH);
+		frameTimer.begin(Timer.RENDER_SCENE_DEPTH);
 
-			renderState.enable.set(GL_CULL_FACE);
-			renderState.enable.set(GL_DEPTH_TEST);
-			renderState.disable.set(GL_BLEND);
-			renderState.depthFunc.set(GL_GREATER);
-			renderState.depthMask.set(true);
-			renderState.colorMask.set(false, false, false, false);
-			renderState.apply();
+		renderState.enable.set(GL_CULL_FACE);
+		renderState.enable.set(GL_DEPTH_TEST);
+		renderState.disable.set(GL_BLEND);
+		renderState.depthFunc.set(GL_GREATER);
+		renderState.depthMask.set(true);
+		renderState.colorMask.set(false, false, false, false);
+		renderState.apply();
 
-			sceneDepthProgram.use();
-			sceneDepthCmd.execute(renderState);
+		sceneDepthProgram.use();
+		sceneDepthCmd.execute(renderState);
 
-			if (plugin.configUseOIT)
-				oitRenderer.alphaDiscardDepthPass(renderState);
+		if (plugin.configUseOIT)
+			oitRenderer.alphaDiscardDepthPass(renderState);
 
-			renderState.colorMask.set(true, true, true, true);
-			renderState.disable.set(GL_CULL_FACE);
-			renderState.disable.set(GL_DEPTH_TEST);
-			renderState.depthMask.set(true);
-			renderState.apply();
+		renderState.colorMask.set(true, true, true, true);
+		renderState.disable.set(GL_CULL_FACE);
+		renderState.disable.set(GL_DEPTH_TEST);
+		renderState.depthMask.set(true);
+		renderState.apply();
 
-			frameTimer.end(Timer.RENDER_SCENE_DEPTH);
-			frameTimer.end(Timer.DRAW_DEPTH);
-		}
+		frameTimer.end(Timer.RENDER_SCENE_DEPTH);
+		frameTimer.end(Timer.DRAW_DEPTH);
 
 		if (sceneDepthRenderer.isRequired())
-			sceneDepthRenderer.render(renderState, sceneDepthProgram, sceneDepthCmd, oitRenderer);
+			sceneDepthRenderer.render(renderState, sceneDepthProgram);
 
 		if (plugin.configSsaoMode != SsaoMode.DISABLED) {
 			frameTimer.begin(Timer.RENDER_SSAO);
@@ -1430,7 +1424,7 @@ public class ZoneRenderer implements Renderer {
 						// Draw the sky after drawing top-level scene opaque
 						skyRenderer.appendTo(sceneCmd);
 						sceneCmd.SetShader(sceneProgram);
-						sceneCmd.DepthFunc(plugin.configSceneDepth ? GL_EQUAL : GL_GEQUAL);
+						sceneCmd.DepthFunc(plugin.configUseOIT ? GL_EQUAL : GL_GEQUAL);
 					}
 					break;
 				case DrawCallbacks.PRE_PASS_ALPHA:
@@ -1479,10 +1473,8 @@ public class ZoneRenderer implements Renderer {
 					ctx.drawAll(VAO_PLAYER, ctx.vaoSceneCmd);
 					ctx.vaoSceneCmd.ColorMask(true, true, true, true);
 
-					if(plugin.configSceneDepth) {
-						ctx.vaoSceneCmd.DepthFunc(GL_GEQUAL);
-						ctx.vaoSceneCmd.DepthMask(false);
-					}
+					ctx.vaoSceneCmd.DepthFunc(GL_GEQUAL);
+					ctx.vaoSceneCmd.DepthMask(false);
 
 					for (int zx = 0; zx < ctx.sizeX; ++zx)
 						for (int zz = 0; zz < ctx.sizeZ; ++zz)
