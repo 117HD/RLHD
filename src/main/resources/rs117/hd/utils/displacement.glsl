@@ -57,8 +57,8 @@ float sampleParallaxAO(const Material material, const vec2 uv, const vec3 worldP
     const float radius = 7.0;
 #endif
     const float bias = 0.05;
-    const float fadeStart = 512.0;
-    const float fadeEnd = 1536.0;
+    const float fadeStart = 32 * TILE_SIZE;
+    const float fadeEnd = 64 * TILE_SIZE;
     const float heightTexels = 8.0;
 
     float distanceFade = 1.0 - smoothstep(fadeStart, fadeEnd, distance(uboGlobal.cameraPos, worldPos));
