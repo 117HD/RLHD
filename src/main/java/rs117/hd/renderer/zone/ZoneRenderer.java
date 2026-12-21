@@ -43,7 +43,6 @@ import rs117.hd.HdPluginConfig;
 import rs117.hd.config.ColorFilter;
 import rs117.hd.config.DynamicLights;
 import rs117.hd.config.ShadowMode;
-import rs117.hd.opengl.shader.DepthShaderProgram;
 import rs117.hd.opengl.shader.SceneShaderProgram;
 import rs117.hd.opengl.shader.ShaderException;
 import rs117.hd.opengl.shader.ShaderIncludes;
@@ -148,16 +147,13 @@ public class ZoneRenderer implements Renderer {
 	private FrameTimer frameTimer;
 
 	@Inject
-	public DepthShaderProgram depthProgram;
-
-	@Inject
 	private SceneShaderProgram sceneProgram;
 
 	@Inject
 	private SceneShaderProgram.Water waterProgram;
 
 	@Inject
-	private ShadowShaderProgram.Fast fastShadowProgram;
+	ShadowShaderProgram.Fast fastShadowProgram;
 
 	@Inject
 	private ShadowShaderProgram.Detailed detailedShadowProgram;
@@ -348,7 +344,6 @@ public class ZoneRenderer implements Renderer {
 
 	@Override
 	public void initializeShaders(ShaderIncludes includes) throws ShaderException, IOException {
-		depthProgram.compile(includes);
 		sceneProgram.compile(includes);
 		waterProgram.compile(includes);
 		fastShadowProgram.compile(includes);
@@ -359,7 +354,6 @@ public class ZoneRenderer implements Renderer {
 
 	@Override
 	public void destroyShaders() {
-		depthProgram.destroy();
 		sceneProgram.destroy();
 		waterProgram.destroy();
 		fastShadowProgram.destroy();
@@ -1385,7 +1379,7 @@ public class ZoneRenderer implements Renderer {
 			if (shouldRenderScene) {
 				shadowRenderer.renderShadows(renderState);
 
-				// TODO: This is needed due to PositionalShadowRenderer reusing the Directional Shadow Shader
+				// Restore the directional projection after positional shadows set per-face projections.
 				plugin.uboGlobal.lightProjectionMatrix.set(directionalCamera.getViewProjMatrix());
 				plugin.uboGlobal.upload();
 

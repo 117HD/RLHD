@@ -720,7 +720,8 @@ public class PositionalShadowRenderer implements LightManager.Listener {
 		copyTo(viewProjMatrix, light.shadowData.lightProjection);
 		mul(viewProjMatrix, shadowView);
 
-		zoneRenderer.depthProgram.uniViewProjection.set(viewProjMatrix);
+		plugin.uboGlobal.lightProjectionMatrix.set(viewProjMatrix);
+		plugin.uboGlobal.upload();
 	}
 
 	private static boolean hasShadowDraws(ShadowData shadowData) {
@@ -737,7 +738,7 @@ public class PositionalShadowRenderer implements LightManager.Listener {
 		if(!plugin.configPositionalShadows)
 			return;
 
-		zoneRenderer.depthProgram.use();
+		zoneRenderer.fastShadowProgram.use();
 
 		frameTimer.begin(Timer.RENDER_STATIC_POSITIONAL_SHADOWS);
 
