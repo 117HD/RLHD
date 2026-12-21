@@ -20312,6 +20312,8 @@
     "offset": [ 10, 0, 55 ],
     "radius": 350,
     "strength": 12.5,
+    "shadowMode": "DYNAMIC",
+    "shadowNearPlane": 60,
     "color": [
       252,
       148,
@@ -41834,6 +41836,7 @@
     "height": 150,
     "radius": 600,
     "strength": 10,
+    "shadowMode": "STATIC",
     "visibleFromOtherPlanes": true,
     "color": [
       252,
@@ -41853,6 +41856,8 @@
     "height": 300,
     "radius": 370,
     "strength": 7,
+    "shadowMode": "DYNAMIC",
+    "shadowNearPlane": 200,
     "visibleFromOtherPlanes": true,
     "color": [
       252,
