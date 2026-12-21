@@ -88647,8 +88647,13 @@
     ],
     "colorOverrides": [
       {
-        "colors": "h == 30",
-        "baseMaterial": "NONE"
+        "colors": "h == 0",
+        "baseMaterial": "STONE_NORMALED_LIGHT"
+      },
+      {
+        "colors": "a < 255",
+        "baseMaterial": "NONE",
+        "hide": true
       }
     ]
   },
@@ -88665,7 +88670,8 @@
     "colorOverrides": [
       {
         "colors": "h == 30",
-        "baseMaterial": "NONE"
+        "baseMaterial": "NONE",
+        "hide": true
       }
     ]
   },

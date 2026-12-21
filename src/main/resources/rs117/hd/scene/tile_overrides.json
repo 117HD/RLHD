@@ -6076,6 +6076,29 @@
     "blended": false
   },
   {
+    "name": "KOUREND_CATACOMBS_WATER",
+    "area": "KOUREND_CATACOMBS_DUNGEON_WATER",
+    "overlayIds": [
+      42
+    ],
+    "waterType": "CAVE_WATER_MURKY",
+    "forced": true
+  },
+  {
+    "name": "KOUREND_CATACOMBS_WATER_FIXES",
+    "area": "KOUREND_CATACOMBS_DUNGEON_WATER_FIXES",
+    "overlayIds": [
+      87
+    ],
+    "underlayIds": [
+      103,
+      72,
+      95
+    ],
+    "waterType": "CAVE_WATER_MURKY",
+    "forced": true
+  },
+  {
     "name": "FISHING_TRAWLER_BOAT_PORT_KHAZARD_FIX",
     "area": "FISHING_TRAWLER_BOAT_PORT_KHAZARD",
     "overlayIds": [
