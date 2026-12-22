@@ -19,10 +19,8 @@ import net.runelite.client.ui.overlay.components.TitleComponent;
 import rs117.hd.HdPlugin;
 import rs117.hd.renderer.zone.SceneManager;
 import rs117.hd.renderer.zone.WorldViewContext;
-import rs117.hd.renderer.zone.ZoneRenderer;
 import rs117.hd.scene.LightManager;
 import rs117.hd.utils.FrameTimingsRecorder;
-import rs117.hd.utils.NpcDisplacementCache;
 import rs117.hd.utils.collections.PooledArrayType;
 import rs117.hd.utils.jobs.JobSystem;
 
@@ -42,9 +40,6 @@ public class FrameTimerOverlay extends OverlayPanel implements FrameTimer.Listen
 
 	@Inject
 	private FrameTimingsRecorder frameTimingsRecorder;
-
-	@Inject
-	private NpcDisplacementCache npcDisplacementCache;
 
 	@Inject
 	private JobSystem jobSystem;
@@ -185,37 +180,15 @@ public class FrameTimerOverlay extends OverlayPanel implements FrameTimer.Listen
 				.right(format("%d/%d", lightManager.getNumVisibleLights(), lightManager.getLights().size()))
 				.build());
 
-			if (plugin.renderer instanceof ZoneRenderer) {
-				children.add(LineComponent.builder()
-					.left("Dynamic renderables:")
-					.right(String.valueOf(plugin.getDrawnDynamicRenderableCount()))
-					.build());
+			children.add(LineComponent.builder()
+				.left("Dynamic renderables:")
+				.right(String.valueOf(plugin.getDrawnDynamicRenderableCount()))
+				.build());
 
-				children.add(LineComponent.builder()
-					.left("Temp renderables:")
-					.right(String.valueOf(plugin.getDrawnTempRenderableCount()))
-					.build());
-			} else {
-				children.add(LineComponent.builder()
-					.left("Tiles:")
-					.right(String.valueOf(plugin.getDrawnTileCount()))
-					.build());
-
-				children.add(LineComponent.builder()
-					.left("Static renderables:")
-					.right(String.valueOf(plugin.getDrawnStaticRenderableCount()))
-					.build());
-
-				children.add(LineComponent.builder()
-					.left("Dynamic renderables:")
-					.right(String.valueOf(plugin.getDrawnDynamicRenderableCount()))
-					.build());
-
-				children.add(LineComponent.builder()
-					.left("NPC displacement cache size:")
-					.right(String.valueOf(npcDisplacementCache.size()))
-					.build());
-			}
+			children.add(LineComponent.builder()
+				.left("Temp renderables:")
+				.right(String.valueOf(plugin.getDrawnTempRenderableCount()))
+				.build());
 
 			children.add(LineComponent.builder()
 				.leftFont(boldFont)

@@ -13,13 +13,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.lwjgl.BufferUtils;
 import rs117.hd.utils.RenderState;
 import rs117.hd.utils.buffer.GLBuffer;
-import rs117.hd.utils.buffer.SharedGLBuffer;
 
 import static org.lwjgl.opengl.GL33C.*;
 import static rs117.hd.utils.MathUtils.*;
 
 @Slf4j
-public abstract class UniformBuffer<GLBUFFER extends GLBuffer> {
+public abstract class UniformBuffer {
 	@RequiredArgsConstructor
 	protected enum PropertyType {
 		Int(4, 4, 1),
@@ -45,7 +44,7 @@ public abstract class UniformBuffer<GLBUFFER extends GLBuffer> {
 	@AllArgsConstructor
 	@RequiredArgsConstructor
 	public static class Property {
-		private UniformBuffer<?> owner;
+		private UniformBuffer owner;
 		private int position;
 		private int offset = -1;
 		private final PropertyType type;
@@ -263,7 +262,7 @@ public abstract class UniformBuffer<GLBUFFER extends GLBuffer> {
 		}
 	}
 
-	public final GLBUFFER glBuffer;
+	private final GLBuffer glBuffer;
 
 	private int size;
 	private int dirtyLowTide = Integer.MAX_VALUE;
@@ -276,14 +275,8 @@ public abstract class UniformBuffer<GLBUFFER extends GLBuffer> {
 	@Getter
 	private int bindingIndex;
 
-	@SuppressWarnings("unchecked")
 	public UniformBuffer(int glUsage) {
-		glBuffer = (GLBUFFER) new GLBuffer(getClass().getSimpleName(), GL_UNIFORM_BUFFER, glUsage);
-	}
-
-	@SuppressWarnings("unchecked")
-	public UniformBuffer(int glUsage, int clUsage) {
-		glBuffer = (GLBUFFER) new SharedGLBuffer(getClass().getSimpleName(), GL_UNIFORM_BUFFER, glUsage, clUsage);
+		glBuffer = new GLBuffer(getClass().getSimpleName(), GL_UNIFORM_BUFFER, glUsage);
 	}
 
 	public boolean isDirty() {
@@ -369,8 +362,6 @@ public abstract class UniformBuffer<GLBUFFER extends GLBuffer> {
 		glBindBufferBase(GL_UNIFORM_BUFFER, bindingIndex, glBuffer.id);
 	}
 
-	protected void preUpload() {}
-
 	public final void upload() {
 		upload(null);
 	}
@@ -378,8 +369,6 @@ public abstract class UniformBuffer<GLBUFFER extends GLBuffer> {
 	public final void upload(@Nullable RenderState state) {
 		if (data == null)
 			return;
-
-		preUpload();
 
 		if (!isDirty())
 			return;

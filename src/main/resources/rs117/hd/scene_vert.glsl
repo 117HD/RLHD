@@ -32,117 +32,90 @@
 #include <utils/uvs.glsl>
 
 layout (location = 0) in vec3 vPosition;
+layout (location = 1) in vec4 vUv;
+layout (location = 2) in vec4 vNormal;
+layout (location = 3) in int vTextureFaceIdx;
+layout (location = 6) in int vWorldViewId;
+layout (location = 7) in ivec2 vSceneBase;
 
-#if ZONE_RENDERER
-    layout (location = 1) in vec4 vUv;
-    layout (location = 2) in vec4 vNormal;
-    layout (location = 3) in int vTextureFaceIdx;
-    layout (location = 6) in int vWorldViewId;
-    layout (location = 7) in ivec2 vSceneBase;
+uniform isamplerBuffer textureFaces;
 
-    uniform isamplerBuffer textureFaces;
+flat out int fWorldViewId;
+flat out ivec3 fAlphaBiasHsl;
+flat out ivec3 fMaterialData;
+flat out ivec3 fTerrainData;
+
+#if CENTROID_QUALIFIER
+    centroid out vec3 fTexBlend;
 #else
-    layout (location = 1) in vec3 vUv;
-    layout (location = 2) in vec3 vNormal;
-    layout (location = 3) in int vAlphaBiasHsl;
-    layout (location = 4) in int vMaterialData;
-    layout (location = 5) in int vTerrainData;
+    out vec3 fTexBlend;
 #endif
 
-#if ZONE_RENDERER
-    flat out int fWorldViewId;
-    flat out ivec3 fAlphaBiasHsl;
-    flat out ivec3 fMaterialData;
-    flat out ivec3 fTerrainData;
+out FragmentData {
+    vec3 position;
+    vec2 uv;
+    vec3 normal;
+} OUT;
 
-    #if CENTROID_QUALIFIER
-        centroid out vec3 fTexBlend;
-    #else
-        out vec3 fTexBlend;
-    #endif
+void main() {
+    int vertex = gl_VertexID % 3;
+    bool isProvoking = vertex == 2;
 
-    out FragmentData {
-        vec3 position;
-        vec2 uv;
-        vec3 normal;
-    } OUT;
+    int faceIdx = vTextureFaceIdx & 0x7FFFFFFF;
+    bool windingReversed = vTextureFaceIdx < 0;
+    if (windingReversed)
+        vertex = 2 - vertex;
 
-    void main() {
-        int vertex = gl_VertexID % 3;
-        bool isProvoking = vertex == 2;
-
-        int faceIdx = vTextureFaceIdx & 0x7FFFFFFF;
-        bool windingReversed = vTextureFaceIdx < 0;
-        if (windingReversed)
-            vertex = 2 - vertex;
-
-        int materialData = 0;
-        int alphaBiasHsl = 0;
-        if (isProvoking) {
-            // Only the Provoking vertex needs to fetch the face data
-            fAlphaBiasHsl = texelFetch(textureFaces, faceIdx).xyz;
-            fMaterialData = texelFetch(textureFaces, faceIdx + 1).xyz;
-            fWorldViewId = vWorldViewId;
-            alphaBiasHsl = fAlphaBiasHsl[vertex];
-            materialData = fMaterialData[vertex];
-        } else {
-            // All outputs must be written to for macOS compatibility
-            fAlphaBiasHsl = ivec3(0);
-            fMaterialData = ivec3(0);
-            fWorldViewId  = 0;
-            alphaBiasHsl = texelFetch(textureFaces, faceIdx)[vertex];
-            materialData = texelFetch(textureFaces, faceIdx + 1)[vertex];
-        }
-        fTerrainData = texelFetch(textureFaces, faceIdx + 2).xyz;
-
-        vec3 sceneOffset = vec3(vSceneBase.x, 0, vSceneBase.y);
-        vec3 worldNormal = vNormal.xyz;
-        vec3 worldPosition = sceneOffset + vPosition;
-        if (vWorldViewId != -1) {
-            mat4x3 worldViewProjection = mat4x3(getWorldViewProjection(vWorldViewId));
-            worldPosition = worldViewProjection * vec4(worldPosition, 1.0);
-            worldNormal = mat3(worldViewProjection) * worldNormal;
-        }
-
-        // Clamp underwater vertices to the water surface along the draw distance border, excluding
-        // waterDepth == 1, which is used when the geometry already sits flush with the surface
-        int waterDepth = fTerrainData[vertex] >> 11 & 0xFFF;
-        if (waterDepth > 1) {
-            const int CHUNK_SIZE = TILE_SIZE * 8;
-            ivec2 cam = ivec2(uboGlobal.cameraPos.xz / CHUNK_SIZE) * CHUNK_SIZE + CHUNK_SIZE / 2;
-            ivec2 d = ivec2(abs(worldPosition.xz - cam) / TILE_SIZE);
-            if (max(d.x, d.y) > int(uboGlobal.drawDistance / 8) * 8 + 3)
-                worldPosition.y -= waterDepth;
-        }
-
-        fTexBlend = vec3(0);
-        fTexBlend[vertex] = 1.0;
-
-        OUT.position = worldPosition;
-        OUT.uv = computeVertexUvs(materialData, worldPosition, vUv.xyz);
-        OUT.normal = worldNormal;
-
-        vec4 clipPosition = uboGlobal.projectionMatrix * vec4(worldPosition, 1.0);
-        int depthBias = (alphaBiasHsl >> 16) & 0xff;
-        if (!uboGlobal.orthographicProjection)
-            clipPosition.z += depthBias / 128.0;
-
-        gl_Position = clipPosition;
+    int materialData = 0;
+    int alphaBiasHsl = 0;
+    if (isProvoking) {
+        // Only the Provoking vertex needs to fetch the face data
+        fAlphaBiasHsl = texelFetch(textureFaces, faceIdx).xyz;
+        fMaterialData = texelFetch(textureFaces, faceIdx + 1).xyz;
+        fWorldViewId = vWorldViewId;
+        alphaBiasHsl = fAlphaBiasHsl[vertex];
+        materialData = fMaterialData[vertex];
+    } else {
+        // All outputs must be written to for macOS compatibility
+        fAlphaBiasHsl = ivec3(0);
+        fMaterialData = ivec3(0);
+        fWorldViewId  = 0;
+        alphaBiasHsl = texelFetch(textureFaces, faceIdx)[vertex];
+        materialData = texelFetch(textureFaces, faceIdx + 1)[vertex];
     }
-#else
-    out vec3 gPosition;
-    out vec3 gUv;
-    out vec3 gNormal;
-    out int gAlphaBiasHsl;
-    out int gMaterialData;
-    out int gTerrainData;
+    fTerrainData = texelFetch(textureFaces, faceIdx + 2).xyz;
 
-    void main() {
-        gPosition = vPosition;
-        gUv = vUv.xyz;
-        gNormal = vNormal.xyz;
-        gAlphaBiasHsl = vAlphaBiasHsl;
-        gMaterialData = vMaterialData;
-        gTerrainData = vTerrainData;
+    vec3 sceneOffset = vec3(vSceneBase.x, 0, vSceneBase.y);
+    vec3 worldNormal = vNormal.xyz;
+    vec3 worldPosition = sceneOffset + vPosition;
+    if (vWorldViewId != -1) {
+        mat4x3 worldViewProjection = mat4x3(getWorldViewProjection(vWorldViewId));
+        worldPosition = worldViewProjection * vec4(worldPosition, 1.0);
+        worldNormal = mat3(worldViewProjection) * worldNormal;
     }
-#endif
+
+    // Clamp underwater vertices to the water surface along the draw distance border, excluding
+    // waterDepth == 1, which is used when the geometry already sits flush with the surface
+    int waterDepth = fTerrainData[vertex] >> 11 & 0xFFF;
+    if (waterDepth > 1) {
+        const int CHUNK_SIZE = TILE_SIZE * 8;
+        ivec2 cam = ivec2(uboGlobal.cameraPos.xz / CHUNK_SIZE) * CHUNK_SIZE + CHUNK_SIZE / 2;
+        ivec2 d = ivec2(abs(worldPosition.xz - cam) / TILE_SIZE);
+        if (max(d.x, d.y) > int(uboGlobal.drawDistance / 8) * 8 + 3)
+            worldPosition.y -= waterDepth;
+    }
+
+    fTexBlend = vec3(0);
+    fTexBlend[vertex] = 1.0;
+
+    OUT.position = worldPosition;
+    OUT.uv = computeVertexUvs(materialData, worldPosition, vUv.xyz);
+    OUT.normal = worldNormal;
+
+    vec4 clipPosition = uboGlobal.projectionMatrix * vec4(worldPosition, 1.0);
+    int depthBias = (alphaBiasHsl >> 16) & 0xff;
+    if (!uboGlobal.orthographicProjection)
+        clipPosition.z += depthBias / 128.0;
+
+    gl_Position = clipPosition;
+}

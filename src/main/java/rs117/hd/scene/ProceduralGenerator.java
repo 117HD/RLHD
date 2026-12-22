@@ -29,7 +29,6 @@ import javax.inject.Inject;
 import javax.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
-import rs117.hd.renderer.legacy.LegacySceneContext;
 import rs117.hd.scene.materials.Material;
 import rs117.hd.scene.model_overrides.ModelOverride;
 import rs117.hd.scene.model_overrides.TzHaarRecolorType;
@@ -47,8 +46,6 @@ import static rs117.hd.scene.SceneContext.TILE_OVERRIDE_COUNT;
 import static rs117.hd.scene.SceneContext.TILE_OVERRIDE_MAIN;
 import static rs117.hd.scene.SceneContext.TILE_OVERRIDE_OVERLAY;
 import static rs117.hd.scene.SceneContext.TILE_OVERRIDE_UNDERLAY;
-import static rs117.hd.scene.SceneContext.TILE_SKIP_FLAG;
-import static rs117.hd.scene.SceneContext.TILE_WATER_FLAG;
 import static rs117.hd.scene.tile_overrides.TileOverride.OVERLAY_FLAG;
 import static rs117.hd.utils.HDUtils.HIDDEN_HSL;
 import static rs117.hd.utils.HDUtils.calculateSurfaceNormals;
@@ -58,7 +55,7 @@ import static rs117.hd.utils.MathUtils.*;
 @Slf4j
 @Singleton
 public class ProceduralGenerator {
-	public static final int[] DEPTH_LEVEL_SLOPE = new int[] { 150, 300, 470, 610, 700, 750, 820, 920, 1080, 1300, 1350, 1380 };
+	private static final int[] DEPTH_LEVEL_SLOPE = new int[] { 150, 300, 470, 610, 700, 750, 820, 920, 1080, 1300, 1350, 1380 };
 	public static final int MAX_DEPTH = DEPTH_LEVEL_SLOPE[DEPTH_LEVEL_SLOPE.length - 1];
 
 	public static final int VERTICES_PER_FACE = 3;
@@ -114,27 +111,12 @@ public class ProceduralGenerator {
 		vertexHashes[3] = tileVertexHash(tileVertices[3]);
 	}
 
-	public void clearSceneData(SceneContext sceneContext) {
-		sceneContext.tileFlags = null;
-		sceneContext.vertexTerrainData = null;
-		sceneContext.tileOverrideIndices = null;
-		sceneContext.vertexTerrainTexture = null;
-		sceneContext.vertexTerrainNormals = null;
-	}
-
 	public static void faceVertexKeys(Tile tile, int face, int[][] vertices, int[] vertexHashes) {
 		faceVertices(tile, face, vertices);
 
 		vertexHashes[0] = tileVertexHash(vertices[0]);
 		vertexHashes[1] = tileVertexHash(vertices[1]);
 		vertexHashes[2] = tileVertexHash(vertices[2]);
-	}
-
-	public static int[] faceVertexKeys(Tile tile, int face) {
-		int[][] vertices = new int[3][3];
-		int[] vertexHashes = new int[3];
-		faceVertexKeys(tile, face, vertices, vertexHashes);
-		return vertexHashes;
 	}
 
 	public void generateSceneData(SceneContext sceneCtx, SceneContext prevSceneCtx) {
@@ -468,17 +450,6 @@ public class ProceduralGenerator {
 		}
 	}
 
-	public static void tileVertexKeys(SceneContext ctx, Tile tile, int[] vertexHashes) {
-		int[][] vertices = new int[4][3];
-		tileVertexKeys(ctx, tile, vertices, vertexHashes);
-	}
-
-	public static int[] tileVertexKeys(SceneContext ctx, Tile tile) {
-		int[] vertexHashes = new int[4];
-		tileVertexKeys(ctx, tile, vertexHashes);
-		return vertexHashes;
-	}
-
 	final class MainTileOverridesGenerator {
 		private static final int SCENE_EDGE_PADDING = 1;
 
@@ -804,10 +775,8 @@ public class ProceduralGenerator {
 			final Tile[][][] tiles = sceneContext.scene.getExtendedTiles();
 			final int sizeX = sceneContext.sizeX;
 			final int sizeY = sceneContext.sizeZ;
-			// bit 1 set if a tile contains at least 1 face which qualifies as water
-			// bit 2 set if a tile will be skipped when the scene is drawn,
-			// 	this is due to certain edge cases with water on the same X/Y on different planes
-			sceneContext.tileFlags = new byte[MAX_Z * sizeX * sizeY];
+			// Set to true for tiles containing at least 1 face which qualifies as water
+			final boolean[] waterTiles = new boolean[MAX_Z * sizeX * sizeY];
 			sceneContext.vertexTerrainData = new Int2IntHashMap(
 				prevSceneCtx != null && prevSceneCtx.vertexTerrainData != null ?
 					prevSceneCtx.vertexTerrainData.capacity() : 0);
@@ -872,13 +841,11 @@ public class ProceduralGenerator {
 									boolean continueLoop = false;
 
 									for (int checkZ = 0; checkZ < z; ++checkZ) {
-										if (sceneContext.isTileFlagSet(checkZ, x, y, TILE_WATER_FLAG)) {
+										if (waterTiles[sceneContext.getTileIdx(checkZ, x, y)]) {
 											zUnderwaterDepthLevels[x][y] = 0;
 											zUnderwaterDepthLevels[x + 1][y] = 0;
 											zUnderwaterDepthLevels[x][y + 1] = 0;
 											zUnderwaterDepthLevels[x + 1][y + 1] = 0;
-
-											sceneContext.setTileFlag(z, x, y, TILE_SKIP_FLAG);
 
 											continueLoop = true;
 
@@ -890,7 +857,7 @@ public class ProceduralGenerator {
 										continue;
 								}
 
-								sceneContext.setTileFlag(z, x, y, TILE_WATER_FLAG);
+								waterTiles[sceneContext.getTileIdx(z, x, y)] = true;
 								maxZ = max(maxZ, z);
 								minZ = min(minZ, z);
 								minX[z] = min(minX[z], x);
@@ -925,13 +892,11 @@ public class ProceduralGenerator {
 									boolean continueLoop = false;
 
 									for (int checkZ = 0; checkZ < z; ++checkZ) {
-										if (sceneContext.isTileFlagSet(checkZ, x, y, TILE_WATER_FLAG)) {
+										if (waterTiles[sceneContext.getTileIdx(checkZ, x, y)]) {
 											zUnderwaterDepthLevels[x][y] = 0;
 											zUnderwaterDepthLevels[x + 1][y] = 0;
 											zUnderwaterDepthLevels[x][y + 1] = 0;
 											zUnderwaterDepthLevels[x + 1][y + 1] = 0;
-
-											sceneContext.setTileFlag(z, x, y, TILE_SKIP_FLAG);
 
 											continueLoop = true;
 
@@ -963,7 +928,7 @@ public class ProceduralGenerator {
 										}
 									}
 								} else {
-									sceneContext.setTileFlag(z, x, y, TILE_WATER_FLAG);
+									waterTiles[sceneContext.getTileIdx(z, x, y)] = true;
 									minZ = min(minZ, z);
 									maxZ = max(maxZ, z);
 									minX[z] = min(minX[z], x);
@@ -1029,7 +994,7 @@ public class ProceduralGenerator {
 						if (tile == null)
 							continue;
 
-						if (!sceneContext.isTileFlagSet(z, x, y, TILE_WATER_FLAG))
+						if (!waterTiles[sceneContext.getTileIdx(z, x, y)])
 							continue;
 
 						if (tile.getBridge() != null)
@@ -1091,13 +1056,6 @@ public class ProceduralGenerator {
 						}
 					}
 				}
-			}
-
-			if (sceneContext instanceof LegacySceneContext) {
-				byte[][][] sceneUnderwaterDepthLevels = ((LegacySceneContext) sceneContext).underwaterDepthLevels;
-				for (int z = 0; z < MAX_Z; ++z)
-					for (int x = 0; x < sizeX; ++x)
-						System.arraycopy(this.underwaterDepthLevels[z][x], 0, sceneUnderwaterDepthLevels[z][x], 0, sizeY);
 			}
 		}
 

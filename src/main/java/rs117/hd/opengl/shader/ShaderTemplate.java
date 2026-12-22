@@ -42,19 +42,12 @@ public class ShaderTemplate
 	private final static String SHADER_TYPE_DEFINE =
 		"#define VERTEX_SHADER " + GL_VERTEX_SHADER + '\n' +
 		"#define FRAGMENT_SHADER " + GL_FRAGMENT_SHADER + '\n' +
-		"#define GEOMETRY_SHADER " + GL_GEOMETRY_SHADER + '\n' +
-		"#define COMPUTE_SHADER " + GL43C.GL_COMPUTE_SHADER + '\n' +
 		"#define SHADER_TYPE ";
 
 	private final Map<Integer, String> shaderTypePaths = new HashMap<>();
 
 	public ShaderTemplate add(int type, String name) {
 		shaderTypePaths.put(type, name);
-		return this;
-	}
-
-	public ShaderTemplate remove(int type) {
-		shaderTypePaths.remove(type);
 		return this;
 	}
 
@@ -80,7 +73,7 @@ public class ShaderTemplate
 				if (glGetShaderi(shader, GL_COMPILE_STATUS) != GL_TRUE) {
 					String error = glGetShaderInfoLog(shader);
 					glDeleteShader(shader);
-					throw ShaderException.compileError(includes, source, error, entry.getValue());
+					throw ShaderException.compileError(includes, error, entry.getValue());
 				}
 
 				glAttachShader(program, shader);
@@ -94,7 +87,6 @@ public class ShaderTemplate
 			if (glGetProgrami(program, GL_LINK_STATUS) == GL_FALSE) {
 				throw ShaderException.compileError(
 					includes,
-					"// Linking " + combinedName,
 					glGetProgramInfoLog(program),
 					paths
 				);

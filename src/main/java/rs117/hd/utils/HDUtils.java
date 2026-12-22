@@ -42,7 +42,6 @@ import net.runelite.client.util.OSType;
 import rs117.hd.data.ObjectType;
 import rs117.hd.scene.SceneContext;
 import rs117.hd.scene.areas.AABB;
-import rs117.hd.scene.areas.Area;
 import rs117.hd.scene.water_types.WaterType;
 
 import static net.runelite.api.Constants.*;
@@ -126,19 +125,6 @@ public final class HDUtils {
 	// (gameObject.getConfig() >> 6) & 3, // 2-bit orientation
 	// (gameObject.getConfig() >> 8) & 1, // 1-bit interactType != 0 (supports items)
 	// (gameObject.getConfig() >> 9) // should always be zero
-	public static int getObjectConfig(Tile tile, long hash) {
-		if (tile.getWallObject() != null && tile.getWallObject().getHash() == hash)
-			return tile.getWallObject().getConfig();
-		if (tile.getDecorativeObject() != null && tile.getDecorativeObject().getHash() == hash)
-			return tile.getDecorativeObject().getConfig();
-		if (tile.getGroundObject() != null && tile.getGroundObject().getHash() == hash)
-			return tile.getGroundObject().getConfig();
-		for (GameObject gameObject : tile.getGameObjects())
-			if (gameObject != null && gameObject.getHash() == hash)
-				return gameObject.getConfig();
-		return -1;
-	}
-
 	public static int getObjectConfig(@Nullable TileObject tileObject) {
 		if (tileObject instanceof WallObject)
 			return ((WallObject) tileObject).getConfig();
@@ -311,10 +297,6 @@ public final class HDUtils {
 		return System.getProperty("sun.arch.data.model", "Unknown").equals("32");
 	}
 
-	public static boolean sceneIntersects(Scene scene, int numChunksExtended, Area area) {
-		return sceneIntersects(scene, numChunksExtended, area.aabbs);
-	}
-
 	public static boolean sceneIntersects(Scene scene, int numChunksExtended, AABB... aabbs) {
 		if (scene.isInstance()) {
 			var templateChunks = scene.getInstanceTemplateChunks();
@@ -479,12 +461,10 @@ public final class HDUtils {
 		return true;
 	}
 
-	public static int packTerrainData(boolean isTerrain, int waterDepth, WaterType waterType, int plane) {
-		// Up to 12-bit water depth | 8-bit water type | 2-bit plane | terrain flag
+	public static int packTerrainData(int waterDepth, WaterType waterType) {
+		// Up to 12-bit water depth | 8-bit water type | 2 unused bits | terrain flag
 		assert waterType.index < 1 << 7 : "Too many water types";
-		int terrainData = (waterDepth & 0xFFF) << 11 | waterType.index << 3 | plane << 1 | (isTerrain ? 1 : 0);
-		assert (terrainData & ~0xFFFFFF) == 0 : "Only the lower 24 bits are usable, since we pass this into shaders as a float";
-		return terrainData;
+		return (waterDepth & 0xFFF) << 11 | waterType.index << 3 | 1;
 	}
 
 	private static final ThreadLocal<StringBuilder> threadLocalStringBuilder = ThreadLocal.withInitial(StringBuilder::new);

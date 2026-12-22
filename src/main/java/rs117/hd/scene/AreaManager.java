@@ -81,7 +81,6 @@ public class AreaManager {
 
 					if (!first) {
 						// Reload everything which depends on area definitions
-						plugin.renderer.clearCaches();
 						tileOverrideManager.shutDown();
 						modelOverrideManager.shutDown();
 						lightManager.shutDown();

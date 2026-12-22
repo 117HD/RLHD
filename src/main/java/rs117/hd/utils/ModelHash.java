@@ -74,10 +74,6 @@ public class ModelHash {
 		return (int) (hash >> 7 & 0x7f);
 	}
 
-	public static int getPlane(long hash) {
-		return (int) (hash >> TileObject.HASH_PLANE_SHIFT & 3);
-	}
-
 	public static int getType(long hash) {
 		return (int) (hash >> 16 & 7);
 	}

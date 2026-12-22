@@ -616,42 +616,8 @@ public class ModelOverride
 			case BOX:
 				computeBoxUvw(out, model, orientation, face, workingSpace);
 				break;
-			case VANILLA: {
-				final byte[] textureFaces = model.getTextureFaces();
-				int texFace = textureFaces == null ? -1 : textureFaces[face];
-				if (texFace != -1) {
-					texFace &= 0xff;
-
-					final float[] vertexX = model.getVerticesX();
-					final float[] vertexY = model.getVerticesY();
-					final float[] vertexZ = model.getVerticesZ();
-					final int texA = model.getTexIndices1()[texFace];
-					final int texB = model.getTexIndices2()[texFace];
-					final int texC = model.getTexIndices3()[texFace];
-
-					out[0] = vertexX[texA];
-					out[1] = vertexY[texA];
-					out[2] = vertexZ[texA];
-					out[4] = vertexX[texB];
-					out[5] = vertexY[texB];
-					out[6] = vertexZ[texB];
-					out[8] = vertexX[texC];
-					out[9] = vertexY[texC];
-					out[10] = vertexZ[texC];
-				}
-				break;
-			}
-			case GEOMETRY:
 			default:
-				out[0] = 0;
-				out[1] = 0;
-				out[2] = 0;
-				out[4] = 1;
-				out[5] = 0;
-				out[6] = 0;
-				out[8] = 0;
-				out[9] = 1;
-				out[10] = 0;
+				assert false : "Unexpected UV type: " + uvType;
 				break;
 		}
 	}
@@ -779,43 +745,6 @@ public class ModelOverride
 					out[j + 1] = v[i * 3 + 2] + .5f;
 				}
 			}
-		}
-	}
-
-	public void applyRotation(Model model) {
-		switch (rotate) {
-			case 0:
-				break;
-			case 90:
-				model.rotateY90Ccw();
-				break;
-			case 180:
-				model.rotateY180Ccw();
-				break;
-			case 270:
-				model.rotateY270Ccw();
-				break;
-			default:
-				log.debug(
-					"Unsupported rotation of {} degrees in model override: '{}'",
-					rotate,
-					description
-				);
-				break;
-		}
-	}
-
-	public void revertRotation(Model model) {
-		switch (rotate) {
-			case 90:
-				model.rotateY270Ccw();
-				break;
-			case 180:
-				model.rotateY180Ccw();
-				break;
-			case 270:
-				model.rotateY90Ccw();
-				break;
 		}
 	}
 

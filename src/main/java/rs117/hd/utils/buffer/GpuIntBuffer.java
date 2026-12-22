@@ -32,21 +32,19 @@ import rs117.hd.HdPlugin;
 
 @Slf4j
 public class GpuIntBuffer {
+	private static final int INITIAL_CAPACITY = 65536;
+
 	@Getter
 	private IntBuffer buffer;
 	private final boolean ownsBuffer;
 
 	public GpuIntBuffer() {
-		this(65536);
-	}
-
-	public GpuIntBuffer(int initialCapacity) {
 		try {
-			buffer = MemoryUtil.memAllocInt(initialCapacity);
+			buffer = MemoryUtil.memAllocInt(INITIAL_CAPACITY);
 		} catch (OutOfMemoryError oom) {
 			// Force garbage collection and try again
 			System.gc();
-			buffer = MemoryUtil.memAllocInt(initialCapacity);
+			buffer = MemoryUtil.memAllocInt(INITIAL_CAPACITY);
 		}
 		ownsBuffer = true;
 	}
@@ -93,22 +91,6 @@ public class GpuIntBuffer {
 		buffer.put(x).put(y).put(z);
 	}
 
-	public void put(float x, float y, float z, int w) {
-		buffer
-			.put(Float.floatToIntBits(x))
-			.put(Float.floatToIntBits(y))
-			.put(Float.floatToIntBits(z))
-			.put(w);
-	}
-
-	public void put(int[] ints) {
-		buffer.put(ints);
-	}
-
-	public void put(IntBuffer buffer) {
-		this.buffer.put(buffer);
-	}
-
 	public int position() {
 		return buffer.position();
 	}
@@ -120,10 +102,6 @@ public class GpuIntBuffer {
 	public GpuIntBuffer clear() {
 		buffer.clear();
 		return this;
-	}
-
-	public int capacity() {
-		return buffer.capacity();
 	}
 
 	public GpuIntBuffer ensureCapacity(int size) {

@@ -407,7 +407,6 @@ public class MaterialManager {
 		modelOverrideManager.reload();
 
 		if (materialOrderChanged && !skipSceneReload) {
-			plugin.renderer.clearCaches();
 			plugin.renderer.reloadScene();
 			plugin.recompilePrograms();
 		}

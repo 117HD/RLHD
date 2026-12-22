@@ -25,7 +25,6 @@ import rs117.hd.scene.daylight_cycle.StarField;
 import rs117.hd.scene.environments.Environment;
 import rs117.hd.utils.ColorUtils;
 import rs117.hd.utils.CommandBuffer;
-import rs117.hd.utils.RenderState;
 
 import static org.lwjgl.opengl.GL33C.*;
 import static rs117.hd.HdPlugin.GL_CAPS;
@@ -65,7 +64,6 @@ public class SkyRenderer {
 	private StarShaderProgram starProgram;
 
 	private final CommandBuffer commandBuffer = new CommandBuffer("Sky");
-	private final RenderState localRenderState = new RenderState();
 
 	private final float[] directionalLight = new float[3];
 	private final float[] ambientLight = new float[3];
@@ -225,14 +223,6 @@ public class SkyRenderer {
 
 	public void appendTo(CommandBuffer target) {
 		target.ExecuteSubCommandBuffer(commandBuffer);
-	}
-
-	public void renderImmediately() {
-		clear(false);
-		if (shouldRender(false)) {
-			localRenderState.reset();
-			commandBuffer.execute(localRenderState);
-		}
 	}
 
 	private void updateCommandBuffer() {

@@ -142,7 +142,6 @@ public class WaterTypeManager {
 					// Reload everything which depends on water type indices
 					tileOverrideManager.shutDown();
 					tileOverrideManager.startUp();
-					plugin.renderer.clearCaches();
 					plugin.renderer.reloadScene();
 				}
 			} catch (IOException ex) {

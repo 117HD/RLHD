@@ -40,13 +40,9 @@ import rs117.hd.opengl.uniforms.UniformBuffer;
 import rs117.hd.utils.Props;
 import rs117.hd.utils.ResourcePath;
 
-import static rs117.hd.utils.ResourcePath.path;
-
 @Slf4j
 public class ShaderIncludes {
 	public static final ResourcePath SHADER_DUMP_PATH = Props.getFolder("rlhd.dump-shaders", () -> null);
-
-	enum Type { GLSL, C, UNKNOWN }
 
 	private static final Pattern IDENTIFIER_PATTERN = Pattern.compile("^[a-zA-Z_]\\w*");
 
@@ -59,9 +55,8 @@ public class ShaderIncludes {
 	private final List<ResourcePath> includePaths = new ArrayList<>();
 	private final Map<String, Supplier<String>> includeMap = new HashMap<>();
 
-	public final Set<UniformBuffer<?>> uniformBuffers = new HashSet<>();
+	public final Set<UniformBuffer> uniformBuffers = new HashSet<>();
 
-	Type includeType = Type.UNKNOWN;
 	final Stack<Integer> includeStack = new Stack<>();
 	final List<String> includeList = new ArrayList<>();
 
@@ -190,50 +185,20 @@ public class ShaderIncludes {
 					includeContents += String.format("\n// End include: %s", expression);
 				}
 
-				switch (includeType) {
-					case GLSL:
-						if (includeContents.stripLeading().startsWith("#version ")) {
-							// In GLSL, no preprocessor directive can precede #version, so handle included files
-							// starting with a #version directive differently.
-							sb.append(includeContents);
-						} else {
-							// In GLSL, the #line directive takes a line number and a source file index, which we map to
-							// an include-filename through tracking the list of includes.
-							// Source: https://www.khronos.org/opengl/wiki/Core_Language_(GLSL)#.23line_directive
-							sb
-								.append("#line 1 ") // Mark the first line of the included file
-								.append(currentIncludeIndex)
-								.append('\n')
-								.append(includeContents)
-								.append('\n')
-								.append("#line ") // Return to the next line of the current file
-								.append(lineNumber + 1)
-								.append(" ")
-								.append(parentIncludeIndex)
-								.append('\n');
-						}
-						break;
-					case C:
-						// In C, #line followed by a line number sets the line number for the current file, while
-						// #line followed by a line number and a string constant filename changes the line number and
-						// current filename being processed, so in our case we will only be using the latter.
-						// Source: https://gcc.gnu.org/onlinedocs/cpp/Line-Control.html
-						sb
-							.append("#line 1 \"") // Change to line 1 in the included file
-							.append(expression.replaceAll("\"", "\\\\\""))
-							.append("\"\n")
-							.append(includeContents)
-							.append('\n')
-							.append("#line ") // Return to the next line in the parent include
-							.append(lineNumber + 1)
-							.append(" \"")
-							.append(currentFile)
-							.append("\"\n");
-						break;
-					default:
-						sb.append(includeContents).append('\n');
-						break;
-				}
+				// In GLSL, the #line directive takes a line number and a source file index, which we map to
+				// an include-filename through tracking the list of includes.
+				// Source: https://www.khronos.org/opengl/wiki/Core_Language_(GLSL)#.23line_directive
+				sb
+					.append("#line 1 ") // Mark the first line of the included file
+					.append(currentIncludeIndex)
+					.append('\n')
+					.append(includeContents)
+					.append('\n')
+					.append("#line ") // Return to the next line of the current file
+					.append(lineNumber + 1)
+					.append(" ")
+					.append(parentIncludeIndex)
+					.append('\n');
 
 				String comment = commentIndex == -1 ? "" : expression.substring(commentIndex).stripLeading();
 				if (!comment.isEmpty())
@@ -277,29 +242,11 @@ public class ShaderIncludes {
 	public String loadFile(String path) throws ShaderException, IOException {
 		includeList.clear();
 
-		switch (path(path).getExtension().toLowerCase()) {
-			case "glsl":
-				includeType = Type.GLSL;
-				break;
-			case "c":
-			case "h":
-			case "cl":
-				includeType = Type.C;
-				break;
-			default:
-				includeType = Type.UNKNOWN;
-				break;
-		}
-
 		String source = loadFileInternal(path);
 		if (source != null)
 			return source;
 
 		throw new IOException("Failed to load file: " + path);
-	}
-
-	public ShaderIncludes addIncludePath(Class<?> clazz) {
-		return addIncludePath(path(clazz));
 	}
 
 	public ShaderIncludes addIncludePath(ResourcePath includePath) {
@@ -316,7 +263,7 @@ public class ShaderIncludes {
 		return addInclude(identifier, () -> value);
 	}
 
-	public ShaderIncludes addUniformBuffer(UniformBuffer<?> ubo) {
+	public ShaderIncludes addUniformBuffer(UniformBuffer ubo) {
 		uniformBuffers.add(ubo);
 		return this;
 	}
@@ -334,7 +281,7 @@ public class ShaderIncludes {
 	}
 
 	/**
-	 * Define a single-precision float shader constant. OpenCL warns when using doubles in float contexts.
+	 * Define a single-precision float shader constant.
 	 */
 	public ShaderIncludes define(String identifier, float value) {
 		return define(identifier, String.format("%ff", value));

@@ -42,22 +42,4 @@ public abstract class ShadowShaderProgram extends ShaderProgram {
 			mode = ShadowMode.DETAILED;
 		}
 	}
-
-	public static class Legacy extends ShadowShaderProgram {
-		public Legacy setMode(ShadowMode mode) {
-			this.mode = mode;
-			uniTextureArray.ignoreMissing = mode != ShadowMode.DETAILED;
-			return this;
-		}
-
-		@Override
-		public void compile(ShaderIncludes includes) throws ShaderException, IOException {
-			if (mode == ShadowMode.DETAILED) {
-				shaderTemplate.add(GL_GEOMETRY_SHADER, "shadow_geom.glsl");
-			} else {
-				shaderTemplate.remove(GL_GEOMETRY_SHADER);
-			}
-			super.compile(includes);
-		}
-	}
 }

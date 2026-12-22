@@ -2,11 +2,10 @@ package rs117.hd.opengl.uniforms;
 
 import rs117.hd.HdPlugin;
 import rs117.hd.scene.water_types.WaterType;
-import rs117.hd.utils.buffer.GLBuffer;
 
 import static org.lwjgl.opengl.GL33C.*;
 
-public class UBOWaterTypes extends UniformBuffer<GLBuffer> {
+public class UBOWaterTypes extends UniformBuffer {
 	public static class WaterTypeStruct extends StructProperty {
 		public final Property isFlat = addProperty(PropertyType.Int, "isFlat");
 		public final Property specularStrength = addProperty(PropertyType.Float, "specularStrength");

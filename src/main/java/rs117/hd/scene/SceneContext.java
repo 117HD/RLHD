@@ -25,9 +25,6 @@ import static net.runelite.api.Perspective.*;
 import static rs117.hd.utils.MathUtils.*;
 
 public class SceneContext {
-	public static final byte TILE_WATER_FLAG = 1;
-	public static final byte TILE_SKIP_FLAG = 1 << 1;
-
 	public static final int TILE_OVERRIDE_MAIN = 0;
 	public static final int TILE_OVERRIDE_UNDERLAY = 1;
 	public static final int TILE_OVERRIDE_OVERLAY = 2;
@@ -69,7 +66,6 @@ public class SceneContext {
 	public Area currentArea;
 	public Area[] possibleAreas = new Area[0];
 	public byte[][] filledTiles = new byte[EXTENDED_SCENE_SIZE][EXTENDED_SCENE_SIZE];
-	public byte[] tileFlags;
 	public char[] tileOverrideIndices;
 
 	// Terrain data
@@ -88,8 +84,6 @@ public class SceneContext {
 		sceneBase = findSceneBase();
 		sceneBounds = findSceneBounds(sceneBase);
 	}
-
-	public synchronized void destroy() {}
 
 	public void setVertexIsLand(int hash) {
 		vertexTerrainData.or(hash, VERTEX_IS_LAND, 0);
@@ -163,14 +157,6 @@ public class SceneContext {
 			VERTEX_UNDER_WATER_DEPTH_SHIFT,
 			0
 		);
-	}
-
-	public void setTileFlag(int plane, int x, int y, byte flag) {
-		tileFlags[getTileIdx(plane, x, y)] |= flag;
-	}
-
-	public boolean isTileFlagSet(int plane, int x, int y, byte flag) {
-		return (tileFlags[getTileIdx(plane, x, y)] & flag) != 0;
 	}
 
 	public void setTileOverride(int plane, int x, int y, TileOverride[] overrides) {

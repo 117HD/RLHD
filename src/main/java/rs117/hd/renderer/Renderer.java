@@ -27,7 +27,6 @@ public interface Renderer extends DrawCallbacks {
 		return false;
 	}
 	default void reloadScene() {}
-	default void clearCaches() {}
 	@Nullable
 	default SceneContext getSceneContext() {
 		return null;

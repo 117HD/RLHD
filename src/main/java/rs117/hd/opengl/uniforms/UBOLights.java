@@ -1,10 +1,8 @@
 package rs117.hd.opengl.uniforms;
 
-import rs117.hd.utils.buffer.GLBuffer;
-
 import static org.lwjgl.opengl.GL33C.*;
 
-public class UBOLights extends UniformBuffer<GLBuffer> {
+public class UBOLights extends UniformBuffer {
 
 	public static final int MAX_LIGHTS = 1000; // Struct is 64 Bytes, UBO Max size is 64 KB
 	private final LightStruct[] lights;

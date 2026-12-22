@@ -55,7 +55,6 @@ import rs117.hd.data.ObjectType;
 import rs117.hd.opengl.uniforms.UBOLights;
 import rs117.hd.renderer.zone.SceneManager;
 import rs117.hd.renderer.zone.WorldViewContext;
-import rs117.hd.renderer.zone.ZoneRenderer;
 import rs117.hd.scene.daylight_cycle.SkyConfiguration;
 import rs117.hd.scene.daylight_cycle.SkyState;
 import rs117.hd.scene.daylight_cycle.SkyState.LightingSample;
@@ -233,8 +232,7 @@ public class LightManager {
 			sceneContext.knownProjectiles.clear();
 			loadSceneLights(sceneContext);
 			swapSceneLights(sceneContext);
-			if (plugin.renderer instanceof ZoneRenderer)
-				sceneManager.reloadWorldViewLights();
+			sceneManager.reloadWorldViewLights();
 		}
 
 		// These should never occur, but just in case...
@@ -946,12 +944,8 @@ public class LightManager {
 			return null;
 		if (view.isTopLevel())
 			return plugin.getSceneContext();
-		if (plugin.renderer instanceof ZoneRenderer) {
-			WorldViewContext ctx = sceneManager.getContext(view);
-			if (ctx != null)
-				return ctx.sceneContext;
-		}
-		return null;
+		WorldViewContext ctx = sceneManager.getContext(view);
+		return ctx == null ? null : ctx.sceneContext;
 	}
 
 	private int getImpostorId(TileObject tileObject) {
@@ -1341,26 +1335,6 @@ public class LightManager {
 		handleObjectDespawn(despawn.getGroundObject());
 	}
 
-	// TODO: Check whether this is still necessary. If so, we could track varbits/varps within each light
-//	@Subscribe
-//	public void onVarbitChanged(VarbitChanged event) {
-//		var ctx = plugin.getSceneContext();
-//		if (!(ctx instanceof LegacySceneContext))
-//			return;
-//		var sceneContext = (LegacySceneContext) ctx;
-//
-//		if (plugin.enableDetailedTimers)
-//			frameTimer.begin(Timer.IMPOSTOR_TRACKING);
-//		// Check if the event is specifically a varbit change first,
-//		// since all varbit changes are necessarily also varp changes
-//		if (event.getVarbitId() != -1) {
-//			for (var tracker : sceneContext.trackedVarbits.get(event.getVarbitId()))
-//				trackImpostorChanges(sceneContext, tracker);
-//		} else if (event.getVarpId() != -1) {
-//			for (var tracker : sceneContext.trackedVarps.get(event.getVarpId()))
-//				trackImpostorChanges(sceneContext, tracker);
-//		}
-//		if (plugin.enableDetailedTimers)
-//			frameTimer.end(Timer.IMPOSTOR_TRACKING);
-//	}
+	// TODO: Check whether lights should be updated when the impostor of an object changes.
+	//       If so, we could track varbits/varps within each light
 }

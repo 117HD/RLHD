@@ -48,15 +48,9 @@
 #if SHADOW_MODE != SHADOW_MODE_OFF
 float shadowDistanceFade(vec3 fragPos) {
     // Fade out shadows near the shadow map edges
-    #if ZONE_RENDERER
-        float fadeEnd = max(uboGlobal.shadowDrawDistance, 1.0);
-        float fadeStart = max(fadeEnd * .5, fadeEnd - 10.0 * TILE_SIZE);
-        return smoothstep(fadeStart, fadeEnd, length(fragPos - uboGlobal.cameraPos));
-    #else
-        vec4 shadowPos = uboGlobal.lightProjectionMatrix * vec4(fragPos, 1);
-        vec2 ndc = shadowPos.xy / shadowPos.w;
-        return smoothstep(.75, 1., dot(ndc, ndc));
-    #endif
+    float fadeEnd = max(uboGlobal.shadowDrawDistance, 1.0);
+    float fadeStart = max(fadeEnd * .5, fadeEnd - 10.0 * TILE_SIZE);
+    return smoothstep(fadeStart, fadeEnd, length(fragPos - uboGlobal.cameraPos));
 }
 
 float sampleShadowMap(

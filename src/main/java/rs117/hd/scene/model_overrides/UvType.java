@@ -27,8 +27,7 @@ package rs117.hd.scene.model_overrides;
 public enum UvType {
 	VANILLA,
 	GEOMETRY,
-	// TODO: move MODEL_* computation to compute shader for efficiency
-	MODEL_XY(true, (uvw, i, x, y, z) -> {
+	MODEL_XY((uvw, i, x, y, z) -> {
 		uvw[i] = x;
 		uvw[i + 1] = y;
 		uvw[i + 2] = z;
@@ -38,7 +37,7 @@ public enum UvType {
 		uvw[i + 1] = 1 - uvw[i + 1];
 		mirrorDiagonally(uvw, i);
 	}),
-	MODEL_XZ(true, (uvw, i, x, y, z) -> {
+	MODEL_XZ((uvw, i, x, y, z) -> {
 		uvw[i] = x;
 		uvw[i + 1] = z;
 		uvw[i + 2] = y;
@@ -48,7 +47,7 @@ public enum UvType {
 		uvw[i + 1] = 1 - uvw[i + 1];
 		mirrorDiagonally(uvw, i);
 	}),
-	MODEL_YZ(true, (uvw, i, x, y, z) -> {
+	MODEL_YZ((uvw, i, x, y, z) -> {
 		uvw[i] = y;
 		uvw[i + 1] = z;
 		uvw[i + 2] = x;
@@ -65,24 +64,20 @@ public enum UvType {
 	;
 
 	public final boolean worldUvs;
-	public final boolean orientationDependent;
 	private final UvGenerator generator;
 
 	UvType() {
 		worldUvs = false;
-		orientationDependent = false;
 		generator = null;
 	}
 
-	UvType(boolean orientationDependent, UvGenerator generator) {
+	UvType(UvGenerator generator) {
 		this.worldUvs = false;
-		this.orientationDependent = orientationDependent;
 		this.generator = generator;
 	}
 
 	UvType(UvType inherit, UvProcessor processor) {
 		worldUvs = inherit.worldUvs;
-		orientationDependent = inherit.orientationDependent;
 		generator = (uvw, i, x, y, z) -> {
 			inherit.generator.computeUvw(uvw, i, x, y, z);
 			processor.processUvw(uvw, i);
@@ -91,7 +86,6 @@ public enum UvType {
 
 	UvType(float[] normal) {
 		worldUvs = true;
-		orientationDependent = false;
 		generator = (uvw, i, scale, _1, _2) -> {
 			uvw[i] = scale * normal[0];
 			uvw[i + 1] = scale * normal[1];

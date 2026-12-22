@@ -1,10 +1,8 @@
 package rs117.hd.opengl.uniforms;
 
-import rs117.hd.utils.buffer.GLBuffer;
-
 import static org.lwjgl.opengl.GL33C.*;
 
-public class UBOGlobal extends UniformBuffer<GLBuffer> {
+public class UBOGlobal extends UniformBuffer {
 	public UBOGlobal() {
 		super(GL_DYNAMIC_DRAW);
 	}

@@ -364,9 +364,7 @@ public class GLBuffer implements Destructible {
 
 	public GLBuffer initialize(long initialCapacity) {
 		id = glGenBuffers();
-		// Initialize both GL and CL buffers to buffers of a single byte or more,
-		// to ensure that valid buffers are given to compute dispatches.
-		// This is particularly important on Apple M2 Max, where an uninitialized buffer leads to a crash
+		// Always allocate at least one byte, so the buffer is valid to use even before anything is uploaded
 		ensureCapacity(max(1, initialCapacity));
 		unbind();
 		return this;
@@ -540,28 +538,23 @@ public class GLBuffer implements Destructible {
 	}
 
 	public void upload(ByteBuffer data) {
-		upload(data, 0);
-	}
-
-	public void upload(ByteBuffer data, long byteOffset) {
 		long numBytes = data.remaining();
-		ensureCapacity(byteOffset, numBytes);
+		ensureCapacity(numBytes);
 		if (isStorageBuffer()) {
 			mappedBuffer
-				.map(MAP_WRITE, byteOffset, numBytes)
+				.map(MAP_WRITE, 0, numBytes)
 				.byteView()
 				.put(data);
 			mappedBuffer.unmap();
 		} else {
 			bind();
-			glBufferSubData(target, byteOffset, data);
+			glBufferSubData(target, 0, data);
 		}
 		checkGLErrors(() -> String.format(
-			"Errors encountered on buffer %s upload (offset: %dl size: %dl) offset: %dl size: %dl mapped: %s isStorage: %s",
+			"Errors encountered on buffer %s upload (offset: %dl size: %dl) size: %dl mapped: %s isStorage: %s",
 			name,
 			data.position(),
 			data.remaining(),
-			byteOffset,
 			size,
 			isMapped(),
 			isStorageBuffer()
@@ -569,28 +562,23 @@ public class GLBuffer implements Destructible {
 	}
 
 	public void upload(IntBuffer data) {
-		upload(data, 0);
-	}
-
-	public void upload(IntBuffer data, long byteOffset) {
 		long numBytes = 4L * data.remaining();
-		ensureCapacity(byteOffset, numBytes);
+		ensureCapacity(numBytes);
 		if (isStorageBuffer()) {
 			mappedBuffer
-				.map(MAP_WRITE, byteOffset, numBytes)
+				.map(MAP_WRITE, 0, numBytes)
 				.intView()
 				.put(data);
 			mappedBuffer.unmap();
 		} else {
 			bind();
-			glBufferSubData(target, byteOffset, data);
+			glBufferSubData(target, 0, data);
 		}
 		checkGLErrors(() -> String.format(
-			"Errors encountered on buffer %s upload (offset: %dl size: %dl) offset: %dl size: %dl mapped: %s isStorage: %s",
+			"Errors encountered on buffer %s upload (offset: %dl size: %dl) size: %dl mapped: %s isStorage: %s",
 			name,
 			data.position(),
 			data.remaining(),
-			byteOffset,
 			size,
 			isMapped(),
 			isStorageBuffer()
@@ -598,28 +586,23 @@ public class GLBuffer implements Destructible {
 	}
 
 	public void upload(FloatBuffer data) {
-		upload(data, 0);
-	}
-
-	public void upload(FloatBuffer data, long byteOffset) {
 		long numBytes = 4L * data.remaining();
-		ensureCapacity(byteOffset, numBytes);
+		ensureCapacity(numBytes);
 		if (isStorageBuffer()) {
 			mappedBuffer
-				.map(MAP_WRITE, byteOffset, numBytes)
+				.map(MAP_WRITE, 0, numBytes)
 				.floatView()
 				.put(data);
 			mappedBuffer.unmap();
 		} else {
 			bind();
-			glBufferSubData(target, byteOffset, data);
+			glBufferSubData(target, 0, data);
 		}
 		checkGLErrors(() -> String.format(
-			"Errors encountered on buffer %s upload (offset: %dl size: %dl) offset: %dl size: %dl mapped: %s isStorage: %s",
+			"Errors encountered on buffer %s upload (offset: %dl size: %dl) size: %dl mapped: %s isStorage: %s",
 			name,
 			data.position(),
 			data.remaining(),
-			byteOffset,
 			size,
 			isMapped(),
 			isStorageBuffer()
@@ -628,18 +611,6 @@ public class GLBuffer implements Destructible {
 
 	public void upload(GpuIntBuffer data) {
 		upload(data.getBuffer());
-	}
-
-	public void upload(GpuIntBuffer data, long byteOffset) {
-		upload(data.getBuffer(), byteOffset);
-	}
-
-	public void upload(GpuFloatBuffer data) {
-		upload(data.getBuffer());
-	}
-
-	public void upload(GpuFloatBuffer data, long byteOffset) {
-		upload(data.getBuffer(), byteOffset);
 	}
 
 	public GLMappedBuffer map(int flags) {

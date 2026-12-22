@@ -1,11 +1,10 @@
 package rs117.hd.opengl.uniforms;
 
 import rs117.hd.scene.daylight_cycle.StarField;
-import rs117.hd.utils.buffer.GLBuffer;
 
 import static org.lwjgl.opengl.GL33C.*;
 
-public class UBOSky extends UniformBuffer<GLBuffer> {
+public class UBOSky extends UniformBuffer {
 	public UBOSky() {
 		super(GL_DYNAMIC_DRAW);
 	}

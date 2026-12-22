@@ -44,11 +44,6 @@ You know about shadows :)
 This determines the resolution of the dynamic shadows. The default value makes the shadows quite chunky while the ultra
 setting looks quite smooth until you're zoomed fully in. 
 
-### Shadow Distance (default: 30) (recommended: 90)
-
-Shadow distance is how far shadows will draw. Increasing this value will make the shadow quality a bit lower as it's stretching
-the same resolution over a wider distance. With that said we recommend that this value matches your draw distance setting which is 90 in this case.
-
 ### Expand Shadow Draw (default: disabled) (recommended: enabled)
 
 This largely fixes the shadow artifacts that appear at the edge of the screen by including more off-screen geometry. If you don't

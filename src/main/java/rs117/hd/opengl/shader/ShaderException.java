@@ -33,14 +33,12 @@ import lombok.extern.slf4j.Slf4j;
 public class ShaderException extends Exception
 {
 	private static final Pattern NVIDIA_GL_ERROR_REGEX = Pattern.compile("^(\\d+)\\((\\d+)\\) : (.*)$", Pattern.MULTILINE);
-	private static final Pattern NVIDIA_CL_ERROR_REGEX = Pattern.compile("^<kernel>:(\\d+):(\\d+): (.*)$", Pattern.MULTILINE);
-	private static final Pattern CL_LINE_REGEX = Pattern.compile("^#line (\\d+) \"(.*)\"", Pattern.MULTILINE);
 
 	public ShaderException(String message) {
 		super(message);
 	}
 
-	public static ShaderException compileError(ShaderIncludes includes, String source, String error, String... paths)
+	public static ShaderException compileError(ShaderIncludes includes, String error, String... paths)
 	{
 		boolean linkerError = paths.length > 1;
 
@@ -63,65 +61,25 @@ public class ShaderException extends Exception
 		if (linkerError)
 			return new ShaderException(sb.append(error).toString());
 
-		switch (includes.includeType) {
-			case GLSL: {
-				Matcher m = NVIDIA_GL_ERROR_REGEX.matcher(error);
-				if (m.find()) {
-					try {
-						int prevEnd = 0;
-						do {
-							if (m.start() > prevEnd)
-								sb.append(error, prevEnd, m.start());
-							prevEnd = m.end();
+		Matcher m = NVIDIA_GL_ERROR_REGEX.matcher(error);
+		if (m.find()) {
+			try {
+				int prevEnd = 0;
+				do {
+					if (m.start() > prevEnd)
+						sb.append(error, prevEnd, m.start());
+					prevEnd = m.end();
 
-							int index = Integer.parseInt(m.group(1));
-							int lineNumber = Integer.parseInt(m.group(2));
-							String errorString = m.group(3);
-							String include = includes.includeList.get(index);
-							sb.append(String.format("%s line %d - %s", include, lineNumber, errorString));
-						} while (m.find());
-						return new ShaderException(sb.toString());
-					} catch (Exception ex) {
-						log.error("Error while parsing shader compilation error:", ex);
-						break;
-					}
-				}
-				break;
+					int index = Integer.parseInt(m.group(1));
+					int lineNumber = Integer.parseInt(m.group(2));
+					String errorString = m.group(3);
+					String include = includes.includeList.get(index);
+					sb.append(String.format("%s line %d - %s", include, lineNumber, errorString));
+				} while (m.find());
+				return new ShaderException(sb.toString());
+			} catch (Exception ex) {
+				log.error("Error while parsing shader compilation error:", ex);
 			}
-			case C:
-				Matcher m = NVIDIA_CL_ERROR_REGEX.matcher(error);
-				if (m.find()) {
-					try {
-						int prevEnd = 0;
-						do {
-							if (m.start() > prevEnd)
-								sb.append(error, prevEnd, m.start());
-							prevEnd = m.end();
-
-							int lineNumber = Integer.parseInt(m.group(1));
-							String errorString = m.group(3);
-							String include = "Unknown source";
-
-							var lm = CL_LINE_REGEX.matcher("");
-							String[] lines = source.split("\n", lineNumber);
-							for (int i = lineNumber - 2; i >= 0; i--) {
-								lm.reset(lines[i]);
-								if (lm.find()) {
-									lineNumber += Integer.parseInt(lm.group(1)) - i - 2;
-									include = lm.group(2).replaceAll("\\\\\"", "\"");
-									break;
-								}
-							}
-
-							sb.append(String.format("%s line %d - %s", include, lineNumber, errorString));
-						} while (m.find());
-						return new ShaderException(sb.toString());
-					} catch (Exception ex) {
-						log.error("Error while parsing shader compilation error:", ex);
-						break;
-					}
-				}
-				break;
 		}
 
 		// Unknown error format, so include a mapping from source file indices to paths
