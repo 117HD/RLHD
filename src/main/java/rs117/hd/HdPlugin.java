@@ -746,7 +746,7 @@ public class HdPlugin extends Plugin {
 
 				hasLoggedIn = client.getGameState().getState() > GameState.LOGGING_IN.getState();
 
-				// Force the client to reload the scene since we're changing GPU flags, and to restore any removed tiles
+				// Force the client to reload the scene since we're changing GPU flags
 				if (client.getGameState() == GameState.LOGGED_IN)
 					client.setGameState(GameState.LOADING);
 

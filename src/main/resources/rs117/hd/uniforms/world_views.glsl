@@ -1,7 +1,5 @@
 #pragma once
 
-#include <utils/constants.glsl>
-
 #include MAX_SIMULTANEOUS_WORLD_VIEWS
 
 struct WorldView {
