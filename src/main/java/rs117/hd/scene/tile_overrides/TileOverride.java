@@ -41,7 +41,6 @@ public class TileOverride {
 	public Area area = Area.NONE;
 	public int[] overlayIds;
 	public int[] underlayIds;
-	// Uses local system time; DATE is YYYYMMDD and TIME is HHMM.
 	@JsonAdapter(ExpressionParser.PredicateAdapter.class)
 	public ExpressionPredicate timeCondition = ExpressionPredicate.TRUE;
 	@JsonAdapter(GroundMaterial.Adapter.class)

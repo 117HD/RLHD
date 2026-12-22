@@ -58,7 +58,6 @@ public class Environment {
 	public ExpressionPredicate varbitCondition = ExpressionPredicate.TRUE;
 	@JsonAdapter(ExpressionParser.PredicateAdapter.class)
 	public ExpressionPredicate varpCondition = ExpressionPredicate.TRUE;
-	// Uses local system time; DATE is YYYYMMDD and TIME is HHMM.
 	@JsonAdapter(ExpressionParser.PredicateAdapter.class)
 	public ExpressionPredicate timeCondition = ExpressionPredicate.TRUE;
 	@JsonAdapter(SrgbToLinearAdapter.class)

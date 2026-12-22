@@ -81,6 +81,7 @@ public class EnvironmentManager {
 		Integer id = varpConditionVars.get(name);
 		return id == null ? null : client.getVarpValue(id);
 	};
+
 	private static final float TRANSITION_DURATION = 3; // seconds
 	// distance in tiles to skip transition (e.g. entering cave, teleporting)
 	// walking across a loading line causes a movement of 40-41 tiles
