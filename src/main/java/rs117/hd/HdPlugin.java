@@ -467,12 +467,11 @@ public class HdPlugin extends Plugin {
 	private boolean isActive;
 	private boolean lwjglInitialized;
 	public boolean hasLoggedIn;
-	public boolean justChangedArea;
 	public int gpuFlags;
 
 	public final ConcurrentHashMap.KeySetView<String, ?> pendingConfigChanges = ConcurrentHashMap.newKeySet();
 
-	// Camera position and orientation may be reused from the old scene while hopping, prior to drawScene being called
+	// Camera position and orientation may be reused from the old scene while hopping, prior to preSceneDraw being called
 	public final float[] cameraPosition = new float[3];
 	public final int[] cameraShift = new int[2];
 	public final int[] cameraFocalPoint = new int[2];

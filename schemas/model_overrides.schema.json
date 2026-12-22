@@ -140,7 +140,7 @@
         },
         "rotate": {
           "type": "integer",
-          "description": "Counter-clockwise rotation around the up-axis in degrees, where only 0, 90, 180 and 270 are allowed. Defaults to 0. Only works for static scene models."
+          "description": "Rotation around the up-axis in degrees, clockwise when seen from above. Applied on top of any rotation already baked into the model's vertices, but replaces the orientation set at run time, such as the direction an NPC is facing. Intended for static scene models. Defaults to 0, which leaves the model unchanged."
         },
         "hide": {
           "type": "boolean",

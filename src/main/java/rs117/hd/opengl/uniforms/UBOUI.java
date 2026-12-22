@@ -1,6 +1,5 @@
 package rs117.hd.opengl.uniforms;
 
-
 import static org.lwjgl.opengl.GL33C.*;
 
 public class UBOUI extends UniformBuffer {

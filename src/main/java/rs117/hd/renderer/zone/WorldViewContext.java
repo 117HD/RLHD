@@ -368,10 +368,8 @@ public class WorldViewContext {
 		sceneLoadGroup.cancel();
 		streamingGroup.cancel();
 
-		if (sceneContext != null) {
+		if (sceneContext != null)
 			sceneContext.worldViewContext = null;
-			sceneContext.destroy();
-		}
 		sceneContext = null;
 
 		if (uboWorldViewStruct != null)

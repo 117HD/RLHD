@@ -1,6 +1,5 @@
 package rs117.hd.renderer.zone;
 
-import javax.annotation.Nullable;
 import net.runelite.api.*;
 import rs117.hd.scene.SceneContext;
 import rs117.hd.utils.collections.Int2IntHashMap;
@@ -18,8 +17,7 @@ public class ZoneSceneContext extends SceneContext {
 		Client client,
 		WorldView worldView,
 		Scene scene,
-		int expandedMapLoadingChunks,
-		@Nullable SceneContext previous
+		int expandedMapLoadingChunks
 	) {
 		super(client, scene, expandedMapLoadingChunks);
 		if (!worldView.isTopLevel()) {

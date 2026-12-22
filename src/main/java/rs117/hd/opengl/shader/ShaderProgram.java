@@ -25,7 +25,7 @@ public class ShaderProgram implements Destructible {
 	private final List<UniformProperty> uniformProperties = new ArrayList<>();
 	private final List<UniformBufferBlockPair> uniformBlockMappings = new ArrayList<>();
 
-	protected final ShaderTemplate shaderTemplate;
+	private final ShaderTemplate shaderTemplate;
 
 	private int program;
 	@Getter

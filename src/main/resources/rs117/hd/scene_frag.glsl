@@ -147,7 +147,6 @@ void main() {
     int flowMap = material1.flowMap;
 
     bool isUnderwater = waterDepth != 0;
-    const bool isWater = WATER_PASS != 0;
 
     vec4 outputColor = vec4(1);
 
@@ -559,9 +558,9 @@ void main() {
         float fogAmount = calculateFogAmount(IN.position);
         float combinedFog = 1 - (1 - fogAmount) * (1 - groundFog);
 
-        if (isWater) {
+        #if WATER_PASS
             outputColor.a = combinedFog + outputColor.a * (1 - combinedFog);
-        }
+        #endif
 
         #if DAYLIGHT_CYCLE
         if (uboSky.enabled) {

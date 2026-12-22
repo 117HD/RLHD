@@ -32,21 +32,19 @@ import rs117.hd.HdPlugin;
 
 @Slf4j
 public class GpuIntBuffer {
+	private static final int INITIAL_CAPACITY = 65536;
+
 	@Getter
 	private IntBuffer buffer;
 	private final boolean ownsBuffer;
 
 	public GpuIntBuffer() {
-		this(65536);
-	}
-
-	public GpuIntBuffer(int initialCapacity) {
 		try {
-			buffer = MemoryUtil.memAllocInt(initialCapacity);
+			buffer = MemoryUtil.memAllocInt(INITIAL_CAPACITY);
 		} catch (OutOfMemoryError oom) {
 			// Force garbage collection and try again
 			System.gc();
-			buffer = MemoryUtil.memAllocInt(initialCapacity);
+			buffer = MemoryUtil.memAllocInt(INITIAL_CAPACITY);
 		}
 		ownsBuffer = true;
 	}

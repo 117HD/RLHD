@@ -23,9 +23,6 @@
  * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-#include <uniforms/global.glsl>
-#include <uniforms/world_views.glsl>
-
 #include <utils/constants.glsl>
 
 vec2 computeVertexUvs(int materialData, const vec3 pos, const vec3 uvw) {

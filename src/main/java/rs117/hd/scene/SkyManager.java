@@ -524,7 +524,7 @@ public class SkyManager {
 		copyTo(out.referenceFogColorLinear, fogColor);
 	}
 
-	public float getShadowAltitude(boolean useMoon) {
+	private float getShadowAltitude(boolean useMoon) {
 		float altitude = (useMoon ? state.moonAngles : state.shadowAngles)[0];
 		// Asymptotically approach the horizon for altitudes below 2 degrees,
 		// to prevent underwater terrain from shadowing specular sun & moon reflections

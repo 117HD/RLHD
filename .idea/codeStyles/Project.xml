@@ -6,7 +6,7 @@
     <option name="FORMATTER_TAGS_ENABLED" value="true" />
     <option name="DO_NOT_FORMAT">
       <list>
-        <fileSet type="globPattern" pattern="*.{glsl,cl}" />
+        <fileSet type="globPattern" pattern="*.glsl" />
       </list>
     </option>
     <JSON>
@@ -24,7 +24,6 @@
         <value>
           <package name="org.lwjgl.opengl" withSubpackages="false" static="false" />
           <package name="org.lwjgl.opengl.GL33C" withSubpackages="true" static="true" />
-          <package name="org.lwjgl.opencl.CL10" withSubpackages="true" static="true" />
           <package name="net.runelite.api" withSubpackages="true" static="false" />
           <package name="rs117.hd.HdPluginConfig" withSubpackages="false" static="true" />
           <package name="rs117.hd.utils.MathUtils" withSubpackages="false" static="true" />

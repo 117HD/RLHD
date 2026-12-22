@@ -63,6 +63,14 @@ float smooth_step(float edge0, float edge1, float x) {
     return v;
 }
 
+vec3 safe_normalize(vec3 v) {
+    vec3 r = normalize(v);
+    r.x = isnan(r.x) ? 0.0 : r.x;
+    r.y = isnan(r.y) ? 0.0 : r.y;
+    r.z = isnan(r.z) ? 0.0 : r.z;
+    return r;
+}
+
 float unpackHalfFloat(uint h) {
     uint sign = (h >> 15u) & 0x1u;
     uint exponent = (h >> 10u) & 0x1Fu;

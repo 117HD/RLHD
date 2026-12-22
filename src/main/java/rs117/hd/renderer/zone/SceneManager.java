@@ -105,6 +105,7 @@ public class SceneManager {
 	private Zone[][] nextZones;
 	private final List<SortedZone> sortedZones = new ArrayList<>();
 	private boolean reloadRequested;
+	private boolean justChangedArea;
 	private List<WorldViewContext> frozenWorldViews;
 
 	public boolean isZoneStreamingEnabled() {
@@ -163,8 +164,6 @@ public class SceneManager {
 
 		Zone.freeZones(nextZones);
 		nextZones = null;
-		if (nextSceneContext != null)
-			nextSceneContext.destroy();
 		nextSceneContext = null;
 
 		uboWorldViews = null;
@@ -277,7 +276,7 @@ public class SceneManager {
 
 			// Force a scene reload if the player is no longer in the same area
 			if (newArea != root.sceneContext.currentArea) {
-				if (plugin.justChangedArea) {
+				if (justChangedArea) {
 					// Disable area hiding if it somehow gets stuck in a loop switching areas
 					root.sceneContext.enableAreaHiding = false;
 					log.error(
@@ -288,16 +287,16 @@ public class SceneManager {
 					);
 					newArea = null;
 				} else {
-					plugin.justChangedArea = true;
+					justChangedArea = true;
 					// This should happen very rarely, so we invalidate all zones for simplicity
 					root.invalidate();
 				}
 				root.sceneContext.currentArea = newArea;
 			} else {
-				plugin.justChangedArea = false;
+				justChangedArea = false;
 			}
 		} else {
-			plugin.justChangedArea = false;
+			justChangedArea = false;
 		}
 	}
 
@@ -482,14 +481,12 @@ public class SceneManager {
 			if (nextZones != null)
 				discardPendingScene();
 
-			if (nextSceneContext != null)
-				nextSceneContext.destroy();
 			nextSceneContext = null;
 
 			PooledArrayType.forceCleanup(false);
 
 			nextZones = new Zone[NUM_ZONES][NUM_ZONES];
-			nextSceneContext = new ZoneSceneContext(client, worldView, scene, plugin.configExpandedMapLoadingChunks, root.sceneContext);
+			nextSceneContext = new ZoneSceneContext(client, worldView, scene, plugin.configExpandedMapLoadingChunks);
 
 			WorldViewContext ctx = root;
 			Scene prev = client.getTopLevelWorldView().getScene();
@@ -722,8 +719,6 @@ public class SceneManager {
 		npcDisplacementCache.clear();
 
 		boolean isFirst = root.sceneContext == null;
-		if (!isFirst)
-			root.sceneContext.destroy(); // Destroy the old context before replacing it
 
 		// Wait for roof change calculation to complete
 		calculateRoofChangesTask.waitForCompletion();
@@ -847,7 +842,7 @@ public class SceneManager {
 			});
 		}
 
-		var sceneContext = new ZoneSceneContext(client, worldView, scene, plugin.configExpandedMapLoadingChunks, null);
+		var sceneContext = new ZoneSceneContext(client, worldView, scene, plugin.configExpandedMapLoadingChunks);
 		proceduralGenerator.generateSceneData(sceneContext, null);
 
 		final WorldViewContext ctx = new WorldViewContext(worldView, sceneContext, uboWorldViews);

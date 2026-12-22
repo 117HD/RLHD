@@ -262,7 +262,7 @@ public abstract class UniformBuffer {
 		}
 	}
 
-	public final GLBuffer glBuffer;
+	private final GLBuffer glBuffer;
 
 	private int size;
 	private int dirtyLowTide = Integer.MAX_VALUE;

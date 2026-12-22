@@ -964,7 +964,7 @@ public class SceneUploader implements AutoCloseable {
 		short[] nwNormals = UP_NORMAL;
 
 		int swTerrainData, seTerrainData, nwTerrainData, neTerrainData;
-		swTerrainData = seTerrainData = nwTerrainData = neTerrainData = HDUtils.packTerrainData(true, 0, waterType, tileZ);
+		swTerrainData = seTerrainData = nwTerrainData = neTerrainData = HDUtils.packTerrainData(0, waterType);
 
 		if (!onlyWaterSurface) {
 			swNormals = ctx.getVertexNormalOrDefault(swVertexKey, tileNormals[0], UP_NORMAL);
@@ -1070,10 +1070,10 @@ public class SceneUploader implements AutoCloseable {
 			nwHeight += nwDepth;
 			neHeight += neDepth;
 
-			swTerrainData = HDUtils.packTerrainData(true, max(1, swDepth), waterType, tileZ);
-			seTerrainData = HDUtils.packTerrainData(true, max(1, seDepth), waterType, tileZ);
-			nwTerrainData = HDUtils.packTerrainData(true, max(1, nwDepth), waterType, tileZ);
-			neTerrainData = HDUtils.packTerrainData(true, max(1, neDepth), waterType, tileZ);
+			swTerrainData = HDUtils.packTerrainData(max(1, swDepth), waterType);
+			seTerrainData = HDUtils.packTerrainData(max(1, seDepth), waterType);
+			nwTerrainData = HDUtils.packTerrainData(max(1, nwDepth), waterType);
+			neTerrainData = HDUtils.packTerrainData(max(1, neDepth), waterType);
 		}
 
 		swHeight -= override.heightOffset;
@@ -1320,7 +1320,7 @@ public class SceneUploader implements AutoCloseable {
 			short[] normalsC = UP_NORMAL;
 
 			int terrainDataA, terrainDataB, terrainDataC;
-			terrainDataA = terrainDataB = terrainDataC = HDUtils.packTerrainData(true, 0, waterType, tileZ);
+			terrainDataA = terrainDataB = terrainDataC = HDUtils.packTerrainData(0, waterType);
 
 			if (!onlyWaterSurface) {
 				normalsA = ctx.getVertexNormalOrDefault(vertexKeyA, tileNormals[0], UP_NORMAL);
@@ -1430,9 +1430,9 @@ public class SceneUploader implements AutoCloseable {
 				ly1 += depthB;
 				ly2 += depthC;
 
-				terrainDataA = HDUtils.packTerrainData(true, max(1, depthA), waterType, tileZ);
-				terrainDataB = HDUtils.packTerrainData(true, max(1, depthB), waterType, tileZ);
-				terrainDataC = HDUtils.packTerrainData(true, max(1, depthC), waterType, tileZ);
+				terrainDataA = HDUtils.packTerrainData(max(1, depthA), waterType);
+				terrainDataB = HDUtils.packTerrainData(max(1, depthB), waterType);
+				terrainDataC = HDUtils.packTerrainData(max(1, depthC), waterType);
 			}
 
 			if (ctx.isVertexOverlay(vertexKeyA) && ctx.isVertexUnderlay(vertexKeyA))
@@ -2507,7 +2507,7 @@ public class SceneUploader implements AutoCloseable {
 		if (shouldUpload) {
 			assert tileHeights != null && blackMaterial != null;
 			if (model != null) {
-				uploadCustomTileModel(tile, model, blackMaterial, basex, basez);
+				uploadCustomTileModel(model, blackMaterial, basex, basez);
 			} else {
 				uploadCustomTilePaint(ctx, tileExX, tileExY, renderLevel, blackMaterial, basex, basez);
 			}
@@ -2516,10 +2516,9 @@ public class SceneUploader implements AutoCloseable {
 		return model == null ? 2 : model.getFaceX().length;
 	}
 
-	private void uploadCustomTileModel(Tile tile, SceneTileModel model, Material material, int basex, int basez) {
-		int tileZ = tile.getRenderLevel();
+	private void uploadCustomTileModel(SceneTileModel model, Material material, int basex, int basez) {
 		int packedMaterial = material.packMaterialData(ModelOverride.NONE, UvType.GEOMETRY, false);
-		int terrainData = HDUtils.packTerrainData(true, 0, WaterType.NONE, tileZ);
+		int terrainData = HDUtils.packTerrainData(0, WaterType.NONE);
 
 		final int[] faceX = model.getFaceX();
 		final int[] faceY = model.getFaceY();
@@ -2560,7 +2559,7 @@ public class SceneUploader implements AutoCloseable {
 		int seHeight = tileHeights[tileZ][tileExX + 1][tileExY];
 		int neHeight = tileHeights[tileZ][tileExX + 1][tileExY + 1];
 		int nwHeight = tileHeights[tileZ][tileExX][tileExY + 1];
-		int terrainData = HDUtils.packTerrainData(true, 0, WaterType.NONE, tileZ);
+		int terrainData = HDUtils.packTerrainData(0, WaterType.NONE);
 		int packedMaterial = material.packMaterialData(ModelOverride.NONE, UvType.GEOMETRY, false);
 
 		int x = (tileExX - ctx.sceneOffset) * LOCAL_TILE_SIZE - zoneBasex;
