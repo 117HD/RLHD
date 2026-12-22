@@ -18,7 +18,7 @@ import static rs117.hd.HdPlugin.VALIDATE_SHADERS;
 public class ShaderProgram implements Destructible {
 	@RequiredArgsConstructor
 	private static class UniformBufferBlockPair {
-		public final UniformBuffer<?> buffer;
+		public final UniformBuffer buffer;
 		public final int uboProgramIndex;
 	}
 
@@ -88,7 +88,7 @@ public class ShaderProgram implements Destructible {
 	}
 
 	@SuppressWarnings("unchecked")
-	public <T extends UniformBuffer<?>> T getUniformBufferBlock(int UniformBlockIndex) {
+	public <T extends UniformBuffer> T getUniformBufferBlock(int UniformBlockIndex) {
 		for (UniformBufferBlockPair pair : uniformBlockMappings)
 			if (pair.buffer.getBindingIndex() == UniformBlockIndex)
 				return (T) pair.buffer;

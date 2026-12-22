@@ -50,7 +50,6 @@ import rs117.hd.config.SceneScalingMode;
 import rs117.hd.config.SeasonalHemisphere;
 import rs117.hd.config.SeasonalTheme;
 import rs117.hd.config.ShadingMode;
-import rs117.hd.config.ShadowDistance;
 import rs117.hd.config.ShadowFiltering;
 import rs117.hd.config.ShadowMode;
 import rs117.hd.config.ShadowResolution;
@@ -1100,7 +1099,7 @@ public interface HdPluginConfig extends Config
 	@ConfigItem(
 		keyName = KEY_LOW_MEMORY_MODE,
 		name = "Low memory mode",
-		description = "Turns off features which require extra memory, such as model caching, faster scene loading & extended scene loading.",
+		description = "Turns off features which require extra memory, such as extended scene loading.",
 		warning =
 			"<html>This <b>will not</b> result in better performance. It is recommended only if you are unable to install<br>" +
 			"the 64-bit version of RuneLite, or if your computer has a very low amount of memory available.</html>",
@@ -1205,18 +1204,6 @@ public interface HdPluginConfig extends Config
 	)
 	String legacySettings = "legacySettings";
 
-	String KEY_LEGACY_RENDERER = "legacyRenderer2";
-	@ConfigItem(
-		keyName = KEY_LEGACY_RENDERER,
-		name = "Use legacy renderer",
-		description = "The new renderer is required for sailing content, and generally performs better than the legacy renderer.",
-		section = legacySettings,
-		position = -100
-	)
-	default boolean legacyRenderer() {
-		return false;
-	}
-
 	@ConfigItem(
 		keyName = "useLegacyBrightness",
 		name = "Use legacy brightness",
@@ -1245,69 +1232,6 @@ public interface HdPluginConfig extends Config
 	)
 	default int legacyBrightness() {
 		return 20;
-	}
-
-	@ConfigItem(
-		keyName = "shadowDistance",
-		name = "Legacy shadow distance",
-		description =
-			"The maximum draw distance for shadows.<br>" +
-			"Shorter distances result in higher quality shadows.",
-		position = -97,
-		section = legacySettings
-	)
-	@Units(" tiles")
-	default ShadowDistance shadowDistance()
-	{
-		return ShadowDistance.DISTANCE_50;
-	}
-
-	String KEY_MODEL_BATCHING = "useModelBatching";
-	@ConfigItem(
-		keyName = KEY_MODEL_BATCHING,
-		name = "Legacy model batching",
-		description =
-			"With the legacy renderer, model batching improves performance by reusing identical models within the same frame.<br>" +
-			"May cause instability and graphical bugs, particularly if Jagex makes engine changes.",
-		position = -95,
-		section = legacySettings
-	)
-	default boolean modelBatching() { return true; }
-
-	String KEY_MODEL_CACHING = "useModelCaching";
-	@ConfigItem(
-		keyName = KEY_MODEL_CACHING,
-		name = "Legacy model caching",
-		description =
-			"With the legacy renderer, model caching improves performance by saving and reusing model data from previous frames.<br>" +
-			"May cause instability or graphical bugs, particularly if Jagex makes engine changes.",
-		position = -94,
-		section = legacySettings
-	)
-	default boolean modelCaching() { return true; }
-
-	String KEY_MODEL_CACHE_SIZE = "modelCacheSizeMiBv2";
-	@Range(
-		min = 64,
-		max = 16384
-	)
-	@Units(" MiB")
-	@ConfigItem(
-		keyName = KEY_MODEL_CACHE_SIZE,
-		name = "Legacy cache size",
-		description =
-			"Size of the model cache in mebibytes (slightly more than megabytes).<br>" +
-			"Generally, 512 MiB is plenty, with diminishing returns the higher you go.<br>" +
-			"Minimum=64 MiB, maximum=16384 MiB",
-		position = -93,
-		section = legacySettings
-	)
-	default int modelCacheSizeMiB() {
-		return modelCacheSizeMiBv1() / 4;
-	}
-	@ConfigItem(keyName = "modelCacheSizeMiB", hidden = true, name = "", description = "")
-	default int modelCacheSizeMiBv1() {
-		return 2048;
 	}
 
 	String KEY_LEGACY_GREY_COLORS = "reduceOverExposure";

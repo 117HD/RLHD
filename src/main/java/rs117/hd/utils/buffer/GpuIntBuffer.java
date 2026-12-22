@@ -93,22 +93,6 @@ public class GpuIntBuffer {
 		buffer.put(x).put(y).put(z);
 	}
 
-	public void put(float x, float y, float z, int w) {
-		buffer
-			.put(Float.floatToIntBits(x))
-			.put(Float.floatToIntBits(y))
-			.put(Float.floatToIntBits(z))
-			.put(w);
-	}
-
-	public void put(int[] ints) {
-		buffer.put(ints);
-	}
-
-	public void put(IntBuffer buffer) {
-		this.buffer.put(buffer);
-	}
-
 	public int position() {
 		return buffer.position();
 	}
@@ -120,10 +104,6 @@ public class GpuIntBuffer {
 	public GpuIntBuffer clear() {
 		buffer.clear();
 		return this;
-	}
-
-	public int capacity() {
-		return buffer.capacity();
 	}
 
 	public GpuIntBuffer ensureCapacity(int size) {

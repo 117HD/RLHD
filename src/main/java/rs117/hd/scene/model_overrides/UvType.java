@@ -27,7 +27,6 @@ package rs117.hd.scene.model_overrides;
 public enum UvType {
 	VANILLA,
 	GEOMETRY,
-	// TODO: move MODEL_* computation to compute shader for efficiency
 	MODEL_XY(true, (uvw, i, x, y, z) -> {
 		uvw[i] = x;
 		uvw[i + 1] = y;

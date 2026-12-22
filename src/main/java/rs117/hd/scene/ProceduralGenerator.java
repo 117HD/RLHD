@@ -29,7 +29,6 @@ import javax.inject.Inject;
 import javax.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
-import rs117.hd.renderer.legacy.LegacySceneContext;
 import rs117.hd.scene.materials.Material;
 import rs117.hd.scene.model_overrides.ModelOverride;
 import rs117.hd.scene.model_overrides.TzHaarRecolorType;
@@ -114,27 +113,12 @@ public class ProceduralGenerator {
 		vertexHashes[3] = tileVertexHash(tileVertices[3]);
 	}
 
-	public void clearSceneData(SceneContext sceneContext) {
-		sceneContext.tileFlags = null;
-		sceneContext.vertexTerrainData = null;
-		sceneContext.tileOverrideIndices = null;
-		sceneContext.vertexTerrainTexture = null;
-		sceneContext.vertexTerrainNormals = null;
-	}
-
 	public static void faceVertexKeys(Tile tile, int face, int[][] vertices, int[] vertexHashes) {
 		faceVertices(tile, face, vertices);
 
 		vertexHashes[0] = tileVertexHash(vertices[0]);
 		vertexHashes[1] = tileVertexHash(vertices[1]);
 		vertexHashes[2] = tileVertexHash(vertices[2]);
-	}
-
-	public static int[] faceVertexKeys(Tile tile, int face) {
-		int[][] vertices = new int[3][3];
-		int[] vertexHashes = new int[3];
-		faceVertexKeys(tile, face, vertices, vertexHashes);
-		return vertexHashes;
 	}
 
 	public void generateSceneData(SceneContext sceneCtx, SceneContext prevSceneCtx) {
@@ -466,17 +450,6 @@ public class ProceduralGenerator {
 			vertices[i][0] -= baseX;
 			vertices[i][2] -= baseY;
 		}
-	}
-
-	public static void tileVertexKeys(SceneContext ctx, Tile tile, int[] vertexHashes) {
-		int[][] vertices = new int[4][3];
-		tileVertexKeys(ctx, tile, vertices, vertexHashes);
-	}
-
-	public static int[] tileVertexKeys(SceneContext ctx, Tile tile) {
-		int[] vertexHashes = new int[4];
-		tileVertexKeys(ctx, tile, vertexHashes);
-		return vertexHashes;
 	}
 
 	final class MainTileOverridesGenerator {
@@ -1091,13 +1064,6 @@ public class ProceduralGenerator {
 						}
 					}
 				}
-			}
-
-			if (sceneContext instanceof LegacySceneContext) {
-				byte[][][] sceneUnderwaterDepthLevels = ((LegacySceneContext) sceneContext).underwaterDepthLevels;
-				for (int z = 0; z < MAX_Z; ++z)
-					for (int x = 0; x < sizeX; ++x)
-						System.arraycopy(this.underwaterDepthLevels[z][x], 0, sceneUnderwaterDepthLevels[z][x], 0, sizeY);
 			}
 		}
 

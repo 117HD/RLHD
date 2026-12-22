@@ -782,43 +782,6 @@ public class ModelOverride
 		}
 	}
 
-	public void applyRotation(Model model) {
-		switch (rotate) {
-			case 0:
-				break;
-			case 90:
-				model.rotateY90Ccw();
-				break;
-			case 180:
-				model.rotateY180Ccw();
-				break;
-			case 270:
-				model.rotateY270Ccw();
-				break;
-			default:
-				log.debug(
-					"Unsupported rotation of {} degrees in model override: '{}'",
-					rotate,
-					description
-				);
-				break;
-		}
-	}
-
-	public void revertRotation(Model model) {
-		switch (rotate) {
-			case 90:
-				model.rotateY270Ccw();
-				break;
-			case 180:
-				model.rotateY180Ccw();
-				break;
-			case 270:
-				model.rotateY90Ccw();
-				break;
-		}
-	}
-
 	public int modifyAlpha(int alpha) {
 		return clamp(alpha + shiftAlpha, minAlpha, maxAlpha);
 	}

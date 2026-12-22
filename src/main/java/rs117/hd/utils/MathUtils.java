@@ -29,7 +29,6 @@ public final class MathUtils {
 
 	public static final long KiB = 1024;
 	public static final long MiB = KiB * KiB;
-	public static final long GiB = MiB * KiB;
 
 	public static final float EPSILON = 1.1920929e-7f; // Float epsilon from JOGL
 	public static final float MAX_FLOAT_WITH_128TH_PRECISION = 1 << 16;

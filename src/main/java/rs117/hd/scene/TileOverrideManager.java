@@ -140,10 +140,8 @@ public class TileOverrideManager {
 		// Update the reference, since the underlying dirt materials may have changed
 		TileOverride.NONE.groundMaterial = GroundMaterial.DIRT;
 
-		if (!skipSceneReload) {
-			plugin.renderer.clearCaches();
+		if (!skipSceneReload)
 			plugin.renderer.reloadScene();
-		}
 	}
 
 	private void checkForReplacementLoops(TileOverride[] allOverrides) {

@@ -101,7 +101,6 @@ public class ModelOverrideManager {
 				if (first)
 					return;
 
-				plugin.renderer.clearCaches();
 				plugin.renderer.reloadScene();
 			} catch (Exception ex) {
 				log.error("Failed to load model overrides:", ex);

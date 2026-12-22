@@ -630,18 +630,6 @@ public class GLBuffer implements Destructible {
 		upload(data.getBuffer());
 	}
 
-	public void upload(GpuIntBuffer data, long byteOffset) {
-		upload(data.getBuffer(), byteOffset);
-	}
-
-	public void upload(GpuFloatBuffer data) {
-		upload(data.getBuffer());
-	}
-
-	public void upload(GpuFloatBuffer data, long byteOffset) {
-		upload(data.getBuffer(), byteOffset);
-	}
-
 	public GLMappedBuffer map(int flags) {
 		return map(flags, 0, size);
 	}

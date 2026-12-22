@@ -147,23 +147,13 @@ void main() {
     int flowMap = material1.flowMap;
 
     bool isUnderwater = waterDepth != 0;
-    #if LEGACY_RENDERER
-        bool isWater = waterTypeIndex > 0 && !isUnderwater;
-    #else
-        const bool isWater = WATER_PASS != 0;
-    #endif
+    const bool isWater = WATER_PASS != 0;
 
     vec4 outputColor = vec4(1);
 
     #if WATER_PASS
         outputColor = sampleWater(waterTypeIndex, viewDir);
     #else
-    #if LEGACY_RENDERER
-    if (isWater) {
-        outputColor = sampleWater(waterTypeIndex, viewDir);
-    } else
-    #endif
-    {
         vec2 blendedUv = IN.uv;
 
         float mipBias = 0;
@@ -541,18 +531,7 @@ void main() {
         if (isUnderwater) {
             sampleUnderwater(outputColor.rgb, waterType, waterDepth, lightDotNormals);
         }
-    }
     #endif // WATER_PASS
-
-    #if LEGACY_RENDERER
-        vec2 tiledist = abs(floor(IN.position.xz / 128) - floor(uboGlobal.cameraPos.xz / 128));
-        float maxDist = max(tiledist.x, tiledist.y);
-        if (maxDist > uboGlobal.drawDistance) {
-            // Rapidly fade out any geometry that extends beyond the draw distance.
-            // This is required if we always draw all underwater terrain.
-            outputColor.a *= -256;
-        }
-    #endif
 
     #if WIREFRAME
         outputColor.rgb *= wireframeMask();

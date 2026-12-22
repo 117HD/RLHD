@@ -31,7 +31,7 @@
 #include <utils/lights.glsl>
 #include <utils/misc.glsl>
 
-#if WATER_PASS || LEGACY_RENDERER
+#if WATER_PASS
 
 #if DAYLIGHT_CYCLE
     #include <utils/sky_sampling.glsl>
@@ -320,7 +320,7 @@ vec4 sampleWater(int waterTypeIndex, vec3 viewDir) {
     return water;
 }
 
-#endif // WATER_PASS || LEGACY_RENDERER
+#endif // WATER_PASS
 
 void sampleUnderwater(inout vec3 outputColor, WaterType waterType, float depth, float lightDotNormals) {
     // underwater terrain

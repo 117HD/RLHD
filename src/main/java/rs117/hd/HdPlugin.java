@@ -90,7 +90,6 @@ import rs117.hd.opengl.shader.ShaderException;
 import rs117.hd.opengl.shader.ShaderIncludes;
 import rs117.hd.opengl.shader.TiledLightingShaderProgram;
 import rs117.hd.opengl.shader.UIShaderProgram;
-import rs117.hd.opengl.uniforms.UBOCompute;
 import rs117.hd.opengl.uniforms.UBOGlobal;
 import rs117.hd.opengl.uniforms.UBOLights;
 import rs117.hd.opengl.uniforms.UBOSky;
@@ -101,7 +100,6 @@ import rs117.hd.overlays.ShadowMapOverlay;
 import rs117.hd.overlays.TiledLightingOverlay;
 import rs117.hd.overlays.Timer;
 import rs117.hd.renderer.Renderer;
-import rs117.hd.renderer.legacy.LegacyRenderer;
 import rs117.hd.renderer.zone.SceneManager;
 import rs117.hd.renderer.zone.ZoneRenderer;
 import rs117.hd.scene.AreaManager;
@@ -175,7 +173,6 @@ public class HdPlugin extends Plugin {
 	public static final int TEXTURE_UNIT_GAME = GL_TEXTURE0 + TEXTURE_UNIT_COUNT++;
 	public static final int TEXTURE_UNIT_SHADOW_MAP = GL_TEXTURE0 + TEXTURE_UNIT_COUNT++;
 	public static final int TEXTURE_UNIT_TERRAIN_SHADOW_MAP = GL_TEXTURE0 + TEXTURE_UNIT_COUNT++;
-	public static final int TEXTURE_UNIT_TILE_HEIGHT_MAP = GL_TEXTURE0 + TEXTURE_UNIT_COUNT++;
 	public static final int TEXTURE_UNIT_TILED_LIGHTING_MAP = GL_TEXTURE0 + TEXTURE_UNIT_COUNT++;
 	public static final int TEXTURE_UNIT_NEBULA_MAP = GL_TEXTURE0 + TEXTURE_UNIT_COUNT++;
 
@@ -357,13 +354,6 @@ public class HdPlugin extends Plugin {
 	public AWTContext awtContext;
 	private Callback debugCallback;
 
-	private static final String LINUX_VERSION_HEADER =
-		"#version 420\n" +
-		"#extension GL_ARB_compute_shader : require\n" +
-		"#extension GL_ARB_shader_storage_buffer_object : require\n" +
-		"#extension GL_ARB_explicit_attrib_location : require\n";
-	private static final String WINDOWS_VERSION_HEADER = "#version 430\n";
-
 	private static final ResourcePath SHADER_PATH = Props
 		.getFolder("rlhd.shader-path", () -> path(HdPlugin.class));
 
@@ -430,8 +420,6 @@ public class HdPlugin extends Plugin {
 	public boolean configObjectLights;
 	public boolean configHideFakeShadows;
 	public boolean configLegacyGreyColors;
-	public boolean configModelBatching;
-	public boolean configModelCaching;
 	public boolean configShadowsEnabled;
 	public boolean configShadowTransparency;
 	public boolean configRoofShadows;
@@ -494,10 +482,6 @@ public class HdPlugin extends Plugin {
 	public float[] viewProjMatrix = Mat4.zero();
 	public float[] invViewProjMatrix = Mat4.zero();
 
-	@Getter
-	public int drawnTileCount;
-	@Getter
-	public int drawnStaticRenderableCount;
 	@Getter
 	public int drawnTempRenderableCount;
 	@Getter
@@ -594,7 +578,6 @@ public class HdPlugin extends Plugin {
 				useLowMemoryMode = config.lowMemoryMode();
 				BUFFER_GROWTH_MULTIPLIER = useLowMemoryMode ? 1.333f : 2;
 
-				var rendererClass = config.legacyRenderer() ? LegacyRenderer.class : ZoneRenderer.class;
 				String rlawtVersion = System.getProperty("runelite.rlawtpath", "Release");
 				String javaVmName = System.getProperty("java.vm.name", "Unknown");
 				String javaVersion = System.getProperty("java.version", "Unknown");
@@ -620,7 +603,6 @@ public class HdPlugin extends Plugin {
 				SUPPORTS_STORAGE_BUFFERS = GL_CAPS.GL_ARB_buffer_storage && !DEBUG_MAC_OS && config.storageBuffers().get(!INTEL_GPU);
 
 				log.info("Starting 117 HD... (count: {})", startupCount);
-				log.info("Renderer:            {}", rendererClass.getSimpleName());
 				log.info("rlawt version:       {}", rlawtVersion);
 				log.info("LWJGL Version:       {}", Version.getVersion());
 				log.info("Java version:        {} ({})", javaVmName, javaVersion);
@@ -635,7 +617,7 @@ public class HdPlugin extends Plugin {
 				log.info("Storage buffers:     {}", SUPPORTS_STORAGE_BUFFERS);
 				log.info("Low memory mode:     {}", useLowMemoryMode);
 
-				renderer = injector.getInstance(rendererClass);
+				renderer = injector.getInstance(ZoneRenderer.class);
 
 				if (!Props.has("rlhd.skipGpuChecks")) {
 					List<String> fallbackDevices = List.of(
@@ -646,7 +628,7 @@ public class HdPlugin extends Plugin {
 					boolean isFallbackGpu = fallbackDevices.contains(glRenderer);
 					if (isFallbackGpu || !renderer.supportsGpu(GL_CAPS)) {
 						log.error("Unsupported GPU. Stopping the plugin...");
-						displayUnsupportedGpuMessage(isFallbackGpu, glRenderer, renderer);
+						displayUnsupportedGpuMessage(isFallbackGpu, glRenderer);
 						stopPlugin();
 						return true;
 					}
@@ -973,7 +955,6 @@ public class HdPlugin extends Plugin {
 	public ShaderIncludes getShaderIncludes() {
 		var includes = new ShaderIncludes()
 			.addIncludePath(SHADER_PATH)
-			.addInclude("VERSION_HEADER", OSType.getOSType() == OSType.Linux ? LINUX_VERSION_HEADER : WINDOWS_VERSION_HEADER)
 			.define("UI_SCALING_MODE", config.uiScalingMode())
 			.define("COLOR_BLINDNESS", config.colorBlindness())
 			.define("APPLY_COLOR_FILTER", configColorFilter != ColorFilter.NONE)
@@ -999,23 +980,16 @@ public class HdPlugin extends Plugin {
 			.define("POINT_SPRITES", config.pointSprites().get(true))
 			.define("NEBULAE", config.enableNebulae())
 			.define("VANILLA_COLOR_BANDING", config.vanillaColorBanding())
-			.define("UNDO_VANILLA_SHADING", configShadingMode.undoVanillaShading)
-			.define("LEGACY_GREY_COLORS", configLegacyGreyColors)
 			.define("DISABLE_DIRECTIONAL_SHADING", !configShadingMode.directionalShading)
 			.define("FLAT_SHADING", config.flatShading())
 			.define("WIND_DISPLACEMENT", configWindDisplacement)
 			.define("WIND_DISPLACEMENT_NOISE_RESOLUTION", WIND_DISPLACEMENT_NOISE_RESOLUTION)
 			.define("CHARACTER_DISPLACEMENT", configCharacterDisplacement)
-			.define("MAX_CHARACTER_POSITION_COUNT", max(1, UBOCompute.MAX_CHARACTER_POSITION_COUNT))
 			.define("WIREFRAME", config.wireframe())
 			.define("WINDOWS_HDR_CORRECTION", config.windowsHdrCorrection())
 			.define("LEGACY_BOAT_SILHOUETTES", config.legacyBoatSilhouettes())
 			.define("REDUCE_GLARE_INTENSITY", configReduceGlareIntensity)
 			.define("CENTROID_QUALIFIER", config.centroidQualifier().get(true))
-			.define("LEGACY_RENDERER", renderer instanceof LegacyRenderer)
-			.define("ZONE_RENDERER", renderer instanceof ZoneRenderer)
-			.define("MAX_SIMULTANEOUS_WORLD_VIEWS", 0)
-			.define("WORLD_VIEW_GETTER", "")
 			.define("NEBULA_CLUSTER_COUNT", StarField.CLUSTER_COUNT)
 			.addInclude(
 				"MATERIAL_CONSTANTS", () -> {
@@ -1623,7 +1597,7 @@ public class HdPlugin extends Plugin {
 	}
 
 	public void initializeShaderHotswapping() {
-		SHADER_PATH.watch("\\.(glsl|cl)$", path -> {
+		SHADER_PATH.watch("\\.glsl$", path -> {
 			log.info("Recompiling shaders: {}", path);
 			recompilePrograms();
 		});
@@ -1805,7 +1779,7 @@ public class HdPlugin extends Plugin {
 		configShadowsEnabled = configShadowMode != ShadowMode.OFF;
 		configShadowTransparency = config.shadowTransparency();
 		configRoofShadows = config.roofShadows();
-		configTerrainShadows = config.terrainShadows() && renderer instanceof ZoneRenderer;
+		configTerrainShadows = config.terrainShadows();
 		configGroundTextures = config.groundTextures();
 		var groundBlending = config.groundBlending();
 		configGroundBlending = groundBlending != GroundBlending.OFF;
@@ -1822,8 +1796,6 @@ public class HdPlugin extends Plugin {
 		configVanillaShadowMode = config.vanillaShadowMode();
 		configHideFakeShadows = configVanillaShadowMode != VanillaShadowMode.SHOW;
 		configLegacyGreyColors = config.legacyGreyColors();
-		configModelBatching = config.modelBatching();
-		configModelCaching = config.modelCaching();
 		configDefaultSkyColor = config.defaultSkyColor();
 		configDynamicLights = config.dynamicLights();
 		configTiledLighting = config.tiledLighting().get(!OLD_INTEL_GPU);
@@ -1924,8 +1896,7 @@ public class HdPlugin extends Plugin {
 				sceneManager.getLoadingLock().lock();
 				sceneManager.completeAllStreaming();
 
-				// Synchronize with scene loading
-				// TODO: Move this synchronization into LegacyRenderer
+				// Prevent further changes from being queued while processing the pending ones
 				synchronized (this) {
 					boolean previousReduceGlareIntensity = configReduceGlareIntensity;
 					boolean previousCycleDisabled = skyManager.isCycleDisabled();
@@ -1949,7 +1920,6 @@ public class HdPlugin extends Plugin {
 						switch (key) {
 							case KEY_LOW_MEMORY_MODE:
 							case KEY_REMOVE_VERTEX_SNAPPING:
-							case KEY_LEGACY_RENDERER:
 							case KEY_INDIRECT_DRAW:
 							case KEY_STORAGE_BUFFERS:
 							case KEY_SHADING_MODE:
@@ -2044,6 +2014,7 @@ public class HdPlugin extends Plugin {
 							case KEY_GROUND_BLENDING:
 							case KEY_FILL_GAPS_IN_TERRAIN:
 							case KEY_LEGACY_TZHAAR_RESKIN:
+							case KEY_LEGACY_GREY_COLORS:
 								reloadScene = true;
 								break;
 							case KEY_HIDE_VANILLA_WATER_EFFECTS:
@@ -2053,7 +2024,6 @@ public class HdPlugin extends Plugin {
 							case KEY_VANILLA_SHADOW_MODE:
 								reloadScene = true;
 								break;
-							case KEY_LEGACY_GREY_COLORS:
 							case KEY_PRESERVE_VANILLA_NORMALS:
 							case KEY_FLAT_SHADING:
 								recompilePrograms = true;
@@ -2089,10 +2059,8 @@ public class HdPlugin extends Plugin {
 						updateSceneFbo();
 					}
 
-					if (reloadScene) {
-						renderer.clearCaches();
+					if (reloadScene)
 						renderer.reloadScene();
-					}
 
 					if (recreateShadowMapFbo) {
 						destroyShadowMapFbo();
@@ -2310,7 +2278,7 @@ public class HdPlugin extends Plugin {
 //		);
 	}
 
-	private void displayUnsupportedGpuMessage(boolean isFallbackGpu, String glRenderer, Renderer renderer) {
+	private void displayUnsupportedGpuMessage(boolean isFallbackGpu, String glRenderer) {
 		String hint32Bit = "";
 		if (HDUtils.is32Bit()) {
 			hint32Bit =
@@ -2334,11 +2302,7 @@ public class HdPlugin extends Plugin {
 					+ "&nbsp;• Reinstall the drivers for <b>both</b> your processor's integrated graphics <b>and</b> your graphics card.<br>"
 				) :
 					(
-						(
-							renderer instanceof LegacyRenderer && GL_CAPS.OpenGL31 ?
-								"The legacy renderer does not support your GPU. Try disabling it in the Legacy settings section." :
-								"Your GPU is currently not supported by 117 HD."
-						)
+						"Your GPU is currently not supported by 117 HD."
 						+ "<br><br>GPU name: " + glRenderer + "<br><br>"
 						+ "Your computer might not be letting RuneLite access your most powerful GPU.<br>"
 						+ "To find out if your system is supported, try the following steps:<br>"
@@ -2388,9 +2352,7 @@ public class HdPlugin extends Plugin {
 				+ "our support channels.";
 		} else {
 			errorMessage =
-				"The plugin ran out of memory. "
-				+ "Try " + (useLowMemoryMode ? "" : "reducing your model cache size from " + config.modelCacheSizeMiB() + " or ")
-				+ "closing other programs.<br>"
+				"The plugin ran out of memory. Try closing other programs.<br>"
 				+ "<br>"
 				+ "If the issue persists, please join our "
 				+ "<a href=\"" + HdPlugin.DISCORD_URL + "\">Discord</a> server, and click the \"Open logs folder\" button<br>"

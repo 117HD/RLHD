@@ -42,7 +42,6 @@ import net.runelite.client.util.OSType;
 import rs117.hd.data.ObjectType;
 import rs117.hd.scene.SceneContext;
 import rs117.hd.scene.areas.AABB;
-import rs117.hd.scene.areas.Area;
 import rs117.hd.scene.water_types.WaterType;
 
 import static net.runelite.api.Constants.*;
@@ -126,19 +125,6 @@ public final class HDUtils {
 	// (gameObject.getConfig() >> 6) & 3, // 2-bit orientation
 	// (gameObject.getConfig() >> 8) & 1, // 1-bit interactType != 0 (supports items)
 	// (gameObject.getConfig() >> 9) // should always be zero
-	public static int getObjectConfig(Tile tile, long hash) {
-		if (tile.getWallObject() != null && tile.getWallObject().getHash() == hash)
-			return tile.getWallObject().getConfig();
-		if (tile.getDecorativeObject() != null && tile.getDecorativeObject().getHash() == hash)
-			return tile.getDecorativeObject().getConfig();
-		if (tile.getGroundObject() != null && tile.getGroundObject().getHash() == hash)
-			return tile.getGroundObject().getConfig();
-		for (GameObject gameObject : tile.getGameObjects())
-			if (gameObject != null && gameObject.getHash() == hash)
-				return gameObject.getConfig();
-		return -1;
-	}
-
 	public static int getObjectConfig(@Nullable TileObject tileObject) {
 		if (tileObject instanceof WallObject)
 			return ((WallObject) tileObject).getConfig();
@@ -309,10 +295,6 @@ public final class HDUtils {
 
 	public static boolean is32Bit() {
 		return System.getProperty("sun.arch.data.model", "Unknown").equals("32");
-	}
-
-	public static boolean sceneIntersects(Scene scene, int numChunksExtended, Area area) {
-		return sceneIntersects(scene, numChunksExtended, area.aabbs);
 	}
 
 	public static boolean sceneIntersects(Scene scene, int numChunksExtended, AABB... aabbs) {
