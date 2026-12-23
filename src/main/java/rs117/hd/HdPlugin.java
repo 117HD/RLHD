@@ -998,7 +998,7 @@ public class HdPlugin extends Plugin {
 			.define("FACE_INDICES_SSBO_BINDING", ZoneRenderer.SHADER_STORAGE_BUFFER_FACE_INDICES)
 			.define("UI_SCALING_MODE", config.uiScalingMode())
 			.define("COLOR_BLINDNESS", config.colorBlindness())
-			.define("DITHER_FADE", config.ditherFade())
+			.define("DITHER_FADE", config.ditherFadeWidth() > 0)
 			.define("DITHER_FADE_ROOFS", configDitherFadeRoofs)
 			.define("APPLY_COLOR_FILTER", configColorFilter != ColorFilter.NONE)
 			.define("MATERIAL_COUNT", MaterialManager.MATERIALS.length)
@@ -1852,8 +1852,8 @@ public class HdPlugin extends Plugin {
 		configModelCaching = config.modelCaching();
 		configDefaultSkyColor = config.defaultSkyColor();
 		configDynamicLights = config.dynamicLights();
-		configDitherFade = config.ditherFade();
-		configDitherFadeRoofs = config.ditherFade() && config.ditherFadeRoofs();
+		configDitherFade = config.ditherFadeWidth() > 0;
+		configDitherFadeRoofs = configDitherFade && config.ditherFadeRoofs();
 		configDitherFadeRoofDuration = config.ditherFadeRoofDuration();
 		configDitherFadeRoofDelay = config.ditherFadeRoofDelay();
 		configTiledLighting = config.tiledLighting().get(!OLD_INTEL_GPU);
@@ -2028,7 +2028,7 @@ public class HdPlugin extends Plugin {
 							case KEY_CHARACTER_DISPLACEMENT:
 							case KEY_WIREFRAME:
 							case KEY_WINDOWS_HDR_CORRECTION:
-							case KEY_DITHER_FADE:
+							case KEY_DITHER_FADE_WIDTH:
 							case KEY_DITHER_FADE_ROOFS:
 							case KEY_STARS:
 							case KEY_POINT_SPRITES:

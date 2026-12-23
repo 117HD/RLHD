@@ -1447,15 +1447,28 @@ public interface HdPluginConfig extends Config
 		return false;
 	}
 
-	String KEY_DITHER_FADE = "experimentalDitherFade";
+	String KEY_DITHER_FADE_START = "experimentalDitherFadeStart";
+	@Range(min = 0, max = 25)
 	@ConfigItem(
-		keyName = KEY_DITHER_FADE,
-		name = "Dither fade",
-		description = "Let objects and chunks fade gradually, at the expense of GPU performance.",
+		keyName = KEY_DITHER_FADE_START,
+		name = "Dither fade start",
+		description = "Distance from the near plane where dither fading starts.",
 		section = experimentalSettings
 	)
-	default boolean ditherFade() {
-		return false;
+	default int ditherFadeStart() {
+		return 0;
+	}
+
+	String KEY_DITHER_FADE_WIDTH = "experimentalDitherFadeWidth";
+	@Range(min = 0, max = 25)
+	@ConfigItem(
+		keyName = KEY_DITHER_FADE_WIDTH,
+		name = "Dither fade width",
+		description = "Distance over which objects fade near the camera, Value of 0 will disable dither fading.",
+		section = experimentalSettings
+	)
+	default int ditherFadeWidth() {
+		return 15;
 	}
 
 	String KEY_DITHER_FADE_ROOFS = "experimentalDitherFadeRoofs";

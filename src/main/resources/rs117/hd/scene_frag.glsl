@@ -32,8 +32,6 @@
 #define DISPLAY_SHADOWS 0
 #define DISPLAY_LIGHTING 0
 
-#define NEAR_PLANE_DITHER_START 0.2
-
 #include <uniforms/global.glsl>
 #include <uniforms/sky.glsl>
 #include <uniforms/world_views.glsl>
@@ -121,20 +119,21 @@ void main() {
     #if ZONE_RENDERER
         float viewZ = 1.0 - gl_FragCoord.z;
         #if DITHER_FADE
-            bool ditherFading = fFade > 0.0 || viewZ < NEAR_PLANE_DITHER_START;
+            bool ditherFading = fFade > 0.0 || viewZ < uboGlobal.nearPlaneDitherStart + uboGlobal.nearPlaneDitherWidth;
         #else
             bool ditherFading = false;
         #endif
         #if ALLOW_DISCARD && DITHER_FADE
             // Culling is disabled for this program so that dither fading geometry shows its backfaces
-            if (viewZ > NEAR_PLANE_DITHER_START * 1.5 && !gl_FrontFacing)
+            if (viewZ > uboGlobal.nearPlaneDitherStart + uboGlobal.nearPlaneDitherWidth && !gl_FrontFacing)
                 discard;
         #endif
     #endif
 
     #if ZONE_RENDERER && DITHER_FADE
         if (ditherFading) {
-            float fadeAmount = mix(1.0 - saturate(viewZ / NEAR_PLANE_DITHER_START), fFade, saturate(fFade));
+            float nearPlaneFade = 1.0 - saturate((viewZ - uboGlobal.nearPlaneDitherStart) / max(uboGlobal.nearPlaneDitherWidth, 0.0001));
+            float fadeAmount = mix(nearPlaneFade, fFade, saturate(fFade));
             float threshold = smoothstep(0.0, 1.0, pow(fadeAmount, 1.35));
             float noise = interleavedGradientNoise(gl_FragCoord.xy);
 
