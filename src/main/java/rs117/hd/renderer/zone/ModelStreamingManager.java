@@ -298,7 +298,10 @@ public class ModelStreamingManager {
 			) : null;
 
 		final int renderMode = r.getRenderMode();
-		boolean shouldSort =
+
+		int flags = 0;
+		flags = mask(flags, PARTIALLY_VISIBLE_FLAG, sceneManager.isRoot(ctx) && modelClassification == 0);
+		flags = mask(flags, SORT_FLAG,
 			m.getTransparency() != 0 ||
 			m.getFaceTransparencies() != null ||
 			modelOverride.mightHaveTransparency ||
@@ -307,14 +310,8 @@ public class ModelStreamingManager {
 				renderMode != Renderable.RENDERMODE_UNSORTED &&
 				renderMode != Renderable.RENDERMODE_DEFAULT &&
 				renderMode != Renderable.RENDERMODE_UNSORTED_NO_DEPTH
-			);
-
-		int flags = 0;
-		if (sceneManager.isRoot(ctx) && modelClassification == 0)
-			flags |= PARTIALLY_VISIBLE_FLAG;
-
-		if (shouldSort)
-			flags |= SORT_FLAG;
+			)
+		);
 
 		final int drawIndex = renderThreadId != -1 ? -1 :
 			renderer.frameContext().obtainDrawIndex(r instanceof Player ? VAO_PLAYER : VAO_OPAQUE);

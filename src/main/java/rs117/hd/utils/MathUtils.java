@@ -51,6 +51,10 @@ public final class MathUtils {
 	public static final float JAU_TO_DEG = JAU_TO_RAD * RAD_TO_DEG;
 	public static final float DEG_TO_JAU = 1 / JAU_TO_DEG;
 
+	public static int mask(int flags, int value, boolean condition) {
+		return flags | (condition ? value : 0);
+	}
+
 	public static float[] vec(float... vec) {
 		return vec;
 	}
