@@ -482,10 +482,10 @@ public final class AsyncCachedModel extends Job implements Model {
 						if(nativeBuffer != null)
 							NativeBufferPool.copyFromNative(arrayType, nativeBuffer, value, length);
 					} finally {
-						nativeLength = 0;
 						if(nativeBuffer != null)
 							NativeBufferPool.release(arrayType, nativeBuffer);
 						nativeBuffer = null;
+						nativeLength = 0;
 					}
 				}
 			}
@@ -556,6 +556,7 @@ public final class AsyncCachedModel extends Job implements Model {
 						System.arraycopy(src, 0, value, 0, arraySize);
 						NativeBufferPool.release(arrayType, nativeBuffer);
 						nativeBuffer = null;
+						nativeLength = 0;
 						return true;
 					}
 					NativeBufferPool.copyToNative(arrayType, nativeBuffer, src, 0, arraySize);
