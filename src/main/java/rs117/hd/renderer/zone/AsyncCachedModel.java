@@ -475,16 +475,17 @@ public final class AsyncCachedModel extends Job implements Model {
 
 			synchronized (this) {
 				if (nativeBuffer != null) {
-					final Buffer buffer = nativeBuffer;
 					final int length = nativeLength;
 					try {
 						value = arrayType.borrow(length);
 						ensureCached();
-						NativeBufferPool.copyFromNative(arrayType, buffer, value, length);
+						if(nativeBuffer != null)
+							NativeBufferPool.copyFromNative(arrayType, nativeBuffer, value, length);
 					} finally {
 						nativeLength = 0;
+						if(nativeBuffer != null)
+							NativeBufferPool.release(arrayType, nativeBuffer);
 						nativeBuffer = null;
-						NativeBufferPool.release(arrayType, buffer);
 					}
 				}
 			}
@@ -505,6 +506,7 @@ public final class AsyncCachedModel extends Job implements Model {
 			cached.set(false);
 		}
 
+		@SuppressWarnings("SuspiciousSystemArraycopy")
 		public boolean cache(final Model m, T src, boolean cache) {
 			if (src == null) {
 				if (cache)
@@ -548,8 +550,16 @@ public final class AsyncCachedModel extends Job implements Model {
 			}
 
 			try {
-				if (!model.isCompleted.get())
+				if (!model.isCompleted.get()) {
+					if(value != null) {
+						// Job is already waiting and has provided the heap array, so we can skip writing to native memory
+						System.arraycopy(src, 0, value, 0, arraySize);
+						NativeBufferPool.release(arrayType, nativeBuffer);
+						nativeBuffer = null;
+						return true;
+					}
 					NativeBufferPool.copyToNative(arrayType, nativeBuffer, src, 0, arraySize);
+				}
 			} finally {
 				// Always mark the field as cached, even if copying failed, so the job can't wait forever
 				cached.set(true);
