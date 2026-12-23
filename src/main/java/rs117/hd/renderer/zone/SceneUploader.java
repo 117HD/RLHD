@@ -2448,15 +2448,15 @@ public class SceneUploader implements AutoCloseable {
 					shouldCalculateFaceNormal = true;
 				} else {
 					shouldRotateNormals = orientation != 0;
-					shouldCalculateFaceNormal = (modelNormals[0] = xVertexNormals[triangleA]) == 0;
-					shouldCalculateFaceNormal &= (modelNormals[1] = yVertexNormals[triangleA]) == 0;
-					shouldCalculateFaceNormal &= (modelNormals[2] = zVertexNormals[triangleA]) == 0;
-					shouldCalculateFaceNormal &= (modelNormals[3] = xVertexNormals[triangleB]) == 0;
-					shouldCalculateFaceNormal &= (modelNormals[4] = yVertexNormals[triangleB]) == 0;
-					shouldCalculateFaceNormal &= (modelNormals[5] = zVertexNormals[triangleB]) == 0;
-					shouldCalculateFaceNormal &= (modelNormals[6] = xVertexNormals[triangleC]) == 0;
-					shouldCalculateFaceNormal &= (modelNormals[7] = yVertexNormals[triangleC]) == 0;
-					shouldCalculateFaceNormal &= (modelNormals[8] = zVertexNormals[triangleC]) == 0;
+					shouldCalculateFaceNormal = (faceNormals[0] = xVertexNormals[triangleA]) == 0;
+					shouldCalculateFaceNormal &= (faceNormals[1] = yVertexNormals[triangleA]) == 0;
+					shouldCalculateFaceNormal &= (faceNormals[2] = zVertexNormals[triangleA]) == 0;
+					shouldCalculateFaceNormal &= (faceNormals[3] = xVertexNormals[triangleB]) == 0;
+					shouldCalculateFaceNormal &= (faceNormals[4] = yVertexNormals[triangleB]) == 0;
+					shouldCalculateFaceNormal &= (faceNormals[5] = zVertexNormals[triangleB]) == 0;
+					shouldCalculateFaceNormal &= (faceNormals[6] = xVertexNormals[triangleC]) == 0;
+					shouldCalculateFaceNormal &= (faceNormals[7] = yVertexNormals[triangleC]) == 0;
+					shouldCalculateFaceNormal &= (faceNormals[8] = zVertexNormals[triangleC]) == 0;
 				}
 
 				if (shouldCalculateFaceNormal)
@@ -2492,14 +2492,15 @@ public class SceneUploader implements AutoCloseable {
 			final int modelIdx = hasAlpha ? alphaModelIdx : opaqueModelIdx;
 			tb.putModelFace(color1, color2, color3, transparency, depthBias, materialData);
 
+			final int octNormalA = isShadow ? ZERO_NORMAL_OCT : packOct16(faceNormals[0], faceNormals[1], faceNormals[2]);
+			final int octNormalB = isShadow ? ZERO_NORMAL_OCT : packOct16(faceNormals[3], faceNormals[4], faceNormals[5]);
+			final int octNormalC = isShadow ? ZERO_NORMAL_OCT : packOct16(faceNormals[6], faceNormals[7], faceNormals[8]);
+
 			vb.putDynamicTriangle(
 				modelVertices,
 				vertexOffsetA, vertexOffsetB, vertexOffsetC,
-				faceUVs,
-				packOct16(faceNormals[0], faceNormals[1], faceNormals[2]),
-				packOct16(faceNormals[3], faceNormals[4], faceNormals[5]),
-				packOct16(faceNormals[6], faceNormals[7], faceNormals[8]),
-				modelIdx
+				octNormalA, octNormalB, octNormalC,
+				faceUVs, modelIdx
 			);
 		}
 
@@ -3003,15 +3004,11 @@ public class SceneUploader implements AutoCloseable {
 	private static int packOct16Int(int x, int y, int z) {
 		final int ax = abs(x);
 		final int ay = abs(y);
-		final int az = abs(z);
-		final int l1Norm = ax + ay + az;
+		final int l1Norm = ax + ay + abs(z);
 
-		int u = ax;
-		int v = ay;
-		if (z < 0) {
-			u = l1Norm - ay;
-			v = l1Norm - ax;
-		}
+		final boolean sign = z > 0;
+		final int u = sign ? ax : l1Norm - ay;
+		final int v = sign ? ay : l1Norm - ax;
 
 		final int half = l1Norm >> 1;
 		final int ex = (u * 32767 + half) / l1Norm;
@@ -3023,15 +3020,11 @@ public class SceneUploader implements AutoCloseable {
 	private static int packOct16Long(int x, int y, int z) {
 		final long ax = abs((long) x);
 		final long ay = abs((long) y);
-		final long az = abs((long) z);
-		final long l1Norm = ax + ay + az;
+		final long l1Norm = ax + ay + abs((long) z);
 
-		long u = ax;
-		long v = ay;
-		if (z < 0) {
-			u = l1Norm - ay;
-			v = l1Norm - ax;
-		}
+		final boolean sign = z > 0;
+		final long u = sign ? ax : l1Norm - ay;
+		final long v = sign ? ay : l1Norm - ax;
 
 		final long half = l1Norm >> 1;
 		final int ex = (int) ((u * 32767 + half) / l1Norm);

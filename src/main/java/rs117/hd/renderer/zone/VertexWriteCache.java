@@ -245,7 +245,7 @@ public final class VertexWriteCache {
 	@SuppressWarnings("PointlessArithmeticExpression")
 	public void putDynamicTriangle(
 		short[] positions, int offsetA, int offsetB, int offsetC,
-		float[] uvs, int octA, int octB, int octC, int modelIdx
+		int octA, int octB, int octC, float[] uvs, int modelIdx
 	) {
 		if (stagingPosition + 3 * ZONE_VERTEX_NUM_INTS > stagingBuffer.length)
 			flushAndGrow();
