@@ -55,6 +55,10 @@ public final class MathUtils {
 		return flags | (condition ? value : 0);
 	}
 
+	public static boolean isWithinMagnitude(int value, int limit) {
+		return value >= -limit && value <= limit;
+	}
+
 	public static float[] vec(float... vec) {
 		return vec;
 	}

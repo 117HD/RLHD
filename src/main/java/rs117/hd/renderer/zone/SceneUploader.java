@@ -2991,21 +2991,58 @@ public class SceneUploader implements AutoCloseable {
 		if (x == 0 && y == 0 && z == 0)
 			return ZERO_NORMAL_OCT;
 
-		// Sum in float to avoid int overflow for large components
-		float l1Norm = abs((float) x) + abs((float) y) + abs((float) z);
-		float px = x / l1Norm;
-		float py = y / l1Norm;
-		float pz = z / l1Norm;
+		// Largest magnitude where 3 * LIMIT * 32767 + rounding still fits in an int
+		final int INT_SAFE_LIMIT = 21845;
+		if (isWithinMagnitude(x, INT_SAFE_LIMIT) && isWithinMagnitude(y, INT_SAFE_LIMIT) && isWithinMagnitude(z, INT_SAFE_LIMIT))
+			return packOct16Int(x, y, z);
 
-		if (pz < 0) {
-			float fx = (1 - abs(py)) * sign(px);
-			float fy = (1 - abs(px)) * sign(py);
-			px = fx;
-			py = fy;
+		// This should never be reached, but is here as safety in the rare case a normal is outside the safe limit
+		return packOct16Long(x, y, z);
+	}
+
+	private static int packOct16Int(int x, int y, int z) {
+		final int ax = abs(x);
+		final int ay = abs(y);
+		final int az = abs(z);
+		final int l1Norm = ax + ay + az;
+
+		int u = ax;
+		int v = ay;
+		if (z < 0) {
+			u = l1Norm - ay;
+			v = l1Norm - ax;
 		}
 
-		int ex = clamp(round(px * 32767), -32767, 32767);
-		int ey = clamp(round(py * 32767), -32767, 32767);
+		final int half = l1Norm >> 1;
+		final int ex = (u * 32767 + half) / l1Norm;
+		final int ey = (v * 32767 + half) / l1Norm;
+
+		return pack(x, y, ex, ey);
+	}
+
+	private static int packOct16Long(int x, int y, int z) {
+		final long ax = abs((long) x);
+		final long ay = abs((long) y);
+		final long az = abs((long) z);
+		final long l1Norm = ax + ay + az;
+
+		long u = ax;
+		long v = ay;
+		if (z < 0) {
+			u = l1Norm - ay;
+			v = l1Norm - ax;
+		}
+
+		final long half = l1Norm >> 1;
+		final int ex = (int) ((u * 32767 + half) / l1Norm);
+		final int ey = (int) ((v * 32767 + half) / l1Norm);
+
+		return pack(x, y, ex, ey);
+	}
+
+	private static int pack(int x, int y, int ex, int ey) {
+		if (x < 0) ex = -ex;
+		if (y < 0) ey = -ey;
 		return (ex & 0xFFFF) | (ey << 16);
 	}
 
