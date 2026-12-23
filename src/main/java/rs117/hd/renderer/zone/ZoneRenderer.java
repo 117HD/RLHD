@@ -481,7 +481,7 @@ public class ZoneRenderer implements Renderer {
 						skybox,
 						null,
 						null,
-						true,
+						0,
 						VAO_OPAQUE,
 						-1,
 						0,

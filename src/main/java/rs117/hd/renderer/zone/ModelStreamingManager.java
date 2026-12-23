@@ -42,6 +42,9 @@ import static rs117.hd.utils.MathUtils.*;
 public class ModelStreamingManager {
 	public static final int RL_RENDER_THREADS = 2;
 
+	private static final int PARTIALLY_VISIBLE_FLAG = 1;
+	private static final int SORT_FLAG = 1 << 1;
+
 	private static final ConcurrentPool<PrimitiveCharArray> FACE_INDICES = new ConcurrentPool<>(PrimitiveCharArray::new);
 
 	@Inject
@@ -294,9 +297,27 @@ public class ModelStreamingManager {
 				z & 1023
 			) : null;
 
+		final int renderMode = r.getRenderMode();
+		boolean shouldSort =
+			m.getTransparency() != 0 ||
+			m.getFaceTransparencies() != null ||
+			modelOverride.mightHaveTransparency ||
+			r instanceof Player ||
+			(
+				renderMode != Renderable.RENDERMODE_UNSORTED &&
+				renderMode != Renderable.RENDERMODE_DEFAULT &&
+				renderMode != Renderable.RENDERMODE_UNSORTED_NO_DEPTH
+			);
+
+		int flags = 0;
+		if (sceneManager.isRoot(ctx) && modelClassification == 0)
+			flags |= PARTIALLY_VISIBLE_FLAG;
+
+		if (shouldSort)
+			flags |= SORT_FLAG;
+
 		final int drawIndex = renderThreadId != -1 ? -1 :
 			renderer.frameContext().obtainDrawIndex(r instanceof Player ? VAO_PLAYER : VAO_OPAQUE);
-		final boolean isModelPartiallyVisible = sceneManager.isRoot(ctx) && modelClassification == 0;
 		final AsyncCachedModel asyncModelCache = obtainAvailableAsyncCachedModel(m);
 		if (asyncModelCache != null) {
 			// Fast path, buffer the model into the job queue to unblock rl internals
@@ -309,7 +330,7 @@ public class ModelStreamingManager {
 				m,
 				zone,
 				alphaModel,
-				isModelPartiallyVisible,
+				flags,
 				drawIndex,
 				modelFade,
 				orient,
@@ -328,7 +349,7 @@ public class ModelStreamingManager {
 			m,
 			zone,
 			alphaModel,
-			isModelPartiallyVisible,
+			flags,
 			-1,
 			drawIndex,
 			modelFade,
@@ -346,7 +367,7 @@ public class ModelStreamingManager {
 		Model model,
 		Zone zone,
 		Zone.AlphaModel alphaModel,
-		boolean isModelPartiallyVisible,
+		int flags,
 		int drawIndex,
 		float modelFade,
 		int orientation,
@@ -362,7 +383,7 @@ public class ModelStreamingManager {
 			model,
 			zone,
 			alphaModel,
-			isModelPartiallyVisible,
+			flags,
 			-1,
 			drawIndex,
 			modelFade,
@@ -381,7 +402,7 @@ public class ModelStreamingManager {
 		Model m,
 		@Nullable Zone zone,
 		@Nullable Zone.AlphaModel alphaModel,
-		boolean isModelPartiallyVisible,
+		int flags,
 		int vaoType,
 		int drawIndex,
 		float modelFade,
@@ -391,19 +412,10 @@ public class ModelStreamingManager {
 		final PrimitiveCharArray visibleFaces = FACE_INDICES.acquire();
 		final PrimitiveCharArray culledFaces = FACE_INDICES.acquire();
 
-		boolean isActor = renderable instanceof Actor;
-		boolean isPlayer = renderable instanceof Player;
-		final int renderMode = renderable.getRenderMode();
-		boolean shouldSort =
-			m.getTransparency() != 0 ||
-			m.getFaceTransparencies() != null ||
-			modelOverride.mightHaveTransparency ||
-			renderable instanceof Player ||
-			(
-				renderMode != Renderable.RENDERMODE_UNSORTED &&
-				renderMode != Renderable.RENDERMODE_DEFAULT &&
-				renderMode != Renderable.RENDERMODE_UNSORTED_NO_DEPTH
-			);
+		final boolean isActor = renderable instanceof Actor;
+		final boolean isPlayer = renderable instanceof Player;
+		final boolean isModelPartiallyVisible = (flags & PARTIALLY_VISIBLE_FLAG) != 0;
+		boolean shouldSort = (flags & SORT_FLAG) != 0;
 
 		try (
 			SceneUploader sceneUploader = SceneUploader.POOL.acquire();

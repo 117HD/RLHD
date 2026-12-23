@@ -113,7 +113,7 @@ public final class AsyncCachedModel extends Job implements Model {
 	private ModelOverride modelOverride;
 	private Zone zone;
 	private AlphaModel alphaModel;
-	private boolean isModelPartiallyVisible;
+	private int flags;
 	private int drawIndex;
 	private float fade;
 	private int orientation;
@@ -216,7 +216,7 @@ public final class AsyncCachedModel extends Job implements Model {
 		@Nonnull Model model,
 		@Nonnull Zone zone,
 		AlphaModel alphaModel,
-		boolean isModelPartiallyVisible,
+		int flags,
 		int drawIndex,
 		float fade,
 		int orientation,
@@ -230,7 +230,7 @@ public final class AsyncCachedModel extends Job implements Model {
 		this.modelOverride = modelOverride;
 		this.zone = zone;
 		this.alphaModel = alphaModel;
-		this.isModelPartiallyVisible = isModelPartiallyVisible;
+		this.flags = flags;
 		this.drawIndex = drawIndex;
 		this.fade = fade;
 		this.orientation = orientation;
@@ -325,7 +325,7 @@ public final class AsyncCachedModel extends Job implements Model {
 				this,
 				zone,
 				alphaModel,
-				isModelPartiallyVisible,
+				flags,
 				drawIndex,
 				fade,
 				orientation,
@@ -437,7 +437,7 @@ public final class AsyncCachedModel extends Job implements Model {
 			@Nonnull Model model,
 			@Nonnull Zone zone,
 			AlphaModel alphaModel,
-			boolean isModelPartiallyVisible,
+			int flags,
 			int drawIndex,
 			float fade,
 			int orientation,
