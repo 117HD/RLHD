@@ -80,7 +80,7 @@ public class GamevalManager {
 		}
 	}
 
-	private void loadGamevals() {
+	public void loadGamevals() {
 		synchronized (LOCK) {
 			try (var reader = GAMEVAL_PATH.toReader()) {
 				Map<String, Map<String, Integer>> gamevals = plugin.getGson()

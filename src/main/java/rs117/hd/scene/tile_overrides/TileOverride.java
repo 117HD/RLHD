@@ -42,7 +42,7 @@ public class TileOverride {
 	public int[] overlayIds;
 	public int[] underlayIds;
 	@JsonAdapter(ExpressionParser.PredicateAdapter.class)
-	public ExpressionPredicate timeCondition = ExpressionPredicate.TRUE;
+	public ExpressionPredicate condition = ExpressionPredicate.TRUE;
 	@JsonAdapter(GroundMaterial.Adapter.class)
 	public GroundMaterial groundMaterial = GroundMaterial.NONE;
 	@JsonAdapter(WaterType.Adapter.class)
@@ -95,10 +95,13 @@ public class TileOverride {
 	}
 
 	public boolean isConstant() {
-		return replacements.isEmpty() && timeCondition == ExpressionPredicate.TRUE;
+		return replacements.isEmpty();
 	}
 
 	public void normalize(TileOverride[] allOverrides, VariableSupplier constants) {
+		if (condition == null)
+			condition = ExpressionPredicate.TRUE;
+
 		int numOverlays = overlayIds == null ? 0 : overlayIds.length;
 		int numUnderlays = underlayIds == null ? 0 : underlayIds.length;
 		int numIds = numOverlays + numUnderlays;
@@ -127,8 +130,6 @@ public class TileOverride {
 			log.warn("Undefined water type in tile override: {}", this);
 			waterType = WaterType.NONE;
 		}
-		if (timeCondition == null)
-			timeCondition = ExpressionPredicate.TRUE;
 
 		if (forced) {
 			// Replace hidden tiles with white by default

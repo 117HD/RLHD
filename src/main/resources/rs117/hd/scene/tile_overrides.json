@@ -2124,7 +2124,7 @@
     "replacements": {
       "XMAS_VARROCK_SNOW_NO_BLENDING": "!blending"
     },
-    "timeCondition": "DATE >= 20261216 && DATE <= 20270113"
+    "condition": "(YEAR == 2026 && MONTH == 12 && DAY >= 16) || (YEAR == 2027 && MONTH == 1 && DAY <= 13)"
   },
   {
     "name": "XMAS_VARROCK_SNOW_BLENDING_FIX",
@@ -2140,7 +2140,7 @@
     "replacements": {
       "XMAS_VARROCK_SNOW_NO_BLENDING": "!blending"
     },
-    "timeCondition": "DATE >= 20261216 && DATE <= 20270113"
+    "condition": "(YEAR == 2026 && MONTH == 12 && DAY >= 16) || (YEAR == 2027 && MONTH == 1 && DAY <= 13)"
   },
   {
     "name": "XMAS_VARROCK_SNOW_NO_BLENDING",
@@ -2152,7 +2152,7 @@
     "maxLightness": 75,
     "setHue": 5,
     "setSaturation": 0,
-    "timeCondition": "DATE >= 20261216 && DATE <= 20270113"
+    "condition": "(YEAR == 2026 && MONTH == 12 && DAY >= 16) || (YEAR == 2027 && MONTH == 1 && DAY <= 13)"
   },
   {
     "name": "Varrock Xmas - Snow COBBLESTONE_PATHS",
@@ -2166,7 +2166,7 @@
     "replacements": {
       "Varrock Xmas - Snow COBBLESTONE_PATHS Texture Blending Only": "blendingTexturesOnly"
     },
-    "timeCondition": "DATE >= 20261216 && DATE <= 20270113"
+    "condition": "(YEAR == 2026 && MONTH == 12 && DAY >= 16) || (YEAR == 2027 && MONTH == 1 && DAY <= 13)"
   },
   {
     "name": "Varrock Xmas - Snow COBBLESTONE_PATHS_FIX",
@@ -2181,7 +2181,7 @@
     "replacements": {
       "Varrock Xmas - Snow COBBLESTONE_PATHS Texture Blending Only": "blendingTexturesOnly"
     },
-    "timeCondition": "DATE >= 20261216 && DATE <= 20270113"
+    "condition": "(YEAR == 2026 && MONTH == 12 && DAY >= 16) || (YEAR == 2027 && MONTH == 1 && DAY <= 13)"
   },
   {
     "name": "Varrock Xmas - Snow COBBLESTONE_PATHS Texture Blending Only",
@@ -2194,7 +2194,7 @@
       353
     ],
     "groundMaterial": "WINTER_JAGGED_STONE_TILE",
-    "timeCondition": "DATE >= 20261216 && DATE <= 20270113"
+    "condition": "(YEAR == 2026 && MONTH == 12 && DAY >= 16) || (YEAR == 2027 && MONTH == 1 && DAY <= 13)"
   },
   {
     "name": "LUMBRIDGE_CHRISTMAS_EVENT",

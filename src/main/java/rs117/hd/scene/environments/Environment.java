@@ -55,11 +55,11 @@ public class Environment {
 	public boolean voidShader = false;
 	public boolean instantTransition = false;
 	@JsonAdapter(ExpressionParser.PredicateAdapter.class)
+	public ExpressionPredicate condition = ExpressionPredicate.TRUE;
+	@JsonAdapter(ExpressionParser.PredicateAdapter.class)
 	public ExpressionPredicate varbitCondition = ExpressionPredicate.TRUE;
 	@JsonAdapter(ExpressionParser.PredicateAdapter.class)
 	public ExpressionPredicate varpCondition = ExpressionPredicate.TRUE;
-	@JsonAdapter(ExpressionParser.PredicateAdapter.class)
-	public ExpressionPredicate timeCondition = ExpressionPredicate.TRUE;
 	@JsonAdapter(SrgbToLinearAdapter.class)
 	@Getter
 	private float[] ambientColor;
@@ -107,12 +107,12 @@ public class Environment {
 	public Environment normalize() {
 		if (area == null)
 			area = Area.NONE;
+		if (condition == null)
+			condition = ExpressionPredicate.TRUE;
 		if (varbitCondition == null)
 			varbitCondition = ExpressionPredicate.TRUE;
 		if (varpCondition == null)
 			varpCondition = ExpressionPredicate.TRUE;
-		if (timeCondition == null)
-			timeCondition = ExpressionPredicate.TRUE;
 		if (directionalColor == null)
 			directionalColor = rgb("#ffffff");
 		directionalColor = HDUtils.ensureArrayLength(directionalColor, 3);

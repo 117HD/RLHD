@@ -3360,7 +3360,7 @@
     "directionalStrength": 2,
     "fogColor": "#B8C4DD",
     "fogDepth": 25,
-    "timeCondition": "DATE >= 20261216 && DATE <= 20270113"
+    "condition": "(YEAR == 2026 && MONTH == 12 && DAY >= 16) || (YEAR == 2027 && MONTH == 1 && DAY <= 13)"
   },
   {
     "key": "OVERWORLD",

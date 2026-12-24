@@ -21,7 +21,6 @@ import rs117.hd.scene.areas.Area;
 import rs117.hd.scene.ground_materials.GroundMaterial;
 import rs117.hd.scene.tile_overrides.TileOverride;
 import rs117.hd.utils.FileWatcher;
-import rs117.hd.utils.VariableSupplier;
 import rs117.hd.utils.Props;
 import rs117.hd.utils.ResourcePath;
 import rs117.hd.utils.collections.Int2ObjectHashMap;
@@ -105,6 +104,8 @@ public class TileOverrideManager {
 				try {
 					override.index = i;
 					override.normalize(allOverrides, tileOverrideVars);
+					if (!override.condition.test(tileOverrideVars))
+						continue;
 				} catch (Exception ex) {
 					log.warn("Skipping invalid tile override '{}':", override.name, ex);
 					continue;
@@ -265,7 +266,7 @@ public class TileOverrideManager {
 				continue;
 			for (int j = 0; j < entries.size(); j++) {
 				final var entry = entries.get(j);
-				if (entry.area.containsPoint(worldPos) && entry.timeCondition.test(VariableSupplier.TIME)) {
+				if (entry.area.containsPoint(worldPos)) {
 					index = entry.index;
 					match = entry.replacement;
 					match.queriedAsOverlay = (id & OVERLAY_FLAG) != 0;
@@ -278,7 +279,7 @@ public class TileOverrideManager {
 			final var entry = anyMatchOverrides.get(i);
 			if (entry.index > index)
 				break;
-			if (entry.area.containsPoint(worldPos) && entry.timeCondition.test(VariableSupplier.TIME)) {
+			if (entry.area.containsPoint(worldPos)) {
 				match = entry.replacement;
 				break;
 			}
