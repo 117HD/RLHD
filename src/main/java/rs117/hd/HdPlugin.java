@@ -28,7 +28,6 @@ package rs117.hd;
 
 import com.google.gson.Gson;
 import com.google.inject.Binder;
-import com.google.inject.Provider;
 import com.google.inject.Provides;
 import java.awt.Canvas;
 import java.awt.Dimension;
@@ -85,7 +84,12 @@ import rs117.hd.config.SeasonalTheme;
 import rs117.hd.config.ShadingMode;
 import rs117.hd.config.ShadowFiltering;
 import rs117.hd.config.ShadowMode;
+import rs117.hd.config.SsaoMode;
 import rs117.hd.config.VanillaShadowMode;
+import rs117.hd.opengl.GLFrameBuffer;
+import rs117.hd.opengl.GLTexture;
+import rs117.hd.opengl.Utils;
+import rs117.hd.utils.RenderState;
 import rs117.hd.opengl.shader.ShaderException;
 import rs117.hd.opengl.shader.ShaderIncludes;
 import rs117.hd.opengl.shader.TiledLightingShaderProgram;
@@ -141,6 +145,8 @@ import rs117.hd.utils.jobs.JobSystem;
 import static net.runelite.api.Constants.*;
 import static org.lwjgl.opengl.GL33C.*;
 import static rs117.hd.HdPluginConfig.*;
+import static rs117.hd.opengl.Utils.checkGLErrors;
+import static rs117.hd.opengl.Utils.clearGLErrors;
 import static rs117.hd.utils.MathUtils.*;
 import static rs117.hd.utils.ResourcePath.path;
 import static rs117.hd.utils.buffer.GLBuffer.DEBUG_MAC_OS;
@@ -177,7 +183,9 @@ public class HdPlugin extends Plugin {
 	public static final int TEXTURE_UNIT_TERRAIN_SHADOW_MAP = GL_TEXTURE0 + TEXTURE_UNIT_COUNT++;
 	public static final int TEXTURE_UNIT_TILE_HEIGHT_MAP = GL_TEXTURE0 + TEXTURE_UNIT_COUNT++;
 	public static final int TEXTURE_UNIT_TILED_LIGHTING_MAP = GL_TEXTURE0 + TEXTURE_UNIT_COUNT++;
+	public static final int TEXTURE_UNIT_SCENE_DEPTH = GL_TEXTURE0 + TEXTURE_UNIT_COUNT++;
 	public static final int TEXTURE_UNIT_NEBULA_MAP = GL_TEXTURE0 + TEXTURE_UNIT_COUNT++;
+	public static final int TEXTURE_UNIT_SSAO = GL_TEXTURE0 + TEXTURE_UNIT_COUNT++;
 
 	public static int MAX_IMAGE_UNITS;
 	public static int IMAGE_UNIT_COUNT = 0;
@@ -351,6 +359,7 @@ public class HdPlugin extends Plugin {
 	public static boolean SUPPORTS_INDIRECT_DRAW;
 	public static boolean SUPPORTS_MULTI_INDIRECT_DRAW;
 	public static boolean SUPPORTS_STORAGE_BUFFERS;
+	public static boolean SUPPORTS_DIRECT_TEXTURE_BINDING;
 
 	public Canvas canvas;
 	public JFrame clientJFrame;
@@ -392,7 +401,8 @@ public class HdPlugin extends Plugin {
 	public int[] sceneResolution;
 	public int fboScene;
 	private int rboSceneColor;
-	private int rboSceneDepth;
+	@Getter
+	private int texSceneDepth;
 	public int fboSceneResolve;
 	private int rboSceneResolveColor;
 
@@ -406,6 +416,7 @@ public class HdPlugin extends Plugin {
 
 	public int[] tiledLightingResolution;
 	public int tiledLightingLayerCount;
+
 	public int fboTiledLighting;
 	public int texTiledLighting;
 
@@ -448,6 +459,8 @@ public class HdPlugin extends Plugin {
 	public boolean configHideVanillaWaterEffects;
 	public boolean configTiledLighting;
 	public boolean configTiledLightingImageLoadStore;
+	public boolean configUseOIT;
+	public SsaoMode configSsaoMode = SsaoMode.DISABLED;
 	public boolean configOverrideSky;
 	public boolean configReduceGlareIntensity;
 	public boolean configFrameSynchronization;
@@ -573,7 +586,7 @@ public class HdPlugin extends Plugin {
 
 				fboScene = 0;
 				rboSceneColor = 0;
-				rboSceneDepth = 0;
+				texSceneDepth = 0;
 				fboSceneResolve = 0;
 				rboSceneResolveColor = 0;
 				fboShadowMap = 0;
@@ -589,7 +602,7 @@ public class HdPlugin extends Plugin {
 				// to be created.
 				Configuration.SHARED_LIBRARY_EXTRACT_DIRECTORY.set("lwjgl-rl");
 
-				SKIP_GL_ERROR_CHECKS = false;
+				Utils.SKIP_GL_ERROR_CHECKS = false;
 				GL_CAPS = GL.createCapabilities();
 				useLowMemoryMode = config.lowMemoryMode();
 				BUFFER_GROWTH_MULTIPLIER = useLowMemoryMode ? 1.333f : 2;
@@ -617,6 +630,7 @@ public class HdPlugin extends Plugin {
 					(GL_CAPS.OpenGL40 || GL_CAPS.GL_ARB_draw_indirect) &&
 					config.indirectDraw().get(NVIDIA_GPU && !APPLE);
 				SUPPORTS_MULTI_INDIRECT_DRAW = SUPPORTS_INDIRECT_DRAW && (GL_CAPS.OpenGL43 || GL_CAPS.GL_ARB_multi_draw_indirect);
+				SUPPORTS_DIRECT_TEXTURE_BINDING = GL_CAPS.OpenGL45 || GL_CAPS.GL_ARB_direct_state_access;
 				SUPPORTS_STORAGE_BUFFERS = GL_CAPS.GL_ARB_buffer_storage && !DEBUG_MAC_OS && config.storageBuffers().get(!INTEL_GPU);
 
 				log.info("Starting 117 HD... (count: {})", startupCount);
@@ -986,6 +1000,10 @@ public class HdPlugin extends Plugin {
 			.define("TILED_LIGHTING", configTiledLighting)
 			.define("TILED_LIGHTING_LAYER_COUNT", configDynamicLights.getTiledLightingLayers())
 			.define("TILED_LIGHTING_TILE_SIZE", TILED_LIGHTING_TILE_SIZE)
+			.define("TILED_LIGHTING_DEPTH_CULLING", configUseOIT)
+			.define("SSAO", configSsaoMode != SsaoMode.DISABLED)
+			.define("SSAO_QUALITY", configSsaoMode)
+			.define("SSAO_RESOLUTION_DIVISOR", max(1, configSsaoMode.getResolutionDivisor()))
 			.define("MAX_LIGHT_COUNT", configTiledLighting ? UBOLights.MAX_LIGHTS : configDynamicLights.getMaxSceneLights())
 			.define("NORMAL_MAPPING", config.normalMapping())
 			.define("PARALLAX_OCCLUSION_MAPPING", config.parallaxOcclusionMapping())
@@ -1015,6 +1033,7 @@ public class HdPlugin extends Plugin {
 			.define("CENTROID_QUALIFIER", config.centroidQualifier().get(true))
 			.define("LEGACY_RENDERER", renderer instanceof LegacyRenderer)
 			.define("ZONE_RENDERER", renderer instanceof ZoneRenderer)
+			.define("OIT_DEPTH_MERGE_MSAA", msaaSamples)
 			.define("MAX_SIMULTANEOUS_WORLD_VIEWS", 0)
 			.define("WORLD_VIEW_GETTER", "")
 			.define("NEBULA_CLUSTER_COUNT", StarField.CLUSTER_COUNT)
@@ -1052,6 +1071,7 @@ public class HdPlugin extends Plugin {
 	}
 
 	private void initializeShaders() throws ShaderException, IOException {
+		updateMsaaSamples();
 		var includes = getShaderIncludes();
 
 		// Bind a valid VAO, otherwise validation may fail on older Intel-based Macs
@@ -1268,13 +1288,7 @@ public class HdPlugin extends Plugin {
 			pboUi[i].initialize();
 		}
 
-		texUi = glGenTextures();
-		glActiveTexture(TEXTURE_UNIT_UI);
-		glBindTexture(GL_TEXTURE_2D, texUi);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+		texUi = GLTexture.create(GL_TEXTURE_2D, TEXTURE_UNIT_UI, null, GL_LINEAR, GL_CLAMP_TO_EDGE);
 
 		checkGLErrors();
 	}
@@ -1288,9 +1302,7 @@ public class HdPlugin extends Plugin {
 			pboUi[i] = null;
 		}
 
-		if (texUi != 0)
-			glDeleteTextures(texUi);
-		texUi = 0;
+		texUi = GLTexture.delete(texUi);
 	}
 
 	public void updateTiledLightingFbo() {
@@ -1306,28 +1318,14 @@ public class HdPlugin extends Plugin {
 		tiledLightingResolution = newResolution;
 		tiledLightingLayerCount = newLayerCount;
 
-		fboTiledLighting = glGenFramebuffers();
-		texTiledLighting = glGenTextures();
-		glActiveTexture(TEXTURE_UNIT_TILED_LIGHTING_MAP);
-		glBindTexture(GL_TEXTURE_2D_ARRAY, texTiledLighting);
-		glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-		glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-		glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-		glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-		glTexImage3D(
-			GL_TEXTURE_2D_ARRAY,
-			0,
-			GL_RGBA16UI,
-			tiledLightingResolution[0],
-			tiledLightingResolution[1],
-			tiledLightingLayerCount,
-			0,
-			GL_RGBA_INTEGER,
-			GL_UNSIGNED_SHORT,
-			0
+		fboTiledLighting = GLFrameBuffer.create(null);
+		texTiledLighting = GLTexture.create2DArray(
+			TEXTURE_UNIT_TILED_LIGHTING_MAP, null,
+			tiledLightingResolution[0], tiledLightingResolution[1], tiledLightingLayerCount,
+			GL_RGBA16UI, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT,
+			GL_NEAREST, GL_CLAMP_TO_EDGE
 		);
 
-		glBindFramebuffer(GL_FRAMEBUFFER, fboTiledLighting);
 		glFramebufferTexture(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, texTiledLighting, 0);
 		checkGLErrors();
 
@@ -1346,18 +1344,21 @@ public class HdPlugin extends Plugin {
 	private void destroyTiledLightingFbo() {
 		tiledLightingResolution = null;
 
-		if (fboTiledLighting != 0)
-			glDeleteFramebuffers(fboTiledLighting);
-		fboTiledLighting = 0;
+		fboTiledLighting = GLFrameBuffer.delete(fboTiledLighting);
 
-		if (texTiledLighting != 0)
-			glDeleteTextures(texTiledLighting);
-		texTiledLighting = 0;
+		texTiledLighting = GLTexture.delete(texTiledLighting);
 	}
 
-	public void updateSceneFbo() {
+	public void updateMsaaSamples() {
+		// Bind default FBO to check whether anti-aliasing is forced
+		glBindFramebuffer(GL_FRAMEBUFFER, awtContext.getFramebuffer(false));
+		final int forcedAASamples = glGetInteger(GL_SAMPLES);
+		msaaSamples = forcedAASamples != 0 ? forcedAASamples : min(config.antiAliasingMode().getSamples(), glGetInteger(GL_MAX_SAMPLES));
+	}
+
+	public boolean updateSceneFbo() {
 		if (uiResolution == null)
-			return;
+			return false;
 
 		int[] viewport = {
 			client.getViewportXOffset(),
@@ -1368,7 +1369,7 @@ public class HdPlugin extends Plugin {
 
 		// Skip rendering when there's no viewport to render to, which happens while world hopping
 		if (viewport[2] == 0 || viewport[3] == 0)
-			return;
+			return false;
 
 		// DPI scaling and stretched mode also affects the game's viewport
 		divide(sceneViewportScale, vec(actualUiResolution), vec(uiResolution));
@@ -1383,25 +1384,21 @@ public class HdPlugin extends Plugin {
 
 		// Check if scene FBO needs to be recreated
 		if (Arrays.equals(sceneViewport, viewport))
-			return;
+			return false;
 
 		destroySceneFbo();
 		sceneViewport = viewport;
 
-		// Bind default FBO to check whether anti-aliasing is forced
-		int defaultFramebuffer = awtContext.getFramebuffer(false);
-		glBindFramebuffer(GL_FRAMEBUFFER, defaultFramebuffer);
-		final int forcedAASamples = glGetInteger(GL_SAMPLES);
-		msaaSamples = forcedAASamples != 0 ? forcedAASamples : min(config.antiAliasingMode().getSamples(), glGetInteger(GL_MAX_SAMPLES));
+		updateMsaaSamples();
 
-		// Since there's seemingly no reliable way to check if the default framebuffer will do sRGB conversions with GL_FRAMEBUFFER_SRGB
+		// Since there's seemingly no reliable way to check to check if the default framebuffer will do sRGB conversions with GL_FRAMEBUFFER_SRGB
 		// enabled, we always replace the default framebuffer with an sRGB one. We could technically support rendering to the default
 		// framebuffer when sRGB conversions aren't needed, but the goal is to transition to linear blending in the future anyway.
 		boolean sRGB = false; // This is currently unused
 
 		// Some implementations (*cough* Apple) complain when blitting from an FBO without an alpha channel to a (default) FBO with alpha.
 		// To work around this, we select a format which includes an alpha channel, even though we don't need it.
-		int defaultColorAttachment = defaultFramebuffer == 0 ? GL_BACK_LEFT : GL_COLOR_ATTACHMENT0;
+		int defaultColorAttachment = awtContext.getFramebuffer(false) == 0 ? GL_BACK_LEFT : GL_COLOR_ATTACHMENT0;
 		int alphaBits = glGetFramebufferAttachmentParameteri(GL_FRAMEBUFFER, defaultColorAttachment, GL_FRAMEBUFFER_ATTACHMENT_ALPHA_SIZE);
 		checkGLErrors();
 		boolean alpha = alphaBits > 0;
@@ -1416,8 +1413,7 @@ public class HdPlugin extends Plugin {
 		uboGlobal.upload(); // Ensure this is up to date with rendering
 
 		// Create and bind the FBO
-		fboScene = glGenFramebuffers();
-		glBindFramebuffer(GL_FRAMEBUFFER, fboScene);
+		fboScene = GLFrameBuffer.create(null);
 
 		// Create color render buffer
 		rboSceneColor = glGenRenderbuffers();
@@ -1443,17 +1439,25 @@ public class HdPlugin extends Plugin {
 		glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, rboSceneColor);
 		checkGLErrors();
 
-		// Create depth render buffer
-		rboSceneDepth = glGenRenderbuffers();
-		glBindRenderbuffer(GL_RENDERBUFFER, rboSceneDepth);
-		glRenderbufferStorageMultisample(GL_RENDERBUFFER, msaaSamples, GL_DEPTH_COMPONENT32F, sceneResolution[0], sceneResolution[1]);
-		glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, rboSceneDepth);
+		if (msaaSamples > 1) {
+			texSceneDepth = GLTexture.create2DMultisample(
+				TEXTURE_UNIT_SCENE_DEPTH, null, msaaSamples,
+				sceneResolution[0], sceneResolution[1], GL_DEPTH32F_STENCIL8
+			);
+			glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_TEXTURE_2D_MULTISAMPLE, texSceneDepth, 0);
+		} else {
+			texSceneDepth = GLTexture.create2D(
+				TEXTURE_UNIT_SCENE_DEPTH, null, sceneResolution[0], sceneResolution[1],
+				GL_DEPTH32F_STENCIL8, GL_DEPTH_STENCIL, GL_FLOAT_32_UNSIGNED_INT_24_8_REV,
+				GL_NEAREST, GL_CLAMP_TO_EDGE
+			);
+			glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_TEXTURE_2D, texSceneDepth, 0);
+		}
 		checkGLErrors();
 
 		// If necessary, create an FBO for resolving multisampling
 		if (msaaSamples > 1 && resolutionScale != 1) {
-			fboSceneResolve = glGenFramebuffers();
-			glBindFramebuffer(GL_FRAMEBUFFER, fboSceneResolve);
+			fboSceneResolve = GLFrameBuffer.create(null);
 			rboSceneResolveColor = glGenRenderbuffers();
 			glBindRenderbuffer(GL_RENDERBUFFER, rboSceneResolveColor);
 			glRenderbufferStorageMultisample(GL_RENDERBUFFER, 0, format, sceneResolution[0], sceneResolution[1]);
@@ -1462,32 +1466,25 @@ public class HdPlugin extends Plugin {
 		}
 
 		// Reset
+		glActiveTexture(TEXTURE_UNIT_UI);
 		glBindFramebuffer(GL_FRAMEBUFFER, awtContext.getFramebuffer(false));
 		glBindRenderbuffer(GL_RENDERBUFFER, 0);
+		glBindTexture(GL_TEXTURE_2D, 0);
+		glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, 0);
+
+		return true;
 	}
 
 	private void destroySceneFbo() {
 		sceneViewport = null;
 
-		if (fboScene != 0)
-			glDeleteFramebuffers(fboScene);
-		fboScene = 0;
+		fboScene = GLFrameBuffer.delete(fboScene);
+		rboSceneColor = GLFrameBuffer.deleteRenderbuffer(rboSceneColor);
 
-		if (rboSceneColor != 0)
-			glDeleteRenderbuffers(rboSceneColor);
-		rboSceneColor = 0;
+		texSceneDepth = GLTexture.delete(texSceneDepth);
 
-		if (rboSceneDepth != 0)
-			glDeleteRenderbuffers(rboSceneDepth);
-		rboSceneDepth = 0;
-
-		if (fboSceneResolve != 0)
-			glDeleteFramebuffers(fboSceneResolve);
-		fboSceneResolve = 0;
-
-		if (rboSceneResolveColor != 0)
-			glDeleteRenderbuffers(rboSceneResolveColor);
-		rboSceneResolveColor = 0;
+		fboSceneResolve = GLFrameBuffer.delete(fboSceneResolve);
+		rboSceneResolveColor = GLFrameBuffer.deleteRenderbuffer(rboSceneResolveColor);
 	}
 
 	private void initializeShadowMapFbo() {
@@ -1497,14 +1494,9 @@ public class HdPlugin extends Plugin {
 		}
 
 		// Create and bind the FBO
-		fboShadowMap = glGenFramebuffers();
-		glBindFramebuffer(GL_FRAMEBUFFER, fboShadowMap);
+		fboShadowMap = GLFrameBuffer.create(null);
 
 		// Create texture
-		texShadowMap = glGenTextures();
-		glActiveTexture(TEXTURE_UNIT_SHADOW_MAP);
-		glBindTexture(GL_TEXTURE_2D, texShadowMap);
-
 		shadowMapResolution = config.shadowResolution().getValue();
 		int maxResolution = glGetInteger(GL_MAX_TEXTURE_SIZE);
 		if (maxResolution < shadowMapResolution) {
@@ -1512,66 +1504,37 @@ public class HdPlugin extends Plugin {
 			shadowMapResolution = maxResolution;
 		}
 
-		glTexImage2D(
-			GL_TEXTURE_2D,
-			0,
-			configShadowTransparency ? GL_DEPTH_COMPONENT24 : GL_DEPTH_COMPONENT16,
-			shadowMapResolution,
-			shadowMapResolution,
-			0,
-			GL_DEPTH_COMPONENT,
-			GL_FLOAT,
-			0
+		texShadowMap = GLTexture.create2D(
+			TEXTURE_UNIT_SHADOW_MAP, null, shadowMapResolution, shadowMapResolution,
+			configShadowTransparency ? GL_DEPTH_COMPONENT24 : GL_DEPTH_COMPONENT16, GL_DEPTH_COMPONENT, GL_FLOAT,
+			GL_NEAREST, GL_CLAMP_TO_BORDER
 		);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
-
-		float[] color = { 1, 1, 1, 1 };
-		glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, color);
+		GLTexture.setBorderColor(GL_TEXTURE_2D, 1, 1, 1, 1);
 
 		// Bind texture
 		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, texShadowMap, 0);
-		glDrawBuffer(GL_NONE);
-		glReadBuffer(GL_NONE);
+		GLFrameBuffer.disableColor();
 
 		// Create terrain shadow map FBO and texture
 		if (configTerrainShadows) {
-			fboTerrainShadowMap = glGenFramebuffers();
-			glBindFramebuffer(GL_FRAMEBUFFER, fboTerrainShadowMap);
-
-			texTerrainShadowMap = glGenTextures();
-			glActiveTexture(TEXTURE_UNIT_TERRAIN_SHADOW_MAP);
-			glBindTexture(GL_TEXTURE_2D, texTerrainShadowMap);
+			fboTerrainShadowMap = GLFrameBuffer.create(null);
 
 			terrainShadowMapResolution = shadowMapResolution;
-			glTexImage2D(
-				GL_TEXTURE_2D,
-				0,
-				GL_DEPTH_COMPONENT16,
-				terrainShadowMapResolution,
-				terrainShadowMapResolution,
-				0,
-				GL_DEPTH_COMPONENT,
-				GL_FLOAT,
-				0
+			texTerrainShadowMap = GLTexture.create2D(
+				TEXTURE_UNIT_TERRAIN_SHADOW_MAP, null, terrainShadowMapResolution, terrainShadowMapResolution,
+				GL_DEPTH_COMPONENT16, GL_DEPTH_COMPONENT, GL_FLOAT,
+				GL_LINEAR, GL_CLAMP_TO_BORDER
 			);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 			glTexParameteri(
 				GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE,
 				// PCSS needs raw depths for the blocker search
 				config.shadowFiltering() == ShadowFiltering.PCSS ? GL_NONE : GL_COMPARE_REF_TO_TEXTURE
 			);
 			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_GREATER);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
-			glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, color);
+			GLTexture.setBorderColor(GL_TEXTURE_2D, 1, 1, 1, 1);
 
 			glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, texTerrainShadowMap, 0);
-			glDrawBuffer(GL_NONE);
-			glReadBuffer(GL_NONE);
+			GLFrameBuffer.disableColor();
 		} else {
 			initializeDummyTerrainShadowMap();
 		}
@@ -1582,45 +1545,29 @@ public class HdPlugin extends Plugin {
 
 	private void initializeDummyShadowMaps() {
 		// Create dummy texture
-		texShadowMap = glGenTextures();
-		glActiveTexture(TEXTURE_UNIT_SHADOW_MAP);
-		glBindTexture(GL_TEXTURE_2D, texShadowMap);
-		glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT, 1, 1, 0, GL_DEPTH_COMPONENT, GL_FLOAT, 0);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
+		texShadowMap = GLTexture.create2D(
+			TEXTURE_UNIT_SHADOW_MAP, null, 1, 1,
+			GL_DEPTH_COMPONENT, GL_DEPTH_COMPONENT, GL_FLOAT, GL_NEAREST, GL_CLAMP_TO_BORDER
+		);
 
 		initializeDummyTerrainShadowMap();
 	}
 
 	private void initializeDummyTerrainShadowMap() {
-		texTerrainShadowMap = glGenTextures();
-		glActiveTexture(TEXTURE_UNIT_TERRAIN_SHADOW_MAP);
-		glBindTexture(GL_TEXTURE_2D, texTerrainShadowMap);
-		glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT, 1, 1, 0, GL_DEPTH_COMPONENT, GL_FLOAT, 0);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
+		texTerrainShadowMap = GLTexture.create2D(
+			TEXTURE_UNIT_TERRAIN_SHADOW_MAP, null, 1, 1,
+			GL_DEPTH_COMPONENT, GL_DEPTH_COMPONENT, GL_FLOAT, GL_NEAREST, GL_CLAMP_TO_BORDER
+		);
 	}
 
 	private void destroyShadowMapFbo() {
-		if (texShadowMap != 0)
-			glDeleteTextures(texShadowMap);
-		texShadowMap = 0;
+		texShadowMap = GLTexture.delete(texShadowMap);
 
-		if (fboShadowMap != 0)
-			glDeleteFramebuffers(fboShadowMap);
-		fboShadowMap = 0;
+		fboShadowMap = GLFrameBuffer.delete(fboShadowMap);
 
-		if (texTerrainShadowMap != 0)
-			glDeleteTextures(texTerrainShadowMap);
-		texTerrainShadowMap = 0;
+		texTerrainShadowMap = GLTexture.delete(texTerrainShadowMap);
 
-		if (fboTerrainShadowMap != 0)
-			glDeleteFramebuffers(fboTerrainShadowMap);
-		fboTerrainShadowMap = 0;
+		fboTerrainShadowMap = GLFrameBuffer.delete(fboTerrainShadowMap);
 	}
 
 	public void initializeShaderHotswapping() {
@@ -1828,6 +1775,8 @@ public class HdPlugin extends Plugin {
 		configDefaultSkyColor = config.defaultSkyColor();
 		configDynamicLights = config.dynamicLights();
 		configTiledLighting = config.tiledLighting().get(!OLD_INTEL_GPU);
+		configUseOIT = config.useOIT();
+		configSsaoMode = config.ssao();
 		configTiledLightingImageLoadStore = config.imageLoadStore().get(true);
 		configOverrideSky = config.overrideSky();
 		configDetailDrawDistance = config.detailDrawDistance();
@@ -1996,6 +1945,8 @@ public class HdPlugin extends Plugin {
 							case KEY_LIGHTS:
 							case KEY_TILED_LIGHTING:
 							case KEY_IMAGE_LOAD_STORE:
+							case KEY_OIT:
+							case KEY_SSAO:
 							case KEY_NORMAL_MAPPING:
 							case KEY_PARALLAX_OCCLUSION_MAPPING:
 							case KEY_UI_SCALING_MODE:
@@ -2018,6 +1969,12 @@ public class HdPlugin extends Plugin {
 								recompilePrograms |= configReduceGlareIntensity != previousReduceGlareIntensity;
 								break;
 							case KEY_ANTI_ALIASING_MODE:
+								// The OIT depth merge shader reduces all MSAA samples with a
+								// compile-time loop bound, so changing the sample count requires
+								// recompiling the programs before the scene FBO is recreated
+								recompilePrograms = true;
+								recreateSceneFbo = true;
+								break;
 							case KEY_SCENE_RESOLUTION_SCALE:
 								recreateSceneFbo = true;
 								break;
@@ -2180,10 +2137,9 @@ public class HdPlugin extends Plugin {
 
 	@Subscribe(priority = -1) // Run after the low detail plugin
 	public void onBeforeRender(BeforeRender beforeRender) {
+		Utils.SKIP_GL_ERROR_CHECKS = !log.isDebugEnabled() || developerTools.isFrameTimingsOverlayEnabled();
 		if (handleShutdownRequest())
 			return;
-
-		SKIP_GL_ERROR_CHECKS = !log.isDebugEnabled() || developerTools.isFrameTimingsOverlayEnabled();
 
 		if (lastFrameTimeMillis > 0) {
 			deltaTimeMs = System.currentTimeMillis() - lastFrameTimeMillis;
@@ -2241,63 +2197,6 @@ public class HdPlugin extends Plugin {
 	@Subscribe
 	public void onFocusChanged(FocusChanged event) {
 		isClientInFocus = event.isFocused();
-	}
-
-	@SuppressWarnings("StatementWithEmptyBody")
-	public static void clearGLErrors() {
-		// @formatter:off
-		while (glGetError() != GL_NO_ERROR);
-		// @formatter:on
-	}
-
-	public static boolean checkGLErrors() {
-		return checkGLErrors(null);
-	}
-
-	public static boolean checkGLErrors(@Nullable Provider<String> contextProvider) {
-		if (SKIP_GL_ERROR_CHECKS)
-			return false;
-
-		boolean hasGLError = false;
-		String context = null;
-		while (true) {
-			int err = glGetError();
-			if (err == GL_NO_ERROR)
-				return hasGLError;
-
-			String errStr;
-			switch (err) {
-				case GL_INVALID_ENUM:
-					errStr = "INVALID_ENUM";
-					break;
-				case GL_INVALID_VALUE:
-					errStr = "INVALID_VALUE";
-					break;
-				case GL_STACK_OVERFLOW:
-					errStr = "STACK_OVERFLOW";
-					break;
-				case GL_STACK_UNDERFLOW:
-					errStr = "STACK_UNDERFLOW";
-					break;
-				case GL_INVALID_OPERATION:
-					errStr = "INVALID_OPERATION";
-					break;
-				case GL_INVALID_FRAMEBUFFER_OPERATION:
-					errStr = "INVALID_FRAMEBUFFER_OPERATION";
-					break;
-				default:
-					errStr = String.format("Error code: %d", err);
-					break;
-			}
-			if (contextProvider != null && context == null)
-				context = contextProvider.get();
-			if (context != null) {
-				log.debug("glGetError({}):", context, new Exception(errStr));
-			} else {
-				log.debug("GL error:", new Exception(errStr));
-			}
-			hasGLError = true;
-		}
 	}
 
 	private void displayUpdateMessage() {

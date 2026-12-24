@@ -54,6 +54,7 @@ import rs117.hd.config.ShadowDistance;
 import rs117.hd.config.ShadowFiltering;
 import rs117.hd.config.ShadowMode;
 import rs117.hd.config.ShadowResolution;
+import rs117.hd.config.SsaoMode;
 import rs117.hd.config.StarMode;
 import rs117.hd.config.TextureResolution;
 import rs117.hd.config.UIScalingMode;
@@ -1390,6 +1391,40 @@ public interface HdPluginConfig extends Config
 	)
 	String experimentalSettings = "experimentalSettings";
 
+	String KEY_OIT = "experimentalOIT";
+	@ConfigItem(
+		keyName = KEY_OIT,
+		name = "Use Order Independent Transparency",
+		description = "Uses a layered weighted OIT algorithm to render transparent surfaces without sorting.",
+		section = experimentalSettings
+	)
+	default boolean useOIT() {
+		return true;
+	}
+
+	String KEY_SSAO = "experimentalSsaoMode";
+	@ConfigItem(
+		keyName = KEY_SSAO,
+		name = "Ambient occlusion",
+		description =
+			"Darkens creases and corners using screen space ambient occlusion.<br>" +
+			"'Low' renders at half resolution, while 'Medium' and 'High' render at full resolution.",
+		section = experimentalSettings
+	)
+	default SsaoMode ssao() {
+		return SsaoMode.MEDIUM;
+	}
+
+	String KEY_FASTER_MODEL_HASHING = "experimentalFasterModelHashing";
+	@ConfigItem(
+		keyName = KEY_FASTER_MODEL_HASHING,
+		name = "Use faster model hashing",
+		description = "Should increase performance at the expense of potential graphical issues.",
+		section = experimentalSettings
+	)
+	default boolean fasterModelHashing() {
+		return true;
+	}
 
 	String KEY_PRESERVE_VANILLA_NORMALS = "experimentalPreserveVanillaNormals";
 	@ConfigItem(
