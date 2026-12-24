@@ -1447,6 +1447,64 @@ public interface HdPluginConfig extends Config
 		return false;
 	}
 
+	String KEY_DITHER_FADE_START = "experimentalDitherFadeStart";
+	@Range(min = 0, max = 25)
+	@ConfigItem(
+		keyName = KEY_DITHER_FADE_START,
+		name = "Dither fade start",
+		description = "Distance from the near plane where dither fading starts.",
+		section = experimentalSettings
+	)
+	default int ditherFadeStart() {
+		return 0;
+	}
+
+	String KEY_DITHER_FADE_WIDTH = "experimentalDitherFadeWidth";
+	@Range(min = 0, max = 25)
+	@ConfigItem(
+		keyName = KEY_DITHER_FADE_WIDTH,
+		name = "Dither fade width",
+		description = "Distance over which objects fade near the camera, Value of 0 will disable dither fading.",
+		section = experimentalSettings
+	)
+	default int ditherFadeWidth() {
+		return 15;
+	}
+
+	String KEY_DITHER_FADE_ROOFS = "experimentalDitherFadeRoofs";
+	@ConfigItem(
+		keyName = KEY_DITHER_FADE_ROOFS,
+		name = "Dither fade roofs",
+		description = "Fade roofs in and out instead of hiding them instantly. Requires dither fade to be enabled.",
+		section = experimentalSettings
+	)
+	default boolean ditherFadeRoofs() {
+		return false;
+	}
+
+	String KEY_DITHER_FADE_ROOF_DURATION = "experimentalDitherFadeRoofDuration";
+	@Units(Units.MILLISECONDS)
+	@ConfigItem(
+		keyName = KEY_DITHER_FADE_ROOF_DURATION,
+		name = "Roof fade duration",
+		description = "How long it takes for roofs to fade in or out. Set to 0 to fade instantly.",
+		section = experimentalSettings
+	)
+	default int ditherFadeRoofDuration() {
+		return 250;
+	}
+
+	String KEY_DITHER_FADE_ROOF_DELAY = "experimentalDitherFadeRoofDelay";
+	@Units(Units.MILLISECONDS)
+	@ConfigItem(
+		keyName = KEY_DITHER_FADE_ROOF_DELAY,
+		name = "Roof Fade Delay",
+		description = "How long it before roofs begin to fade in. Set to 0 to fade instantly.",
+		section = experimentalSettings
+	)
+	default int ditherFadeRoofDelay() {
+		return 500;
+	}
 
 	/*====== Technical settings ======*/
 

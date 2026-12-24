@@ -1,6 +1,5 @@
 package rs117.hd.utils.jobs;
 
-import java.util.ArrayDeque;
 import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -24,7 +23,6 @@ public final class Worker {
 	final JobSystem jobSystem;
 	final int workerIdx;
 	final ConcurrentLinkedDeque<JobHandle> localWorkQueue = new ConcurrentLinkedDeque<>();
-	final ArrayDeque<JobHandle> localStalledWork = new ArrayDeque<>();
 	final AtomicBoolean inflight = new AtomicBoolean();
 
 	boolean findNextStealTarget() {
@@ -50,7 +48,7 @@ public final class Worker {
 		pausedName = name + " [Paused]";
 		while (jobSystem.active) {
 			// Check local work queue
-			handle = (localStalledWork.isEmpty() ? localWorkQueue : localStalledWork).poll();
+			handle = localWorkQueue.poll();
 
 			long waitStart = handle == null ? System.nanoTime() : 0;
 			while (handle == null) {
@@ -73,7 +71,7 @@ public final class Worker {
 
 				if (handle == null) {
 					// Check if any work is in the main queue before attempting to steal again
-					handle = localStalledWork.isEmpty() ? jobSystem.workQueue.poll() : localStalledWork.poll();
+					handle = jobSystem.workQueue.poll();
 				}
 
 				if (handle == null && !findNextStealTarget() && System.nanoTime() - waitStart > SLEEP_TIME_NANOS) {
@@ -107,21 +105,14 @@ public final class Worker {
 	}
 
 	void processHandle() throws InterruptedException {
-		boolean requeued = false;
 		try {
 			workerHandleCancel();
 
 			if (handle.item != null) {
-				if (handle.item.canStart()) {
-					if (handle.setRunning(this)) {
-						inflight.set(true);
-						handle.item.onRun();
-						handle.item.ranToCompletion.set(true);
-					}
-				} else {
-					// Requeue into stalled work queue, since adding to ConcurrentLinkedDeque continuously is costly
-					localStalledWork.addLast(handle);
-					requeued = true;
+				if (handle.setRunning(this)) {
+					inflight.set(true);
+					handle.item.onRun();
+					handle.item.ranToCompletion.set(true);
 				}
 			}
 		} catch (InterruptedException e) {
@@ -135,12 +126,10 @@ public final class Worker {
 			handle.item.encounteredError.set(true);
 			handle.cancel(false);
 		} finally {
-			if (!requeued) {
-				if (handle.item != null && handle.item.wasCancelled.get())
-					handle.item.onCancel();
-				handle.setCompleted();
-				handle.worker = null;
-			}
+			if (handle.item != null && handle.item.wasCancelled.get())
+				handle.item.onCancel();
+			handle.setCompleted();
+			handle.worker = null;
 			handle = null;
 		}
 	}

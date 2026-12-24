@@ -37,9 +37,12 @@
 #include <uniforms/world_views.glsl>
 #include <uniforms/materials.glsl>
 #include <uniforms/water_types.glsl>
+#include <uniforms/displacement.glsl>
 
 #include MATERIAL_CONSTANTS
+#include ALLOW_DISCARD
 #include WATER_PASS
+#include DYNAMIC_MODEL
 
 uniform sampler2DArray textureArray;
 uniform sampler2D shadowMap;
@@ -58,6 +61,10 @@ flat in int fWorldViewId;
 flat in ivec3 fAlphaBiasHsl;
 flat in ivec3 fMaterialData;
 flat in ivec3 fTerrainData;
+
+#if ZONE_RENDERER && DITHER_FADE
+    flat in float fFade;
+#endif
 
 #if CENTROID_QUALIFIER
     // Prevent negative components due to MSAA
@@ -100,13 +107,46 @@ vec2 worldUvs(float scale) {
 #include <utils/water.glsl>
 
 void main() {
-    bool isTerrain = (fTerrainData[0] & 1) != 0;
+    bool isTerrain = DYNAMIC_MODEL == 0 && (fTerrainData[0] & 1) != 0;
     bool isSquashed = isWorldViewSquashed(fWorldViewId);
     #if LEGACY_BOAT_SILHOUETTES
         isSquashed = false;
     #endif
 
     vec3 downDir = vec3(0, -1, 0);
+    float alphaFrac = 1.0;
+
+    #if ZONE_RENDERER
+        float viewZ = 1.0 - gl_FragCoord.z;
+        #if DITHER_FADE
+            bool ditherFading = fFade > 0.0 || viewZ < uboGlobal.nearPlaneDitherStart + uboGlobal.nearPlaneDitherWidth;
+        #else
+            bool ditherFading = false;
+        #endif
+        #if ALLOW_DISCARD && DITHER_FADE
+            // Culling is disabled for this program so that dither fading geometry shows its backfaces
+            if (viewZ > uboGlobal.nearPlaneDitherStart + uboGlobal.nearPlaneDitherWidth && !gl_FrontFacing)
+                discard;
+        #endif
+    #endif
+
+    #if ZONE_RENDERER && DITHER_FADE
+        if (ditherFading) {
+            float nearPlaneFade = 1.0 - saturate((viewZ - uboGlobal.nearPlaneDitherStart) / max(uboGlobal.nearPlaneDitherWidth, 0.0001));
+            float fadeAmount = mix(nearPlaneFade, fFade, saturate(fFade));
+            float threshold = smoothstep(0.0, 1.0, pow(fadeAmount, 1.35));
+            float noise = interleavedGradientNoise(gl_FragCoord.xy);
+
+            if (noise < threshold) {
+                #if ALLOW_DISCARD
+                    discard;
+                #else
+                    alphaFrac = 0.0;
+                #endif
+            }
+        }
+    #endif
+
     // View & light directions are from the fragment to the camera/light
     vec3 viewDir = normalize(uboGlobal.cameraPos - IN.position);
     vec3 flatNormal = normalize(cross(dFdx(IN.position), dFdy(IN.position)));
@@ -612,6 +652,7 @@ void main() {
 
     outputColor.rgb = applyColorAdjustments(outputColor.rgb);
     outputColor.rgb = applyOutputCorrection(outputColor.rgb);
+    outputColor.a *= alphaFrac;
 
     FragColor = outputColor;
 }
