@@ -44,76 +44,82 @@ public class GamevalManager {
 	private final HashSet<Handle> handles = new HashSet<>();
 	private long clearTime = 0;
 
-	private static boolean loaded = false;
-	private static final Map<String, Map<String, Integer>> GAMEVALS = new HashMap<>();
-
-	static {
-		clearGamevals();
-	}
-
-	private static void clearGamevals() {
-		GAMEVALS.put(NPC_KEY, Collections.emptyMap());
-		GAMEVALS.put(OBJECT_KEY, Collections.emptyMap());
-		GAMEVALS.put(ANIM_KEY, Collections.emptyMap());
-		GAMEVALS.put(SPOTANIM_KEY, Collections.emptyMap());
-		GAMEVALS.put(VARBIT_KEY, Collections.emptyMap());
-		GAMEVALS.put(VARP_KEY, Collections.emptyMap());
-		loaded = false;
-	}
+	private static final Object LOCK = new Object();
+	private static final Map<String, Map<String, Integer>> EMPTY_GAMEVALS = Map.of(
+		NPC_KEY, Collections.emptyMap(),
+		OBJECT_KEY, Collections.emptyMap(),
+		ANIM_KEY, Collections.emptyMap(),
+		SPOTANIM_KEY, Collections.emptyMap(),
+		VARBIT_KEY, Collections.emptyMap(),
+		VARP_KEY, Collections.emptyMap()
+	);
+	private static volatile Map<String, Map<String, Integer>> GAMEVALS = EMPTY_GAMEVALS;
 
 	public void startUp() throws IOException {
 		fileWatcher = GAMEVAL_PATH.watch((path, first) -> loadGamevals());
-	}
-
-	public void update() {
-		if (!loaded || clearTime == 0 || System.currentTimeMillis() < clearTime)
-			return;
-
-		log.debug("Clearing gameval mappings");
-		clearGamevals();
-		clearTime = 0;
-	}
-
-	private void loadGamevals() {
-		try {
-			Map<String, Map<String, Integer>> gamevals = plugin.getGson()
-				.fromJson(GAMEVAL_PATH.toReader(), new TypeToken<Map<String, Map<String, Integer>>>() {}.getType());
-			GAMEVALS.replaceAll((k, v) -> gamevals.getOrDefault(k, Collections.emptyMap()));
-			loaded = true;
-			log.debug("Loaded gameval mappings");
-		} catch (IOException ex) {
-			log.error("Failed to load gamevals:", ex);
-		}
-	}
-
-	public Handle obtainHandle() {
-		if (!loaded)
-			loadGamevals();
-		Handle handle = new Handle();
-		handles.add(handle);
-		clearTime = 0; // Clear the clearTime since we've requeued the handle
-		return handle;
 	}
 
 	public void shutDown() {
 		if (fileWatcher != null)
 			fileWatcher.unregister();
 		fileWatcher = null;
-		clearGamevals();
+		synchronized (LOCK) {
+			GAMEVALS = EMPTY_GAMEVALS;
+			clearTime = 0;
+		}
 	}
 
-	private String getName(String key, int id) {
-		if (!loaded)
+	public void update() {
+		synchronized (LOCK) {
+			if (!handles.isEmpty() || clearTime == 0 || System.currentTimeMillis() < clearTime)
+				return;
+
+			log.debug("Clearing gameval mappings");
+			GAMEVALS = EMPTY_GAMEVALS;
+			clearTime = 0;
+		}
+	}
+
+	private void loadGamevals() {
+		synchronized (LOCK) {
+			try (var reader = GAMEVAL_PATH.toReader()) {
+				Map<String, Map<String, Integer>> gamevals = plugin.getGson()
+					.fromJson(reader, new TypeToken<Map<String, Map<String, Integer>>>() {}.getType());
+				var snapshot = new HashMap<>(EMPTY_GAMEVALS);
+				snapshot.replaceAll((k, v) -> Map.copyOf(gamevals.getOrDefault(k, Collections.emptyMap())));
+				GAMEVALS = Map.copyOf(snapshot);
+				queueClearIfUnused();
+				log.debug("Loaded gameval mappings");
+			} catch (IOException ex) {
+				log.error("Failed to load gamevals:", ex);
+			}
+		}
+	}
+
+	private void queueClearIfUnused() {
+		clearTime = handles.isEmpty() ? System.currentTimeMillis() + 10000 : 0;
+	}
+
+	public Handle obtainHandle() {
+		synchronized (LOCK) {
+			if (GAMEVALS == EMPTY_GAMEVALS)
+				loadGamevals();
+			Handle handle = new Handle(GAMEVALS);
+			handles.add(handle);
+			clearTime = 0;
+			return handle;
+		}
+	}
+
+	private static String getName(Map<String, Map<String, Integer>> snapshot, String key, int id) {
+		if (snapshot == EMPTY_GAMEVALS)
 			log.warn("Gamevals not loaded yet, will fail to resolve name.");
 
-		return GAMEVALS
-			.get(key)
-			.entrySet()
-			.stream()
-			.filter(e -> e.getValue() == id)
-			.map(Map.Entry::getKey)
-			.findFirst()
-			.orElse(null);
+		for (var entry : snapshot.get(key).entrySet())
+			if (entry.getValue() == id)
+				return entry.getKey();
+
+		return null;
 	}
 
 	@Slf4j
@@ -123,7 +129,8 @@ public class GamevalManager {
 
 		@Override
 		public HashSet<Integer> read(JsonReader in) throws IOException {
-			var map = GAMEVALS.get(key);
+			var snapshot = GAMEVALS;
+			var map = snapshot.get(key);
 			HashSet<Integer> result = new HashSet<>();
 
 			in.beginArray();
@@ -142,7 +149,7 @@ public class GamevalManager {
 						Integer id = map.get(name);
 						if (id == null) {
 							String suggestion = "";
-							for (var gamevalMapEntry : GAMEVALS.entrySet()) {
+							for (var gamevalMapEntry : snapshot.entrySet()) {
 								if (gamevalMapEntry.getValue().get(name) != null) {
 									suggestion = String.format(", did you mean to match %s?", gamevalMapEntry.getKey());
 									break;
@@ -232,29 +239,32 @@ public class GamevalManager {
 		}
 	}
 
+	@RequiredArgsConstructor
 	public class Handle implements AutoCloseable {
+		private final Map<String, Map<String, Integer>> snapshot;
+
 		public Map<String, Integer> getNpcs() {
-			return GAMEVALS.get(NPC_KEY);
+			return snapshot.get(NPC_KEY);
 		}
 
 		public Map<String, Integer> getObjects() {
-			return GAMEVALS.get(OBJECT_KEY);
+			return snapshot.get(OBJECT_KEY);
 		}
 
 		public Map<String, Integer> getAnims() {
-			return GAMEVALS.get(ANIM_KEY);
+			return snapshot.get(ANIM_KEY);
 		}
 
 		public Map<String, Integer> getSpotanims() {
-			return GAMEVALS.get(SPOTANIM_KEY);
+			return snapshot.get(SPOTANIM_KEY);
 		}
 
 		public Map<String, Integer> getVarbits() {
-			return GAMEVALS.get(VARBIT_KEY);
+			return snapshot.get(VARBIT_KEY);
 		}
 
 		public Map<String, Integer> getVarps() {
-			return GAMEVALS.get(VARP_KEY);
+			return snapshot.get(VARP_KEY);
 		}
 
 		public int getNpcId(String name) {
@@ -282,34 +292,35 @@ public class GamevalManager {
 		}
 
 		public String getNpcName(int id) {
-			return getName(NPC_KEY, id);
+			return getName(snapshot, NPC_KEY, id);
 		}
 
 		public String getObjectName(int id) {
-			return getName(OBJECT_KEY, id);
+			return getName(snapshot, OBJECT_KEY, id);
 		}
 
 		public String getAnimName(int id) {
-			return getName(ANIM_KEY, id);
+			return getName(snapshot, ANIM_KEY, id);
 		}
 
 		public String getSpotanimName(int id) {
-			return getName(SPOTANIM_KEY, id);
+			return getName(snapshot, SPOTANIM_KEY, id);
 		}
 
 		public String getVarbitName(int id) {
-			return getName(VARBIT_KEY, id);
+			return getName(snapshot, VARBIT_KEY, id);
 		}
 
 		public String getVarpName(int id) {
-			return getName(VARP_KEY, id);
+			return getName(snapshot, VARP_KEY, id);
 		}
 
 		@Override
 		public void close() {
-			handles.remove(this);
-			if (handles.isEmpty())
-				clearTime = System.currentTimeMillis() + 10000; // Set the clear time to 10 seconds from now
+			synchronized (LOCK) {
+				handles.remove(this);
+				queueClearIfUnused();
+			}
 		}
 	}
 }
