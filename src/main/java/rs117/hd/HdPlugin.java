@@ -732,6 +732,7 @@ public class HdPlugin extends Plugin {
 					}
 				}
 
+				vars.update();
 				updateCachedConfigs();
 				developerTools.activate();
 
@@ -1988,9 +1989,14 @@ public class HdPlugin extends Plugin {
 								return;
 							case KEY_SEASONAL_THEME:
 							case KEY_SEASONAL_HEMISPHERE:
+							case KEY_SEASONAL_FOLIAGE:
 							case KEY_GROUND_BLENDING:
 							case KEY_GROUND_TEXTURES:
+							case KEY_MODEL_TEXTURES:
+							case KEY_INFERNAL_CAPE:
 								reloadTileOverrides = true;
+								reloadModelOverrides = true;
+								reloadEnvironments = true;
 								break;
 							case KEY_COLOR_FILTER:
 								if (configColorFilter == ColorFilter.NONE || configColorFilterPrevious == ColorFilter.NONE)
@@ -2246,6 +2252,7 @@ public class HdPlugin extends Plugin {
 		if (ctx != null)
 			ctx.scene.setMinLevel(ctx.isInChambersOfXeric ? client.getPlane() : ctx.scene.getMinLevel());
 
+		vars.update();
 		gamevalManager.update();
 		DestructibleHandler.flushPendingDestruction();
 	}

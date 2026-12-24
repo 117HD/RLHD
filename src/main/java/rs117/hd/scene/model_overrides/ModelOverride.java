@@ -22,6 +22,8 @@ import rs117.hd.config.VanillaShadowMode;
 import rs117.hd.scene.GamevalManager;
 import rs117.hd.scene.areas.AABB;
 import rs117.hd.scene.materials.Material;
+import rs117.hd.utils.ExpressionParser;
+import rs117.hd.utils.ExpressionPredicate;
 import rs117.hd.utils.Props;
 
 import static net.runelite.api.Perspective.*;
@@ -46,6 +48,8 @@ public class ModelOverride
 	public String description = "UNKNOWN";
 
 	// When, where or what the override should apply to
+	@JsonAdapter(ExpressionParser.PredicateAdapter.class)
+	public ExpressionPredicate condition = ExpressionPredicate.TRUE;
 	public SeasonalTheme seasonalTheme;
 	@JsonAdapter(AABB.ArrayAdapter.class)
 	public AABB[] areas = {};
@@ -147,6 +151,10 @@ public class ModelOverride
 	}
 
 	public void normalize(HdPlugin plugin) {
+		if (condition == null)
+			condition = ExpressionPredicate.TRUE;
+		if (seasonalTheme != null && seasonalTheme != plugin.configSeasonalTheme)
+			condition = ExpressionPredicate.FALSE;
 		// Ensure there are no nulls in case of invalid configuration during development
 		if (material == null) {
 			if (Props.DEVELOPMENT)
@@ -246,6 +254,8 @@ public class ModelOverride
 			for (var entry : materialOverrides.entrySet()) {
 				var override = entry.getValue();
 				override.normalize(plugin);
+				if (!override.condition.test(plugin.vars))
+					continue;
 				if (disableTextures && override.modifiesVanillaTexture)
 					continue;
 				mightHaveTransparency |= override.mightHaveTransparency;
@@ -258,12 +268,18 @@ public class ModelOverride
 		}
 
 		if (colorOverrides != null) {
-			for (var override : colorOverrides) {
+			int count = 0;
+			for (int i = 0; i < colorOverrides.length; i++) {
+				var override = colorOverrides[i];
 				override.normalize(plugin);
+				if (!override.condition.test(plugin.vars))
+					continue;
 				mightHaveTransparency |= override.mightHaveTransparency;
 				mightBeDoubleSided |= override.mightBeDoubleSided;
 				override.ahslCondition = parseAhslConditions(override.colors);
+				colorOverrides[count++] = override;
 			}
+			colorOverrides = Arrays.copyOf(colorOverrides, count);
 		}
 
 		if (uvOrientationX == 0)
@@ -292,10 +308,20 @@ public class ModelOverride
 			if (faceOverrides == null) {
 				var resolved = new ModelOverride[256];
 				int faceCount = 0;
-				for (var override : materials) {
-					if (override == null || override.faces == null)
+				int count = 0;
+				for (int i = 0; i < materials.length; i++) {
+					var override = materials[i];
+					if (override == null)
+						continue;
+
+					var faces = override.faces;
+					override.normalize(plugin);
+					if (!override.condition.test(plugin.vars))
+						continue;
+
+					if (faces == null)
 						throw new IllegalArgumentException("Custom material overrides must specify faces");
-					for (var range : override.faces) {
+					for (var range : faces) {
 						if (range == null || !range.isJsonPrimitive())
 							throw new IllegalArgumentException("Invalid custom face range: " + range);
 						String[] ends = range.getAsString().split("-", -1);
@@ -312,7 +338,9 @@ public class ModelOverride
 							resolved[face] = override;
 						}
 					}
+					materials[count++] = override;
 				}
+				materials = Arrays.copyOf(materials, count);
 				faceOverrides = Arrays.copyOf(resolved, faceCount);
 				for (int face = 0; face < faceOverrides.length; face++)
 					if (faceOverrides[face] == null)
@@ -345,6 +373,7 @@ public class ModelOverride
 	public ModelOverride copy() {
 		var copy = new ModelOverride(
 			description,
+			condition,
 			seasonalTheme,
 			areas,
 			npcIds,
