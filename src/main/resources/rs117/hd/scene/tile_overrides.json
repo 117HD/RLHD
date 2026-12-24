@@ -11840,6 +11840,100 @@
     "forced": true
   },
   {
+    "name": "POH_INDOORS_GRASS",
+    "groundMaterial": "OVERWORLD_GRASS_1",
+    "maxLightness": 55,
+    "blended": false
+  },
+  {
+    "name": "POH_INDOORS_DIRT",
+    "groundMaterial": "DIRT",
+    "maxLightness": 55,
+    "blended": false
+  },
+  {
+    "name": "POH_INDOORS_SAND",
+    "groundMaterial": "SAND",
+    "maxLightness": 57,
+    "blended": false
+  },
+  {
+    "name": "POH_INDOORS_GRUNGE",
+    "groundMaterial": "GRUNGE",
+    "blended": false
+  },
+  {
+    "name": "POH_INDOORS_COMPLEX_TILES",
+    "area": "PLAYER_OWNED_HOUSE_INDOORS",
+    "overlayIds": [
+      326
+    ],
+    "underlayIds": [
+      5,
+      8,
+      10,
+      12,
+      13,
+      17,
+      25,
+      26,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      75,
+      77,
+      93,
+      92,
+      94,
+      96,
+      97,
+      98,
+      112,
+      113,
+      125,
+      141,
+      143,
+      144
+    ],
+    "replacements": {
+      "POH_INDOORS_GRUNGE": "blendingColors && (s == 0 || h <= 10 && s < 2)",
+      "POH_INDOORS_SAND": "h == 8 && s == 4 && l >= 71 || h == 8 && s == 3 && l >= 48",
+      "POH_INDOORS_GRASS": [
+        "h >= 11 && s == 1",
+        "h == 9 && s == 2",
+        "h == 9 && s == 3 && l >= 49",
+        "h >= 9 && s >= 4",
+        "h == 9 && l <= 38",
+        "h >= 10 && s >= 2",
+        "h == 8 && s == 5 && l >= 20",
+        "h == 8 && s >= 6 && l >= 20"
+      ],
+      "POH_INDOORS_DIRT": true
+    }
+  },
+  {
     "name": "TAG - Areas - END"
   },
   {
