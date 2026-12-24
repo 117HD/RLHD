@@ -3353,6 +3353,16 @@
     }
   },
   {
+    "area": "VARROCK_XMAS_ENVIRONMENT",
+    "ambientColor": "#6fb0ff",
+    "ambientStrength": 2,
+    "directionalColor": "#f4e5c9",
+    "directionalStrength": 2,
+    "fogColor": "#B8C4DD",
+    "fogDepth": 25,
+    "condition": "(YEAR == 2026 && MONTH == 12 && DAY >= 16) || (YEAR == 2027 && MONTH == 1 && DAY <= 13)"
+  },
+  {
     "key": "OVERWORLD",
     "area": "OVERWORLD",
     "ambientColor": "#97baff",
