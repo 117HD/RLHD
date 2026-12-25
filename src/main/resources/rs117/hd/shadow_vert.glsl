@@ -151,15 +151,7 @@ layout (location = 0) in vec3 vPosition;
         int shouldCastShadow = isShadowDisabled ? 0 : 1;
 
         vec3 worldPosition = sceneOffset + vPosition;
-        if (worldViewIdx != -1 && !isShadowDisabled) {
-            mat4x3 worldViewProjection = mat4x3(getWorldViewProjection(worldViewIdx));
-            worldPosition = worldViewProjection * vec4(worldPosition, 1.0);
-        }
-
-        #if TERRAIN_ONLY_PASS
-            if (!isShadowDisabled)
-                worldPosition += vNormal.xyz * 0.0002 * (windingReversed ? 1 : -1);
-        #else
+        #if !TERRAIN_ONLY_PASS
             if (modelIdx > 0 && isDisplacementEnabled(materialData)) {
                 ObjectWindSample windSample = computeWindSample(modelData.position, modelData.height);
                 worldPosition += applyWindDisplacementVertex(
@@ -171,6 +163,16 @@ layout (location = 0) in vec3 vPosition;
                     vNormal.xyz
                 );
             }
+        #endif
+
+        if (worldViewIdx != -1 && !isShadowDisabled) {
+            mat4x3 worldViewProjection = mat4x3(getWorldViewProjection(worldViewIdx));
+            worldPosition = worldViewProjection * vec4(worldPosition, 1.0);
+        }
+
+        #if TERRAIN_ONLY_PASS
+            if (!isShadowDisabled)
+                worldPosition += vNormal.xyz * 0.0002 * (windingReversed ? 1 : -1);
         #endif
 
         vec4 clipPosition = uboGlobal.lightProjectionMatrix * vec4(worldPosition, shouldCastShadow);
