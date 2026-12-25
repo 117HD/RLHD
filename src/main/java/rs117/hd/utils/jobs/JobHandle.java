@@ -267,7 +267,12 @@ final class JobHandle extends AbstractQueuedSynchronizer {
 			item.encounteredError.set(true);
 			cancel(false);
 		} finally {
-			setCompleted();
+			try {
+				if (item.wasCancelled.get())
+					item.onCancel();
+			} finally {
+				setCompleted();
+			}
 		}
 
 		return true;
