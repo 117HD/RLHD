@@ -73,7 +73,7 @@ public class DisplacementManager {
 			addCharacterPosition(lp.getX(), lp.getY(), (int) (LOCAL_TILE_SIZE * 1.33f), 1.0f);
 	}
 
-	public void addCharacterPosition(Scene scene, int x, int z, Renderable renderable, Model m) {
+	public synchronized void addCharacterPosition(Scene scene, int x, int z, Renderable renderable, Model m) {
 		if (!plugin.configCharacterDisplacement)
 			return;
 
@@ -107,7 +107,7 @@ public class DisplacementManager {
 		}
 	}
 
-	public void addCharacterPosition(int localX, int localZ, int modelRadius, float strength) {
+	public synchronized void addCharacterPosition(int localX, int localZ, int modelRadius, float strength) {
 		if (!plugin.configCharacterDisplacement)
 			return;
 
@@ -148,7 +148,7 @@ public class DisplacementManager {
 			frameTimer.end(Timer.CHARACTER_DISPLACEMENT);
 	}
 
-	public void writeCharacterPositions(Property[] characterPositions, Property characterPositionCount) {
+	public synchronized void writeCharacterPositions(Property[] characterPositions, Property characterPositionCount) {
 		final int count = min(writtenCharacterPositions, characterPositions.length);
 		characterPositionCount.set(count);
 		writtenCharacterPositions = 0;
