@@ -20733,10 +20733,51 @@
     "colorOverrides": [
       {
         "description": "Pipe",
-        "colors": "h == 10",
+        "colors": "h == 0",
         "baseMaterial": "METALLIC_1_LIGHT_SEMIGLOSS",
         "uvType": "BOX",
-        "uvScale": 0.6
+        "uvScale": 0.25
+      }
+    ]
+  },
+  {
+    "description": "ROUNDED_CAVE_WALLS_WITH_PIPE_TAVERLEY_EAST",
+    "baseMaterial": "GRUNGE_1",
+    "minLightness": 9,
+    "shiftLightness": 10,
+    "maxLightness": 26,
+    "areas": [ "TAVERLEY_DUNGEON_PIPE_FIX_EAST" ],
+    "uvType": "BOX",
+    "objectIds": [
+      "TAVERLY_DUNGEON_PIPE_SC"
+    ],
+    "colorOverrides": [
+      {
+        "description": "Pipe",
+        "colors": "h == 0",
+        "baseMaterial": "METALLIC_1_LIGHT_SEMIGLOSS",
+        "uvType": "BOX",
+        "uvScale": 0.25
+      }
+    ]
+  },
+  {
+    "description": "ROUNDED_CAVE_WALLS_WITH_PIPE_TAVERLEY_WEST",
+    "baseMaterial": "GRUNGE_1",
+    "maxLightness": 25,
+    "minLightness": 22,
+    "areas": [ "TAVERLEY_DUNGEON_PIPE_FIX_WEST" ],
+    "uvType": "BOX",
+    "objectIds": [
+      "TAVERLY_DUNGEON_PIPE_SC"
+    ],
+    "colorOverrides": [
+      {
+        "description": "Pipe",
+        "colors": "h == 0",
+        "baseMaterial": "METALLIC_1_LIGHT_SEMIGLOSS",
+        "uvType": "BOX",
+        "uvScale": 0.25
       }
     ]
   },

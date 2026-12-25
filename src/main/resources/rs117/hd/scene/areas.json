@@ -10536,6 +10536,18 @@
     ]
   },
   {
+    "name": "TAVERLEY_DUNGEON_PIPE_FIX_EAST",
+    "aabbs": [
+      [ 2890, 9799, 2891, 9799 ]
+    ]
+  },
+  {
+    "name": "TAVERLEY_DUNGEON_PIPE_FIX_WEST",
+    "aabbs": [
+      [ 2887, 9799, 2888, 9799 ]
+    ]
+  },
+  {
     "name": "TAVERLEY_DUNGEON_GRAVEL",
     "aabbs": [
       [ 2948, 9769, 2971, 9799 ],
