@@ -105,7 +105,7 @@ layout (location = 0) in vec3 vPosition;
             if (modelIdx > 0) {
                 modelData = getModelData(modelIdx);
                 #if DITHER_FADE
-                    fade = modelData.fade;
+                    fade = max(modelData.fade, fade);
                 #endif
                 if (isModelDynamic(modelData)) {
                     worldViewIdx = modelData.worldViewIdx;
