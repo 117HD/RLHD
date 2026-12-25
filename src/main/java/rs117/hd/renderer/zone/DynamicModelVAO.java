@@ -1,6 +1,5 @@
 package rs117.hd.renderer.zone;
 
-import java.nio.IntBuffer;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import lombok.Getter;
@@ -120,11 +119,7 @@ public class DynamicModelVAO implements Destructible {
 		// Build stub metadata
 		stubMetadata.initialize(METADATA_NUM_BYTES);
 		try (MemoryStack stack = MemoryStack.stackPush()) {
-			int intsCount = METADATA_NUM_INTS;
-			IntBuffer buf = stack.mallocInt(intsCount);
-			for (int i = 0; i < intsCount; i++)
-				buf.put(0);
-			stubMetadata.upload(buf);
+			stubMetadata.upload(stack.callocInt(METADATA_NUM_INTS));
 		}
 
 		bindRenderVAO();
@@ -208,6 +203,7 @@ public class DynamicModelVAO implements Destructible {
 		vboStaging.destroy();
 		tboF.destroy();
 		tboM.destroy();
+		stubMetadata.destroy();
 
 		if (vao != 0)
 			glDeleteVertexArrays(vao);
