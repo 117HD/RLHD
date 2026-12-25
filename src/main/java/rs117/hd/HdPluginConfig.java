@@ -606,7 +606,7 @@ public interface HdPluginConfig extends Config
 	@ConfigItem(
 		keyName = KEY_NON_COMBAT_SPELL_LIGHTS,
 		name = "Non-combat spell lights",
-		description = "Adds dynamic lights to non-combat spells, such as alchemy and superheat.",
+		description = "Adds dynamic lights to non-combat spells, such as alchemy and superheat item.",
 		position = 5,
 		section = lightingSettings
 	)
