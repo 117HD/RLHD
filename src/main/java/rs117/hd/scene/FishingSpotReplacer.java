@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import javax.annotation.Nullable;
 import javax.inject.Inject;
 import net.runelite.api.*;
 import net.runelite.api.events.*;
@@ -67,7 +68,12 @@ public class FishingSpotReplacer {
 		npcIndexToModel.clear();
 	}
 
+	@Nullable
 	public ModelOverride getModelOverride() {
+		// Vanilla+ shows the vanilla fishing spots, since there are no 117 HD water surfaces to hide them beneath
+		if (plugin.configVanillaPlus)
+			return null;
+
 		ModelOverride override = new ModelOverride();
 		override.hide = true;
 		override.npcIds = NPC_IDS;
@@ -76,7 +82,7 @@ public class FishingSpotReplacer {
 
 	public void update() {
 		var sceneContext = plugin.getSceneContext();
-		if (sceneContext == null)
+		if (sceneContext == null || plugin.configVanillaPlus)
 			return;
 
 		frameTimer.begin(Timer.REPLACE_FISHING_SPOTS);
@@ -111,7 +117,7 @@ public class FishingSpotReplacer {
 	public void onNpcSpawned(NpcSpawned npcSpawned) {
 		var sceneContext = plugin.getSceneContext();
 		var npc = npcSpawned.getNpc();
-		if (sceneContext != null && NPC_IDS.contains(npc.getId()))
+		if (sceneContext != null && !plugin.configVanillaPlus && NPC_IDS.contains(npc.getId()))
 			spawnFishingSpot(sceneContext, npc);
 	}
 

@@ -99,6 +99,21 @@ vec2 worldUvs(float scale) {
 
 #include <utils/water.glsl>
 
+#if VANILLA_PLUS
+// Color a vertex like RuneLite's GPU plugin does, returning sRGB. The in-game brightness is applied to the color,
+// or to the texture for textured faces, which are only shaded by the lightness of the vertex.
+vec4 getVanillaColor(Material material, int colorMap, float lightness, vec4 baseColor, vec4 texColor) {
+    vec3 brightness = vec3(uboGlobal.vanillaBrightness);
+    if (colorMap == -1)
+        return vec4(pow(linearToSrgb(baseColor.rgb), brightness), baseColor.a);
+
+    vec3 texRgb = pow(linearToSrgb(texColor.rgb), brightness);
+    if (getMaterialShouldOverrideBaseColor(material))
+        return vec4(texRgb, texColor.a);
+    return vec4(texRgb * lightness, min(texColor.a, baseColor.a));
+}
+#endif
+
 void main() {
     bool isTerrain = (fTerrainData[0] & 1) != 0;
     bool isSquashed = isWorldViewSquashed(fWorldViewId);
@@ -288,6 +303,14 @@ void main() {
         texColor2.rgb *= material2.brightness;
         texColor3.rgb *= material3.brightness;
 
+        #if VANILLA_PLUS
+        // Interpolate colors in sRGB like the GPU plugin, without splitting overlay and underlay vertices
+        outputColor =
+            getVanillaColor(material1, colorMap1, hsl1.z / 127, baseColor1, texColor1) * fTexBlend.x +
+            getVanillaColor(material2, colorMap2, hsl2.z / 127, baseColor2, texColor2) * fTexBlend.y +
+            getVanillaColor(material3, colorMap3, hsl3.z / 127, baseColor3, texColor3) * fTexBlend.z;
+        outputColor.rgb = srgbToLinear(outputColor.rgb);
+        #else
         ivec3 isOverlay = ivec3(
             fMaterialData[0] >> MATERIAL_FLAG_IS_OVERLAY & 1,
             fMaterialData[1] >> MATERIAL_FLAG_IS_OVERLAY & 1,
@@ -354,6 +377,7 @@ void main() {
         }
 
         outputColor = mix(underlayColor, overlayColor, overlayMix);
+        #endif
 
         // normals
         vec3 normals;
@@ -527,7 +551,10 @@ void main() {
             outputColor.rgb = srgbToLinear(outputColor.rgb);
         #endif
 
+        #if !VANILLA_PLUS
+        // Vanilla+ relies solely on the shading baked into vertex colors by the game
         outputColor.rgb *= mix(compositeLight, vec3(1), unlit);
+        #endif
 
         if (uboGlobal.voidShader && getMaterialIsVoidShader(material1)) {
             float density = material1.textureScale.x;

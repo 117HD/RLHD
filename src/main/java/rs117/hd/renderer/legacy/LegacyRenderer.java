@@ -1030,7 +1030,7 @@ public class LegacyRenderer implements Renderer {
 			Environment env = environmentManager.getCurrentEnvironment();
 
 			float fogDepth = 0;
-			switch (config.fogDepthMode()) {
+			switch (plugin.configFogDepthMode) {
 				case USER_DEFINED:
 					fogDepth = config.fogDepth();
 					break;
@@ -1055,6 +1055,7 @@ public class LegacyRenderer implements Renderer {
 			plugin.uboGlobal.glareIntensity.set(config.glareIntensity() / 100f);
 
 			plugin.uboGlobal.gammaCorrection.set(plugin.getGammaCorrection());
+			plugin.uboGlobal.vanillaBrightness.set(plugin.getVanillaBrightness());
 
 			plugin.uboGlobal.underglowStrength.set(env.underglowStrength);
 			plugin.uboGlobal.underglowColor.set(env.getUnderglowColor());

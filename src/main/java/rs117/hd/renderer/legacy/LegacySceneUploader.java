@@ -653,8 +653,8 @@ public class LegacySceneUploader {
 			if (waterType == WaterType.NONE) {
 				if (textureId != -1) {
 					var material = materialManager.fromVanillaTexture(textureId);
-					// Disable tile overrides for newly introduced vanilla textures
-					if (material.isFallbackVanillaMaterial)
+					// Disable tile overrides for newly introduced vanilla textures, and for water in Vanilla+
+					if (material.isFallbackVanillaMaterial || proceduralGenerator.isVanillaPlusWater(textureId))
 						override = NONE;
 					swMaterial = seMaterial = neMaterial = nwMaterial = material;
 				}
@@ -1014,8 +1014,8 @@ public class LegacySceneUploader {
 				if (waterType == WaterType.NONE) {
 					if (textureId != -1) {
 						var material = materialManager.fromVanillaTexture(textureId);
-						// Disable tile overrides for newly introduced vanilla textures
-						if (material.isFallbackVanillaMaterial)
+						// Disable tile overrides for newly introduced vanilla textures, and for water in Vanilla+
+						if (material.isFallbackVanillaMaterial || proceduralGenerator.isVanillaPlusWater(textureId))
 							override = NONE;
 						materialA = materialB = materialC = material;
 					}
