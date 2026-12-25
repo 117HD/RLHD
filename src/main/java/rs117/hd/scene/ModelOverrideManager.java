@@ -54,62 +54,67 @@ public class ModelOverrideManager {
 	private FileWatcher.UnregisterCallback fileWatcher;
 
 	public void startUp() {
-		fileWatcher = MODEL_OVERRIDES_PATH.watch((path, first) -> clientThread.invoke(() -> {
-			try (var gamevals = gamevalManager.obtainHandle()) {
-				sceneManager.getLoadingLock().lock();
-				sceneManager.completeAllStreaming();
+		fileWatcher = MODEL_OVERRIDES_PATH.watch((path, first) -> {
+			gamevalManager.loadGamevals();
+			clientThread.invoke(() -> {
+				try (var gamevals = gamevalManager.obtainHandle()) {
+					sceneManager.getLoadingLock().lock();
+					sceneManager.completeAllStreaming();
 
-				ModelOverride[] parsedOverrides = path.loadJson(plugin.getGson(), ModelOverride[].class);
-				if (parsedOverrides == null)
-					throw new IOException("Empty or invalid: " + path);
+					ModelOverride[] parsedOverrides = path.loadJson(plugin.getGson(), ModelOverride[].class);
+					if (parsedOverrides == null)
+						throw new IOException("Empty or invalid: " + path);
 
-				modelOverrides.clear();
-				for (ModelOverride override : parsedOverrides) {
-					// Ignore trailing commas in the JSON
-					if (override == null)
-						continue;
-					try {
-						override.normalize(plugin);
-					} catch (Exception ex) {
-						log.error("Invalid model override '{}':", override.description, ex);
-						continue;
+					modelOverrides.clear();
+					for (ModelOverride override : parsedOverrides) {
+						// Ignore trailing commas in the JSON
+						if (override == null)
+							continue;
+						try {
+							override.normalize(plugin);
+							if (!override.condition.test(plugin.vars))
+								continue;
+						} catch (Exception ex) {
+							log.error("Invalid model override '{}':", override.description, ex);
+							continue;
+						}
+
+						addOverride(override, gamevals);
+
+						if (override.hideInAreas.length > 0) {
+							var hider = override.copy();
+							hider.hide = true;
+							hider.areas = override.hideInAreas;
+							addOverride(hider, gamevals);
+						}
 					}
 
-					addOverride(override, gamevals);
+					addOverride(fishingSpotReplacer.getModelOverride(), gamevals);
+					addSailingCullingOverrides(gamevals);
 
-					if (override.hideInAreas.length > 0) {
-						var hider = override.copy();
-						hider.hide = true;
-						hider.areas = override.hideInAreas;
-						addOverride(hider, gamevals);
+					detailCullingBlacklist.clear();
+					for (var entry : modelOverrides) {
+						final ModelOverride override = entry.getValue();
+						if (entry.getValue().disableDetailCulling)
+							detailCullingBlacklist.add(entry.getKey());
+						override.clearIds();
 					}
+
+					log.debug("Loaded {} model overrides", modelOverrides.size());
+
+					if (first)
+						return;
+
+					plugin.renderer.clearCaches();
+					plugin.renderer.reloadScene();
+				} catch (Exception ex) {
+					log.error("Failed to load model overrides:", ex);
+				} finally {
+					sceneManager.getLoadingLock().unlock();
+					log.trace("loadingLock unlocked - holdCount: {}", sceneManager.getLoadingLock().getHoldCount());
 				}
-
-				addOverride(fishingSpotReplacer.getModelOverride(), gamevals);
-				addSailingCullingOverrides(gamevals);
-
-				detailCullingBlacklist.clear();
-				for (var entry : modelOverrides) {
-					final ModelOverride override = entry.getValue();
-					if (entry.getValue().disableDetailCulling)
-						detailCullingBlacklist.add(entry.getKey());
-					override.clearIds();
-				}
-
-				log.debug("Loaded {} model overrides", modelOverrides.size());
-
-				if (first)
-					return;
-
-				plugin.renderer.clearCaches();
-				plugin.renderer.reloadScene();
-			} catch (Exception ex) {
-				log.error("Failed to load model overrides:", ex);
-			} finally {
-				sceneManager.getLoadingLock().unlock();
-				log.trace("loadingLock unlocked - holdCount: {}", sceneManager.getLoadingLock().getHoldCount());
-			}
-		}));
+			});
+		});
 	}
 
 	public void shutDown() {
@@ -130,7 +135,7 @@ public class ModelOverrideManager {
 	}
 
 	private void addOverride(@Nullable ModelOverride override, GamevalManager.Handle gamevals) {
-		if (override == null || override.seasonalTheme != null && override.seasonalTheme != plugin.configSeasonalTheme)
+		if (override == null)
 			return;
 
 		for (int id : override.npcIds)

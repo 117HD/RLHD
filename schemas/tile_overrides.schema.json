@@ -19,6 +19,9 @@
         "type": "string",
         "description": "The area the tile override should apply in. Defaults to NONE."
       },
+      "condition": {
+        "$ref": "shared.schema.json#/$defs/condition"
+      },
       "overlayIds": {
         "type": "array",
         "description": "An array of overlay IDs which the override should apply to. Must be combined with an area to take effect.",

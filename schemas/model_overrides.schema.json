@@ -18,6 +18,9 @@
           "type": "string",
           "description": "Description of which objects the properties apply to."
         },
+        "condition": {
+          "$ref": "shared.schema.json#/$defs/condition"
+        },
         "seasonalTheme": {
           "type": "string",
           "description": "Which seasonal theme the model override should be active for, or null for all. Defaults to null.",

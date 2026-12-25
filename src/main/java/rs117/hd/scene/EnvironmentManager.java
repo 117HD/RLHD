@@ -117,31 +117,10 @@ public class EnvironmentManager {
 
 	public void startUp() {
 		fileWatcher = ENVIRONMENTS_PATH.watch((path, first) -> {
-			try {
+			try (var gamevals = gamevalManager.obtainHandle()) {
 				var newEnvironments = loadEnvironments(path);
 				clientThread.invoke(() -> {
-					environments = newEnvironments;
-
-					try (var gamevals = gamevalManager.obtainHandle()) {
-						bindConditionVars(gamevals);
-					}
-
-					Environment.OVERWORLD = Environment.AUTUMN = Environment.WINTER = Environment.DEFAULT;
-					for (var env : environments) {
-						if (env.key == null)
-							continue;
-						switch (env.key) {
-							case "OVERWORLD":
-								Environment.OVERWORLD = env;
-								break;
-							case "AUTUMN":
-								Environment.AUTUMN = env;
-								break;
-							case "WINTER":
-								Environment.WINTER = env;
-								break;
-						}
-					}
+					swapEnvironments(newEnvironments, gamevals);
 
 					// Force instant transition during development
 					if (!first)
@@ -215,14 +194,24 @@ public class EnvironmentManager {
 		state.target = previous;
 	}
 
-	private void bindConditionVars(GamevalManager.Handle gamevals) {
+	private void swapEnvironments(Environment[] newEnvironments, GamevalManager.Handle gamevals) {
+		environments = newEnvironments;
 		varbitConditionVars.clear();
 		varpConditionVars.clear();
 		int count = 0;
 		for (int i = 0; i < environments.length; i++) {
 			Environment env = environments[i];
-			boolean valid = bindConditionVars(env.varbitCondition, gamevals.getVarbits(), varbitConditionVars, "varbit");
-			valid &= bindConditionVars(env.varpCondition, gamevals.getVarps(), varpConditionVars, "varp");
+
+			try {
+				if (!env.condition.test(plugin.vars))
+					continue;
+			} catch (RuntimeException ex) {
+				log.error("Ignoring environment '{}' with unknown condition variable(s)", env, ex);
+				continue;
+			}
+
+			boolean valid = evaluateConditions(env.varbitCondition, gamevals.getVarbits(), varbitConditionVars, "varbit");
+			valid &= evaluateConditions(env.varpCondition, gamevals.getVarps(), varpConditionVars, "varp");
 			if (!valid) {
 				log.error("Ignoring environment '{}' with unknown condition variable(s)", env);
 				continue;
@@ -230,9 +219,26 @@ public class EnvironmentManager {
 			environments[count++] = env;
 		}
 		environments = Arrays.copyOf(environments, count);
+
+		Environment.OVERWORLD = Environment.AUTUMN = Environment.WINTER = Environment.DEFAULT;
+		for (var env : environments) {
+			if (env.key == null)
+				continue;
+			switch (env.key) {
+				case "OVERWORLD":
+					Environment.OVERWORLD = env;
+					break;
+				case "AUTUMN":
+					Environment.AUTUMN = env;
+					break;
+				case "WINTER":
+					Environment.WINTER = env;
+					break;
+			}
+		}
 	}
 
-	private boolean bindConditionVars(
+	private boolean evaluateConditions(
 		ExpressionPredicate condition,
 		Map<String, Integer> gamevals,
 		Map<String, Integer> bindings,

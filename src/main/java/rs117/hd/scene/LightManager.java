@@ -421,6 +421,10 @@ public class LightManager {
 
 			if (!plugin.configSpotanimLights && (light.spotanimId != -1 || light.graphicsObject != null))
 				hiddenTemporarily = true;
+			if (!plugin.configNonCombatSpellLights && light.def.nonCombatSpell)
+				hiddenTemporarily = true;
+			if (!plugin.configTeleportLights && light.def.teleport)
+				hiddenTemporarily = true;
 			if (!plugin.configObjectLights && (light.tileObject != null || light.worldLight))
 				hiddenTemporarily = true;
 

@@ -1,6 +1,8 @@
 package rs117.hd.utils;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import rs117.hd.HdPlugin;
@@ -32,6 +34,12 @@ public class HDVariables implements VariableSupplier {
 	private static final List<Class<? extends Enum<? extends Enum<?>>>> VAR_ENUMS = List.of(
 		SeasonalTheme.class
 	);
+
+	private LocalDateTime time = LocalDateTime.now();
+
+	public void update() {
+		time = LocalDateTime.now();
+	}
 
 	@Override
 	public Object get(String name) {
@@ -79,6 +87,14 @@ public class HDVariables implements VariableSupplier {
 			}
 		}
 
-		return null;
+		switch (name.toUpperCase(Locale.ROOT)) {
+			case "TIME": return time.getHour() * 100 + time.getMinute();
+			case "YEAR": return time.getYear();
+			case "MONTH": return time.getMonthValue();
+			case "DAY": return time.getDayOfMonth();
+			case "DAY_OF_YEAR": return time.getDayOfYear();
+			case "DAY_OF_WEEK": return time.getDayOfWeek().getValue();
+			default: return null;
+		}
 	}
 }

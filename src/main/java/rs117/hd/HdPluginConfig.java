@@ -602,12 +602,36 @@ public interface HdPluginConfig extends Config
 		return true;
 	}
 
+	String KEY_NON_COMBAT_SPELL_LIGHTS = "nonCombatSpellLights";
+	@ConfigItem(
+		keyName = KEY_NON_COMBAT_SPELL_LIGHTS,
+		name = "Non-combat spell lights",
+		description = "Adds dynamic lights to non-combat spells, such as alchemy and superheat item.",
+		position = 5,
+		section = lightingSettings
+	)
+	default boolean nonCombatSpellLights() {
+		return true;
+	}
+
+	String KEY_TELEPORT_LIGHTS = "teleportLights";
+	@ConfigItem(
+		keyName = KEY_TELEPORT_LIGHTS,
+		name = "Teleport lights",
+		description = "Adds dynamic lights to teleports, such as home teleports, spellbook teleports and teleport items.",
+		position = 6,
+		section = lightingSettings
+	)
+	default boolean teleportLights() {
+		return true;
+	}
+
 	String KEY_PROJECTILE_LIGHTS = "projectileLights";
 	@ConfigItem(
 		keyName = KEY_PROJECTILE_LIGHTS,
 		name = "Projectile lights",
 		description = "Adds dynamic lights to some projectiles.",
-		position = 5,
+		position = 7,
 		section = lightingSettings
 	)
 	default boolean projectileLights() {
@@ -619,7 +643,7 @@ public interface HdPluginConfig extends Config
 		keyName = KEY_WATER_SPECULAR_REFLECTIONS,
 		name = "Water sun & moon reflections",
 		description = "Enables sun and moon highlights on water, including the fake sun when day & night is disabled.",
-		position = 6,
+		position = 8,
 		section = lightingSettings
 	)
 	default boolean waterSpecularReflections() {
@@ -630,7 +654,7 @@ public interface HdPluginConfig extends Config
 		keyName = "underwaterCaustics",
 		name = "Underwater caustics",
 		description = "Apply underwater lighting effects to imitate sunlight passing through waves on the surface.",
-		position = 7,
+		position = 9,
 		section = lightingSettings
 	)
 	default boolean underwaterCaustics() {

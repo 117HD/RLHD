@@ -55,6 +55,8 @@ public class Environment {
 	public boolean voidShader = false;
 	public boolean instantTransition = false;
 	@JsonAdapter(ExpressionParser.PredicateAdapter.class)
+	public ExpressionPredicate condition = ExpressionPredicate.TRUE;
+	@JsonAdapter(ExpressionParser.PredicateAdapter.class)
 	public ExpressionPredicate varbitCondition = ExpressionPredicate.TRUE;
 	@JsonAdapter(ExpressionParser.PredicateAdapter.class)
 	public ExpressionPredicate varpCondition = ExpressionPredicate.TRUE;
@@ -105,6 +107,8 @@ public class Environment {
 	public Environment normalize() {
 		if (area == null)
 			area = Area.NONE;
+		if (condition == null)
+			condition = ExpressionPredicate.TRUE;
 		if (varbitCondition == null)
 			varbitCondition = ExpressionPredicate.TRUE;
 		if (varpCondition == null)

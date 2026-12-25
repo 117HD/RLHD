@@ -35,6 +35,8 @@ public class LightDefinition {
 	public boolean ignoreActorHiding;
 	public int renderableIndex = -1;
 	public boolean waitForAnimation;
+	public boolean nonCombatSpell;
+	public boolean teleport;
 	public float nightMultiplier = 1;
 	@Nullable
 	@JsonAdapter(LightSchedule.Adapter.class)

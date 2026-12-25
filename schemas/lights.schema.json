@@ -151,6 +151,14 @@
         "type": "boolean",
         "description": "Whether the light should spawn only when an animation starts playing. `animationIds` and `excludeAnimationIds` are respected. Defaults to false."
       },
+      "nonCombatSpell": {
+        "type": "boolean",
+        "description": "Marks the light as belonging to a non-combat spell, so it is hidden when the Non-combat spell lights setting is off. Defaults to false."
+      },
+      "teleport": {
+        "type": "boolean",
+        "description": "Marks the light as belonging to a teleport, so it is hidden when the Teleport lights setting is off. Defaults to false."
+      },
       "nightMultiplier": {
         "type": "number",
         "minimum": 0,

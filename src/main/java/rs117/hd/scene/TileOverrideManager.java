@@ -104,6 +104,8 @@ public class TileOverrideManager {
 				try {
 					override.index = i;
 					override.normalize(allOverrides, tileOverrideVars);
+					if (!override.condition.test(tileOverrideVars))
+						continue;
 				} catch (Exception ex) {
 					log.warn("Skipping invalid tile override '{}':", override.name, ex);
 					continue;
