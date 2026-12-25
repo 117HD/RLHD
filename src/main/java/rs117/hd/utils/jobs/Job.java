@@ -75,16 +75,21 @@ public abstract class Job {
 	}
 
 	public final void cancel() {
+		cancel(true);
+	}
+
+	public final void cancel(boolean block) {
 		if (handle != null) {
 			try {
-				handle.cancel(true);
+				handle.cancel(block);
 			} catch (InterruptedException e) {
 				log.warn("Job {} was interrupted while waiting for it to be cancelled", this);
 				throw new RuntimeException(e);
 			}
 		}
 
-		waitForCompletion();
+		if (block)
+			waitForCompletion();
 	}
 
 	public final void release() {
@@ -120,7 +125,10 @@ public abstract class Job {
 		JOB_SYSTEM.invokeClientCallback(callback);
 	}
 
-	public final void workerHandleCancel() throws InterruptedException {
+	public final void checkCancellation() throws InterruptedException {
+		if (wasCancelled.get())
+			throw new InterruptedException();
+
 		if (handle == null)
 			return;
 

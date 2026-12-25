@@ -428,7 +428,7 @@ public class SceneManager {
 					int oz = z + (dy << 3);
 
 					for (int level = 0; level < 4; ++level) {
-						task.workerHandleCancel();
+						task.checkCancellation();
 						// old zone still in scene?
 						if (ox >= 0 && oz >= 0 && ox < EXTENDED_SCENE_SIZE && oz < EXTENDED_SCENE_SIZE) {
 							final int prevRoofId = prids[level][ox][oz];

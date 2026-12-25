@@ -33,20 +33,20 @@ public final class ZoneUploadJob extends Job {
 	@Override
 	protected void onRun() throws InterruptedException {
 		try (SceneUploader sceneUploader = SceneUploader.POOL.acquire()) {
-			workerHandleCancel();
+			checkCancellation();
 
 			sceneUploader.onBeforeProcessTile = this::onBeforeProcessTile;
 			sceneUploader.setScene(sceneContext.scene);
 			sceneUploader.estimateZoneSize(sceneContext, zoneBeingUploaded, x, z);
 
 			if (zoneBeingUploaded.sizeO > 0 || zoneBeingUploaded.sizeA > 0) {
-				workerHandleCancel();
+				checkCancellation();
 
 				invokeClientCallback(this::mapZoneVertexBuffers);
-				workerHandleCancel();
+				checkCancellation();
 
 				sceneUploader.uploadZone(sceneContext, zoneBeingUploaded, x, z);
-				workerHandleCancel();
+				checkCancellation();
 
 				if (shouldUnmap)
 					invokeClientCallback(zoneBeingUploaded::unmap);
@@ -59,7 +59,7 @@ public final class ZoneUploadJob extends Job {
 	}
 
 	private void onBeforeProcessTile(Tile t, boolean isEstimate) throws InterruptedException {
-		workerHandleCancel();
+		checkCancellation();
 	}
 
 	private void mapZoneVertexBuffers() {
@@ -106,7 +106,7 @@ public final class ZoneUploadJob extends Job {
 				isHighPriority(),
 				ex
 			);
-			cancel();
+			cancel(false);
 		}
 	}
 

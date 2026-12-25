@@ -540,7 +540,7 @@ public class JobSystemTests {
 
 			number++;
 
-			task.workerHandleCancel();
+			task.checkCancellation();
 
 			long now = System.nanoTime();
 			if (now >= nextLogTime) {
