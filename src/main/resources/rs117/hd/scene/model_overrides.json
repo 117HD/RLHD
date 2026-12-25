@@ -4406,10 +4406,13 @@
   },
   {
     "description": "Fixes weird pattern made by grass in POH",
-    "areas": [ "PLAYER_OWNED_HOUSE" ],
-    "baseMaterial": "GRAY_45",
+    "areas": [ "PLAYER_OWNED_HOUSE", "DADDYS_HOME_CUTSCENE" ],
+    "minLightness": 14,
+    "baseMaterial": "GRASS_BLADE",
+    "uvType": "MODEL_XY",
     "windDisplacementMode": "OBJECT",
     "upwardsNormals": true,
+    "inheritTileColorType": "UNDERLAY",
     "castShadows": false,
     "windDisplacementModifier": 1,
     "objectIds": [
@@ -4430,9 +4433,6 @@
       "FARMING_BORDER_CORNER",
       "FARMING_BORDER_STRAIGHT_DARK",
       "FARMING_BORDER_CORNER_DARK",
-      "KEBOS_FARMING_GUILD_BORDER_STRAIGHT",
-      "KEBOS_FARMING_GUILD_BORDER_CORNER",
-      "KEBOS_FARMING_GUILD_BORDER_CORNER_OUTSIDE",
       "GRASS_1",
       "GRASS_4",
       "GRASS_1_SWAMP",
@@ -7377,10 +7377,19 @@
     "uvOrientation": -512,
     "flatNormals": true,
     "objectIds": [
-      "SHAYZIEN_STAIRS_BOTTOM_01",
-      "SHAYZIEN_STAIRS_BOTTOM_02",
       "SHAYZIEN_MANOR_STAIRS",
       "SHAYZIEN_MANOR_STAIRSTOP"
+    ]
+  },
+  {
+    "description": "Shayzien - Wooden - Staircase 2",
+    "baseMaterial": "WOOD_GRAIN_3",
+    "uvType": "BOX",
+    "uvScale": 0.8,
+    "flatNormals": true,
+    "objectIds": [
+      "SHAYZIEN_STAIRS_BOTTOM_01",
+      "SHAYZIEN_STAIRS_BOTTOM_02"
     ]
   },
   {
@@ -9657,6 +9666,7 @@
     "shiftAlpha": -10,
     "setHue": 29,
     "setSaturation": 2,
+    "heightOffset": -8,
     "objectIds": [
       "GOBLIN_CAVEWALL_FLOWINGGUNGYWATER"
     ],
@@ -12223,7 +12233,8 @@
       "KR_SMASHEDCHAIR",
       "KR_STOOL",
       "KR_ROCKING_CHAIR",
-      "TFA_CHAIR_NEXUS01"
+      "TFA_CHAIR_NEXUS01",
+      "DADDYSHOME_CHAIR_FIXED"
     ],
     "uvType": "BOX",
     "flatNormals": true
@@ -19949,7 +19960,8 @@
       "LUC2_MOV_STOOL",
       "PEST_STOOL",
       "TOTE_PORTAL_TO_GOTR_CHILD_HIDDEN",
-      "DK_STOOL"
+      "DK_STOOL",
+      "DADDYSHOME_STOOL_FIXED"
     ],
     "uvType": "BOX",
     "flatNormals": true,
@@ -20076,6 +20088,21 @@
         "colors": "a < 255",
         "baseMaterial": "GRAY_110",
         "receiveShadows": false
+      }
+    ]
+  },
+  {
+    "description": "Objects - Standing Torch - Metal and Stone",
+    "baseMaterial": "SMOOTH_STONE",
+    "objectIds": [
+      "PENG_ARDOUGNE_TORCH"
+    ],
+    "uvType": "BOX",
+    "uvScale": 0.25,
+    "colorOverrides": [
+      {
+        "colors": "h == 0",
+        "baseMaterial": "METALLIC_1_LIGHT"
       }
     ]
   },
@@ -20706,10 +20733,51 @@
     "colorOverrides": [
       {
         "description": "Pipe",
-        "colors": "h == 10",
+        "colors": "h == 0",
         "baseMaterial": "METALLIC_1_LIGHT_SEMIGLOSS",
         "uvType": "BOX",
-        "uvScale": 0.6
+        "uvScale": 0.25
+      }
+    ]
+  },
+  {
+    "description": "ROUNDED_CAVE_WALLS_WITH_PIPE_TAVERLEY_EAST",
+    "baseMaterial": "GRUNGE_1",
+    "minLightness": 9,
+    "shiftLightness": 10,
+    "maxLightness": 26,
+    "areas": [ "TAVERLEY_DUNGEON_PIPE_FIX_EAST" ],
+    "uvType": "BOX",
+    "objectIds": [
+      "TAVERLY_DUNGEON_PIPE_SC"
+    ],
+    "colorOverrides": [
+      {
+        "description": "Pipe",
+        "colors": "h == 0",
+        "baseMaterial": "METALLIC_1_LIGHT_SEMIGLOSS",
+        "uvType": "BOX",
+        "uvScale": 0.25
+      }
+    ]
+  },
+  {
+    "description": "ROUNDED_CAVE_WALLS_WITH_PIPE_TAVERLEY_WEST",
+    "baseMaterial": "GRUNGE_1",
+    "maxLightness": 25,
+    "minLightness": 22,
+    "areas": [ "TAVERLEY_DUNGEON_PIPE_FIX_WEST" ],
+    "uvType": "BOX",
+    "objectIds": [
+      "TAVERLY_DUNGEON_PIPE_SC"
+    ],
+    "colorOverrides": [
+      {
+        "description": "Pipe",
+        "colors": "h == 0",
+        "baseMaterial": "METALLIC_1_LIGHT_SEMIGLOSS",
+        "uvType": "BOX",
+        "uvScale": 0.25
       }
     ]
   },
@@ -24604,6 +24672,7 @@
     "description": "Elid - Genie's Crevice - Walls",
     "baseMaterial": "DIRT_1_DARK",
     "uvType": "BOX",
+    "minLightness": 10,
     "uvScale": 0.8,
     "objectIds": [
       "ELID_UNDERGROUND_WALLS",
@@ -24621,11 +24690,20 @@
       "ELID_STALAGTITES",
       "ELID_STALAGTITES_TWIN",
       "ELID_STALAGTITES_FALLOFF"
+    ],
+    "colorOverrides": [
+      {
+        "colors": "s == 0 && l == 2",
+        "baseMaterial": "BLACK"
+      }
     ]
   },
   {
     "description": "Elid - Dungeon - Exit",
     "baseMaterial": "DIRT_1_VERY_DARK",
+    "undoVanillaShading": false,
+    "shiftLightness": -30,
+    "minLightness": 30,
     "objectIds": [
       "ELID_UNDERGROUND_EXIT"
     ],
@@ -24634,7 +24712,8 @@
         "colors": "h == 0 || a < 255",
         "baseMaterial": "NONE",
         "uvType": "BOX",
-        "uvScale": 0.6
+        "uvScale": 0.6,
+        "depthBias": 255
       }
     ]
   },
@@ -24664,6 +24743,13 @@
     ]
   },
   {
+    "description": "Elid - Genie's Crevice - Prevent clickbox casting shadows",
+    "castShadows": false,
+    "objectIds": [
+      "ELID_CREVICE_CLICKZONE"
+    ]
+  },
+  {
     "description": "Elid - Source Cave",
     "baseMaterial": "DIRT_2",
     "uvType": "BOX",
@@ -24673,6 +24759,11 @@
       "DESERT_WATER_CAVE"
     ],
     "colorOverrides": [
+      {
+        "colors": "h == 0",
+        "baseMaterial": "NONE",
+        "depthBias": 1
+      },
       {
         "colors": "h == 7 && l < 3 || h == 8 && l < 27",
         "baseMaterial": "LIGHT_BARK",
@@ -24689,11 +24780,19 @@
   },
   {
     "description": "Elid - Source Cave - Root",
-    "baseMaterial": "LIGHT_BARK",
+    "baseMaterial": "BARK",
     "uvType": "BOX",
     "uvScale": 0.6,
+    "heightOffset": -22,
     "objectIds": [
       "DESERT_WATER_CAVE_ROOT"
+    ]
+  },
+  {
+    "description": "Elid - Source Cave - Climbing Rope",
+    "heightOffset": 150,
+    "objectIds": [
+      "ELID_CLIMBING_ROPE_UP_3X3"
     ]
   },
   {
@@ -32883,7 +32982,8 @@
       "DT2_GHORROCK_BED_POOR",
       "DT2_GHORROCK_THANKYOU_BED",
       "DT2_HIDEOUT_BED",
-      "DADDYSHOME_BED_BROKEN_0OP"
+      "DADDYSHOME_BED_BROKEN_0OP",
+      "DADDYSHOME_BED_FIXED"
     ],
     "uvType": "BOX",
     "uvScale": 0.66
@@ -33744,6 +33844,7 @@
   },
   {
     "description": "Waterfalls - Replace Vanilla Droplets",
+    "hideInAreas": [ "DS2_SHIPS" ],
     "textureMaterial": "WATER_DROPS",
     "objectIds": [
       "WATERFALL_OVERLAY_1",
@@ -79338,7 +79439,6 @@
     "uvType": "BOX",
     "uvScale": 1.5,
     "uvOrientation": 256,
-    "depthBias": 50,
     "objectIds": [
       "LUC2_GT_HENGE_PUZZLE_BASE_09",
       "LUC2_GT_HENGE_PUZZLE_BASE_10",
@@ -88588,8 +88688,13 @@
     ],
     "colorOverrides": [
       {
-        "colors": "h == 30",
-        "baseMaterial": "NONE"
+        "colors": "h == 0",
+        "baseMaterial": "STONE_NORMALED_LIGHT"
+      },
+      {
+        "colors": "a < 255",
+        "baseMaterial": "NONE",
+        "hide": true
       }
     ]
   },
@@ -88606,7 +88711,8 @@
     "colorOverrides": [
       {
         "colors": "h == 30",
-        "baseMaterial": "NONE"
+        "baseMaterial": "NONE",
+        "hide": true
       }
     ]
   },
@@ -90522,16 +90628,6 @@
         "baseMaterial": "GRUNGE_3_SMOOTH_LIGHT",
         "castShadows": false
       }
-    ]
-  },
-  {
-    "description": "Fix Waterfalls that are holes in the world without an opaque texture or hide in areas not needed",
-    "areas": [ "THE_GREAT_CONCH", "LUNAR_ISLE", "RIVER_ELID_WATERFALL" ],
-    "hideInAreas": [ "DS2_SHIPS" ],
-    "textureMaterial": "WATER_FLAT_FLOW",
-    "objectIds": [
-      "WATERFALL_OVERLAY",
-      "WATERFALL_OVERLAY_1_BRIGHTER"
     ]
   },
   {
@@ -107533,25 +107629,19 @@
   },
   {
     "description": "Wyrmscraig - Large Cave Exit",
-    "uvType": "BOX",
-    "textureMaterial": "WATER_FLAT_FLOW_2",
-    "shiftLightness": -50,
-    "shiftHue": 40,
-    "retainVanillaUvs": false,
-    "uvScale": 1.5,
+    "textureMaterial": "TRANSPARENT",
     "objectIds": [
       "WYRMSCRAIG_CAVE_EXIT_SAILABLE"
     ],
     "colorOverrides": [
       {
         "colors": "a < 255",
-        "baseMaterial": "NONE",
+        "baseMaterial": "LAVA",
         "hide": true
       },
       {
         "colors": "h == 39",
-        "baseMaterial": "NONE",
-        "uvType": "BOX"
+        "baseMaterial": "NONE"
       },
       {
         "colors": "h == 0",

@@ -407,12 +407,13 @@ public class SceneUploader implements AutoCloseable {
 		final boolean isTileVisBelow = (settings[tileZ][tileExX][tileExY] & TILE_FLAG_VIS_BELOW) != 0;
 
 		SceneTilePaint paint = t.getSceneTilePaint();
-		if (paint != null && paint.getNeColor() != HIDDEN_HSL) {
+		SceneTileModel model = t.getSceneTileModel();
+		TileOverride override = ctx.getTileOverride(tileZ, tileExX, tileExY, TILE_OVERRIDE_MAIN);
+		if ((paint != null && paint.getNeColor() != HIDDEN_HSL) || override.forced) {
 			z.sizeO += 2;
 			z.sizeF += 2;
 
-			TileOverride override = ctx.getTileOverride(tileZ, tileExX, tileExY, TILE_OVERRIDE_MAIN);
-			WaterType waterType = proceduralGenerator.seasonalWaterType(override, paint.getTexture());
+			WaterType waterType = proceduralGenerator.seasonalWaterType(override, paint == null ? -1 : paint.getTexture());
 			if (waterType != WaterType.NONE) {
 				z.hasWater = true;
 				// Since these are surface tiles, they should perhaps technically be in the alpha buffer,
@@ -427,10 +428,7 @@ public class SceneUploader implements AutoCloseable {
 			boolean isDoubleSided = !isTileVisBelow && tileZ != 0 || override.doubleSidedFaces;
 			if (isDoubleSided)
 				z.sizeO += 2;
-		}
-
-		SceneTileModel model = t.getSceneTileModel();
-		if (model != null) {
+		} else if (model != null) {
 			int len = model.getFaceX().length;
 			z.sizeO += len;
 			z.sizeF += len;
@@ -534,24 +532,27 @@ public class SceneUploader implements AutoCloseable {
 
 		boolean drawTile = renderCallbackManager.drawTile(ctx.scene, t);
 
-		SceneTilePaint paint = t.getSceneTilePaint();
-		if (paint != null && drawTile && !onlyRenderables) {
-			uploadTilePaint(
-				ctx,
-				zone,
-				t,
-				paint,
-				onlyWaterSurface,
-				tileExX, tileExY, tileZ,
-				vertexBuffer,
-				textureBuffer,
-				tilePoint.getX() * 128 - basex, tilePoint.getY() * 128 - basez
-			);
+		if (drawTile && !onlyRenderables) {
+			SceneTilePaint paint = t.getSceneTilePaint();
+			SceneTileModel model = t.getSceneTileModel();
+			TileOverride override = ctx.getTileOverride(tileZ, tileExX, tileExY, TILE_OVERRIDE_MAIN);
+			if (paint != null || override.forced) {
+				uploadTilePaint(
+					ctx,
+					zone,
+					t,
+					paint,
+					override,
+					onlyWaterSurface,
+					tileExX, tileExY, tileZ,
+					vertexBuffer,
+					textureBuffer,
+					tilePoint.getX() * 128 - basex, tilePoint.getY() * 128 - basez
+				);
+			} else if (model != null) {
+				uploadTileModel(ctx, zone, t, model, onlyWaterSurface, tileExX, tileExY, tileZ, basex, basez, vertexBuffer, textureBuffer);
+			}
 		}
-
-		SceneTileModel model = t.getSceneTileModel();
-		if (model != null && drawTile && !onlyRenderables)
-			uploadTileModel(ctx, zone, t, model, onlyWaterSurface, tileExX, tileExY, tileZ, basex, basez, vertexBuffer, textureBuffer);
 
 		if (!onlyWaterSurface && !onlyTiles)
 			uploadZoneTileRenderables(ctx, zone, t, tileExX, tileExY, tileZ, vertexBuffer, alphaBuffer, textureBuffer);
@@ -887,7 +888,8 @@ public class SceneUploader implements AutoCloseable {
 		ZoneSceneContext ctx,
 		Zone zone,
 		Tile tile,
-		SceneTilePaint paint,
+		@Nullable SceneTilePaint paint,
+		TileOverride override,
 		boolean onlyWaterSurface,
 		int tileExX, int tileExY, int tileZ,
 		GpuIntBuffer opaqueBuffer,
@@ -895,20 +897,20 @@ public class SceneUploader implements AutoCloseable {
 		int lx,
 		int lz
 	) {
-		if (writeCache == null)
-			writeCache = new VertexWriteCache.Collection();
-		writeCache.setOutputBuffers(opaqueBuffer, opaqueBuffer, textureBuffer);
+		int swColor = 0, seColor = 0, neColor = 0, nwColor = 0;
+		int textureId = -1;
+		if (paint != null) {
+			swColor = paint.getSwColor();
+			seColor = paint.getSeColor();
+			neColor = paint.getNeColor();
+			nwColor = paint.getNwColor();
+			textureId = paint.getTexture();
+		}
 
-		int swColor = paint.getSwColor();
-		int seColor = paint.getSeColor();
-		int neColor = paint.getNeColor();
-		int nwColor = paint.getNwColor();
-
-		if (neColor == HIDDEN_HSL)
+		if ((paint == null || neColor == HIDDEN_HSL) && !override.forced)
 			return;
 
-		TileOverride override = ctx.getTileOverride(tileZ, tileExX, tileExY, TILE_OVERRIDE_MAIN);
-		WaterType waterType = proceduralGenerator.seasonalWaterType(override, paint.getTexture());
+		WaterType waterType = proceduralGenerator.seasonalWaterType(override, textureId);
 		if (onlyWaterSurface && waterType == WaterType.NONE)
 			return;
 
@@ -917,12 +919,15 @@ public class SceneUploader implements AutoCloseable {
 		if (!onlyWaterSurface && waterType.skipUnderwaterTerrain)
 			return;
 
+		if (writeCache == null)
+			writeCache = new VertexWriteCache.Collection();
+		writeCache.setOutputBuffers(opaqueBuffer, opaqueBuffer, textureBuffer);
+
 		final boolean isTileVisBelow = (settings[tileZ][tileExX][tileExY] & TILE_FLAG_VIS_BELOW) != 0;
 		int swHeight = tileHeights[tileZ][tileExX][tileExY];
 		int seHeight = tileHeights[tileZ][tileExX + 1][tileExY];
 		int neHeight = tileHeights[tileZ][tileExX + 1][tileExY + 1];
 		int nwHeight = tileHeights[tileZ][tileExX][tileExY + 1];
-		int textureId = paint.getTexture();
 
 		// 0,0
 		final int lx0 = lx;
@@ -1267,12 +1272,12 @@ public class SceneUploader implements AutoCloseable {
 			int colorA = triangleColorA[face];
 			int colorB = triangleColorB[face];
 			int colorC = triangleColorC[face];
-			if (colorA == HIDDEN_HSL)
+			boolean isOverlay = ProceduralGenerator.isOverlayFace(tile, face);
+			var override = isOverlay ? overlayOverride : underlayOverride;
+			if (colorA == HIDDEN_HSL && !override.forced)
 				continue;
 
 			int textureId = triangleTextures == null ? -1 : triangleTextures[face];
-			boolean isOverlay = ProceduralGenerator.isOverlayFace(tile, face);
-			var override = isOverlay ? overlayOverride : underlayOverride;
 			WaterType waterType = proceduralGenerator.seasonalWaterType(override, textureId);
 			boolean isWater = waterType != WaterType.NONE;
 			if (onlyWaterSurface && !isWater)

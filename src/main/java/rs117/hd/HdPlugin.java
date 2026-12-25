@@ -427,6 +427,8 @@ public class HdPlugin extends Plugin {
 	public boolean configPetLights;
 	public boolean configThrallLights;
 	public boolean configSpotanimLights;
+	public boolean configNonCombatSpellLights;
+	public boolean configTeleportLights;
 	public boolean configObjectLights;
 	public boolean configHideFakeShadows;
 	public boolean configLegacyGreyColors;
@@ -1819,6 +1821,8 @@ public class HdPlugin extends Plugin {
 		configPetLights = config.petLights();
 		configThrallLights = config.thrallLights();
 		configSpotanimLights = config.spotanimLights();
+		configNonCombatSpellLights = config.nonCombatSpellLights();
+		configTeleportLights = config.teleportLights();
 		configObjectLights = config.objectLights();
 		configVanillaShadowMode = config.vanillaShadowMode();
 		configHideFakeShadows = configVanillaShadowMode != VanillaShadowMode.SHOW;

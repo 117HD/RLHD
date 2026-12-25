@@ -186,6 +186,15 @@
   {
     "name": "WINTER_JAGGED_STONE_TILE_LIGHTER",
     "groundMaterial": "WINTER_JAGGED_STONE_TILE",
+    "shiftLightness": 23,
+    "replacements": {
+      "WINTER_JAGGED_STONE_TILE_LIGHTER_TEXTURE_ONLY": "blendingTexturesOnly"
+    }
+  },
+  {
+    "name": "WINTER_JAGGED_STONE_TILE_LIGHTER_TEXTURE_ONLY",
+    "blended": false,
+    "groundMaterial": "WINTER_JAGGED_STONE_TILE",
     "shiftLightness": 23
   },
   {
@@ -5257,19 +5266,39 @@
   },
   {
     "name": "SHAYZIEN_INTERIOR_FLOOR_11",
-    "area": "SHAYZIEN_INTERIORS_COBBLE",
+    "area": "SHAYZIEN_INTERIORS_TILE",
+    "blended": false,
     "overlayIds": [
       11
+    ],
+    "groundMaterial": "TILES_2X2_1_GLOSS"
+  },
+  {
+    "name": "SHAYZIEN_INTERIOR_UPPER_FLOOR_TILE_50",
+    "area": "SHAYZIEN_INTERIORS_TILE_50",
+    "blended": false,
+    "overlayIds": [
+      50
+    ],
+    "groundMaterial": "TILES_2X2_1_GLOSS"
+  },
+  {
+    "name": "SHAYZIEN_INTERIOR_UPPER_FLOOR_COBBLE_50",
+    "area": "SHAYZIEN_INTERIORS_COBBLE_50",
+    "blended": false,
+    "overlayIds": [
+      50
     ],
     "groundMaterial": "VARROCK_PATHS"
   },
   {
     "name": "SHAYZIEN_BANK_FLOOR_11",
     "area": "SHAYZIEN_BANK",
+    "blended": false,
     "overlayIds": [
       11
     ],
-    "groundMaterial": "VARROCK_PATHS"
+    "groundMaterial": "TILES_2X2_1_GLOSS"
   },
   {
     "name": "BLOOD_ALTAR_BLOOD",
@@ -5401,6 +5430,16 @@
       11
     ],
     "groundMaterial": "VARROCK_PATHS"
+  },
+  {
+    "name": "SHAYZIEN_TILED_PATH",
+    "area": "SHAYZIEN_TILED_PATH",
+    "overlayIds": [
+      11,
+      50
+    ],
+    "groundMaterial": "DIRTY_MARBLE_GLOSS",
+    "blended": false
   },
   {
     "name": "OVERLAY_KOUREND_PATH",
@@ -6120,6 +6159,29 @@
     ],
     "groundMaterial": "WOOD_PLANKS_1",
     "blended": false
+  },
+  {
+    "name": "KOUREND_CATACOMBS_WATER",
+    "area": "KOUREND_CATACOMBS_DUNGEON_WATER",
+    "overlayIds": [
+      42
+    ],
+    "waterType": "CAVE_WATER_MURKY",
+    "forced": true
+  },
+  {
+    "name": "KOUREND_CATACOMBS_WATER_FIXES",
+    "area": "KOUREND_CATACOMBS_DUNGEON_WATER_FIXES",
+    "overlayIds": [
+      87
+    ],
+    "underlayIds": [
+      103,
+      72,
+      95
+    ],
+    "waterType": "CAVE_WATER_MURKY",
+    "forced": true
   },
   {
     "name": "FISHING_TRAWLER_BOAT_PORT_KHAZARD_FIX",
@@ -6908,7 +6970,7 @@
     "overlayIds": [
       130
     ],
-    "waterType": "WATER",
+    "waterType": "CAVE_WATER_LIGHT",
     "blended": false
   },
   {
@@ -8623,12 +8685,6 @@
       64
     ],
     "groundMaterial": "SANDY_STONE_FLOOR"
-  },
-  {
-    "name": "RIVER_ELID_WATERFALL",
-    "area": "RIVER_ELID_WATERFALL",
-    "waterType": "WATER",
-    "blended": false
   },
   {
     "name": "SOPHANEM_TRAPDOOR",
@@ -11756,6 +11812,125 @@
     "replacements": {
       "DEFAULT_DIRT": "s == 1",
       "DEFAULT_GRASS": "s != 0"
+    }
+  },
+  {
+    "name": "LUNAR_ISLE_WATERFALLS_FIX",
+    "area": "LUNAR_ISLE_WATERFALLS",
+    "waterType": "WATER",
+    "forced": true
+  },
+  {
+    "name": "WYRMSCRAIG_CAVERN_EXIT_WATER_FIX",
+    "area": "WYRMSCRAIG_CAVERN_EXIT_WATER",
+    "waterType": "CAVE_WATER_MURKY",
+    "forced": true,
+    "heightOffset": -240
+  },
+  {
+    "name": "GREAT_CONCH_WATERFALLS_FIX",
+    "area": "GREAT_CONCH_WATERFALLS",
+    "waterType": "WATER",
+    "forced": true
+  },
+  {
+    "name": "RIVER_ELID_WATERFALL_FIX",
+    "area": "RIVER_ELID_WATERFALL",
+    "waterType": "WATER",
+    "forced": true
+  },
+  {
+    "name": "POH_INDOORS_GRASS",
+    "groundMaterial": "OVERWORLD_GRASS_1",
+    "maxLightness": 55,
+    "blended": false
+  },
+  {
+    "name": "POH_INDOORS_DIRT",
+    "groundMaterial": "DIRT",
+    "maxLightness": 55,
+    "blended": false
+  },
+  {
+    "name": "POH_INDOORS_SAND",
+    "groundMaterial": "SAND",
+    "maxLightness": 57,
+    "blended": false
+  },
+  {
+    "name": "POH_INDOORS_GRUNGE",
+    "groundMaterial": "GRUNGE",
+    "blended": false
+  },
+  {
+    "name": "POH_INDOORS_COMPLEX_TILES",
+    "area": "PLAYER_OWNED_HOUSE_INDOORS",
+    "overlayIds": [
+      326
+    ],
+    "underlayIds": [
+      5,
+      8,
+      10,
+      12,
+      13,
+      17,
+      25,
+      26,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      75,
+      77,
+      93,
+      92,
+      94,
+      96,
+      97,
+      98,
+      112,
+      113,
+      125,
+      141,
+      143,
+      144
+    ],
+    "replacements": {
+      "POH_INDOORS_GRUNGE": "blendingColors && (s == 0 || h <= 10 && s < 2)",
+      "POH_INDOORS_SAND": "h == 8 && s == 4 && l >= 71 || h == 8 && s == 3 && l >= 48",
+      "POH_INDOORS_GRASS": [
+        "h >= 11 && s == 1",
+        "h == 9 && s == 2",
+        "h == 9 && s == 3 && l >= 49",
+        "h >= 9 && s >= 4",
+        "h == 9 && l <= 38",
+        "h >= 10 && s >= 2",
+        "h == 8 && s == 5 && l >= 20",
+        "h == 8 && s >= 6 && l >= 20"
+      ],
+      "POH_INDOORS_DIRT": true
     }
   },
   {

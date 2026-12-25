@@ -613,9 +613,12 @@ public class ProceduralGenerator {
 		 */
 		private void generateDataForTile(SceneContext sceneContext, Tile tile, int tileExX, int tileExY, int plane) {
 			int faceCount;
+			final int tileZ = tile.getRenderLevel();
+			var mainOverride = sceneContext.getTileOverride(tileZ, tileExX, tileExY, TILE_OVERRIDE_MAIN);
 			final SceneTilePaint tilePaint = tile.getSceneTilePaint();
-			final SceneTileModel tileModel = tilePaint == null ? tile.getSceneTileModel() : null;
-			if (tilePaint != null) {
+			final SceneTileModel tileModel = tile.getSceneTileModel();
+			boolean isPaint = tilePaint != null || mainOverride.forced;
+			if (isPaint) {
 				faceCount = 2;
 			} else if (tileModel != null) {
 				faceCount = tileModel.getFaceX().length;
@@ -625,7 +628,6 @@ public class ProceduralGenerator {
 
 			final int tileX = tileExX - sceneContext.sceneOffset;
 			final int tileY = tileExY - sceneContext.sceneOffset;
-			final int tileZ = tile.getRenderLevel();
 			sceneContext.sceneToWorld(tileX, tileY, tileZ, worldPos);
 
 			vertexHashes = ensureCapacity(vertexHashes, faceCount * VERTICES_PER_FACE);
@@ -640,17 +642,19 @@ public class ProceduralGenerator {
 			Arrays.fill(vertexIsOverlay, 0, faceCount * VERTICES_PER_FACE, false);
 			Arrays.fill(vertexDefaultColor, 0, faceCount * VERTICES_PER_FACE, false);
 
-			if (tilePaint != null) {
-				var override = sceneContext.getTileOverride(tileZ, tileExX, tileExY, TILE_OVERRIDE_MAIN);
-				if (override.waterType != WaterType.NONE) {
+			if (isPaint) {
+				if (mainOverride.waterType != WaterType.NONE) {
 					// skip water tiles
 					return;
 				}
 
-				int swColor = tilePaint.getSwColor();
-				int seColor = tilePaint.getSeColor();
-				int nwColor = tilePaint.getNwColor();
-				int neColor = tilePaint.getNeColor();
+				int swColor = 0, seColor = 0, nwColor = 0, neColor = 0;
+				if (tilePaint != null) {
+					swColor = tilePaint.getSwColor();
+					seColor = tilePaint.getSeColor();
+					nwColor = tilePaint.getNwColor();
+					neColor = tilePaint.getNeColor();
+				}
 
 				tileVertexKeys(sceneContext, tile, vertices, vertexHashes);
 
@@ -672,10 +676,10 @@ public class ProceduralGenerator {
 				vertexColors[2] = nwColor;
 				vertexColors[3] = neColor;
 
-				final boolean useDefaultColor = useDefaultColor(tile, override);
+				final boolean useDefaultColor = useDefaultColor(tile, mainOverride);
 				for (int i = 0; i < 4; i++) {
-					vertexOverrides[i] = override;
-					vertexIsOverlay[i] = override.queriedAsOverlay;
+					vertexOverrides[i] = mainOverride;
+					vertexIsOverlay[i] = mainOverride.queriedAsOverlay;
 					if (useDefaultColor)
 						vertexDefaultColor[i] = true;
 				}
@@ -851,14 +855,14 @@ public class ProceduralGenerator {
 						final int tileZ = tile.getRenderLevel();
 						final SceneTilePaint tilePaint = tile.getSceneTilePaint();
 						final SceneTileModel tileModel = tilePaint == null ? tile.getSceneTileModel() : null;
+						var mainOverride = sceneContext.getTileOverride(tileZ, x, y, TILE_OVERRIDE_MAIN);
 
-						if (tilePaint != null) {
+						if (tilePaint != null || mainOverride.forced) {
 							tileVertexKeys(sceneContext, tile, vertices, hashes);
 
-							var override = sceneContext.getTileOverride(tileZ, x, y, TILE_OVERRIDE_MAIN);
-							if (seasonalWaterType(override, tilePaint.getTexture()) == WaterType.NONE) {
-								for (int i = 0; i < hashes.length; i++)
-									if (tilePaint.getNeColor() != HIDDEN_HSL || override.forced)
+							if (seasonalWaterType(mainOverride, tilePaint == null ? -1 : tilePaint.getTexture()) == WaterType.NONE) {
+								if (tilePaint != null && tilePaint.getNeColor() != HIDDEN_HSL || mainOverride.forced)
+									for (int i = 0; i < hashes.length; i++)
 										sceneContext.setVertexIsLand(hashes[i]);
 
 								zUnderwaterDepthLevels[x][y] = 0;
@@ -1035,7 +1039,8 @@ public class ProceduralGenerator {
 						if (tile.getBridge() != null)
 							tile = tile.getBridge();
 
-						if (tile.getSceneTilePaint() != null) {
+						TileOverride override = sceneContext.getTileOverride(tile.getRenderLevel(), x, y, TILE_OVERRIDE_MAIN);
+						if (tile.getSceneTilePaint() != null || override.forced) {
 							tileVertexKeys(sceneContext, tile, vertices, hashes);
 
 							final int swVertex = getHeightOffset(z, x, y);
