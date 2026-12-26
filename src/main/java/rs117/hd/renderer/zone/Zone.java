@@ -313,7 +313,6 @@ public class Zone implements Destructible {
 		glBindVertexArray(vao);
 		glBindBuffer(GL_ARRAY_BUFFER, buffer);
 
-		// Fetch four components to avoid slow three-component formats on some drivers; the shader ignores W.
 		glEnableVertexAttribArray(0);
 		glVertexAttribPointer(0, 4, GL_SHORT, false, ZONE_VERTEX_NUM_BYTES, 0);
 

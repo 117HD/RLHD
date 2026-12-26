@@ -231,7 +231,7 @@ public class ModelStreamingManager {
 			if (levelBucket != -1)
 				modelFade = max(modelFade, ZoneRoofRemoval.getBucketFade(levelBucket));
 
-			if(level != ctx.level) {
+			if (level != ctx.level) {
 				final int tx = (x >> 7) + ctx.sceneContext.sceneOffset;
 				final int ty = (z >> 7) + ctx.sceneContext.sceneOffset;
 
@@ -530,7 +530,7 @@ public class ModelStreamingManager {
 			return;
 
 		final var queue = zone != null ? zone.pendingModelJobs : AsyncCachedModel.INFLIGHT;
-		if(queue.isEmpty())
+		if (queue.isEmpty())
 			return;
 
 		frameTimer.begin(Timer.MODEL_UPLOAD_COMPLETE);
@@ -540,7 +540,7 @@ public class ModelStreamingManager {
 		while ((model = queue.poll()) != null)
 			pending.add(model);
 
-		for(int idx = pending.size() - 1; idx >= 0; idx--)
+		for (int idx = pending.size() - 1; idx >= 0; idx--)
 			pending.remove(idx).waitForCompletion();
 
 		frameTimer.end(Timer.MODEL_UPLOAD_COMPLETE);

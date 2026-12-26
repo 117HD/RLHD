@@ -470,7 +470,7 @@ public final class AsyncCachedModel extends Job implements Model {
 		}
 
 		public T getValue() {
-			if(nativeBuffer == null)
+			if (nativeBuffer == null)
 				return value;
 
 			synchronized (this) {
@@ -479,10 +479,10 @@ public final class AsyncCachedModel extends Job implements Model {
 					try {
 						value = arrayType.borrow(length);
 						ensureCached();
-						if(nativeBuffer != null)
+						if (nativeBuffer != null)
 							NativeBufferPool.copyFromNative(arrayType, nativeBuffer, value, length);
 					} finally {
-						if(nativeBuffer != null)
+						if (nativeBuffer != null)
 							NativeBufferPool.release(arrayType, nativeBuffer);
 						nativeBuffer = null;
 						nativeLength = 0;
@@ -551,7 +551,7 @@ public final class AsyncCachedModel extends Job implements Model {
 
 			try {
 				if (!model.isCompleted.get()) {
-					if(value != null) {
+					if (value != null) {
 						// Job is already waiting and has provided the heap array, so we can skip writing to native memory
 						System.arraycopy(src, 0, value, 0, arraySize);
 						NativeBufferPool.release(arrayType, nativeBuffer);

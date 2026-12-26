@@ -56,7 +56,7 @@ public class FrameContext {
 			dynamicModelVaos[i] = null;
 		}
 
-		if(fence != 0)
+		if (fence != 0)
 			glDeleteSync(fence);
 		fence = 0;
 	}
@@ -76,7 +76,7 @@ public class FrameContext {
 	}
 
 	void fence() {
-		if(!plugin.configFrameSynchronization)
+		if (!plugin.configFrameSynchronization)
 			return;
 
 		assert fence == 0 : "Frame fence already set, this should never happen";
@@ -94,7 +94,7 @@ public class FrameContext {
 
 	void sync() {
 		// Drain existing fences even if synchronization has been disabled
-		if(fence == 0)
+		if (fence == 0)
 			return;
 
 		try (var ignored = frameTimer.begin(Timer.FRAME_FENCE_WAIT)) {

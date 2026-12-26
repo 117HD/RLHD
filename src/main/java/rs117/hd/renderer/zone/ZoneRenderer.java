@@ -209,7 +209,6 @@ public class ZoneRenderer implements Renderer {
 	public final CommandBuffer directionalCmd = new CommandBuffer("Directional");
 	public final CommandBuffer terrainShadowCmd = new CommandBuffer("TerrainShadow");
 
-
 	private GLBuffer indirectDrawCmds;
 	public static GpuIntBuffer indirectDrawCmdsStaging;
 
@@ -227,7 +226,6 @@ public class ZoneRenderer implements Renderer {
 	}
 
 	private Scene pendingSceneSwap;
-
 
 	@Override
 	public boolean supportsGpu(GLCapabilities glCaps) {
@@ -441,7 +439,7 @@ public class ZoneRenderer implements Renderer {
 			ctx.resetDrawIndices();
 
 			ctx.hideRoofIds.clear();
-			for(int rid : hideRoofIds)
+			for (int rid : hideRoofIds)
 				ctx.hideRoofIds.add(rid);
 
 			if (isTopLevel) {

@@ -150,7 +150,6 @@ public class DynamicModelVAO implements Destructible {
 		glVertexAttribDivisor(8, 1);
 		glVertexAttribPointer(8, 1, GL_FLOAT, false, METADATA_NUM_BYTES, 12);
 
-
 		glBindBuffer(GL_ARRAY_BUFFER, 0);
 		glBindVertexArray(0);
 	}

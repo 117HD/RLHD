@@ -40,7 +40,7 @@ public enum NativeBufferPool {
 		final int capacity = ceilPow2(max(requestedSize, 1));
 		final int bucket = PooledArrayType.bucket(capacity);
 
-		if(!pool.buckets[bucket].isEmpty()) {
+		if (!pool.buckets[bucket].isEmpty()) {
 			synchronized (pool.buckets[bucket]) {
 				final Buffer buffer = pool.buckets[bucket].poll();
 				if (buffer != null) {

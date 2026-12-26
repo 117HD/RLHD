@@ -283,16 +283,16 @@ float bayer4x4(vec2 pixelCoord) {
 // 8x8 Bayer via bit permutation
 // Generates ordered dithering Bayer matrix without a lookup table
 float bayer8x8(vec2 pixelCoord) {
-   uvec2 p = uvec2(pixelCoord) & 7u;
-   uint v =
-       ((p.x & 1u) << 5u) |
-       ((p.y & 1u) << 4u) |
-       ((p.x & 2u) << 2u) |
-       ((p.y & 2u) << 1u) |
-       ((p.x & 4u) >> 1u) |
-       ((p.y & 4u) >> 2u);
+    uvec2 p = uvec2(pixelCoord) & 7u;
+    uint v =
+        ((p.x & 1u) << 5u) |
+        ((p.y & 1u) << 4u) |
+        ((p.x & 2u) << 2u) |
+        ((p.y & 2u) << 1u) |
+        ((p.x & 4u) >> 1u) |
+        ((p.y & 4u) >> 2u);
 
-   return (float(v) + 0.5) * (1.0 / 64.0);
+    return (float(v) + 0.5) * (1.0 / 64.0);
 }
 
 // Based on https://www.shadertoy.com/view/4t2cRt (merger doctrine)
