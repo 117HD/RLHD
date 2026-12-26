@@ -126,7 +126,7 @@ public abstract class Job {
 	}
 
 	public final void checkCancellation() throws InterruptedException {
-		if (wasCancelled.get())
+		if (wasCancelled())
 			throw new InterruptedException();
 
 		if (handle == null)
@@ -168,8 +168,6 @@ public abstract class Job {
 	}
 
 	protected abstract void onRun() throws InterruptedException;
-
-	protected boolean canStart() { return true; }
 
 	protected void onCompletion() {}
 

@@ -101,10 +101,14 @@ public class ZoneRenderer implements Renderer {
 	private static int TEXTURE_UNIT_COUNT = HdPlugin.TEXTURE_UNIT_COUNT;
 	public static final int TEXTURE_UNIT_TEXTURED_FACES = GL_TEXTURE0 + TEXTURE_UNIT_COUNT++;
 	public static final int TEXTURE_UNIT_MODEL_DATA = GL_TEXTURE0 + TEXTURE_UNIT_COUNT++;
+	public static final int TEXTURE_UNIT_FACE_INDICES = GL_TEXTURE0 + TEXTURE_UNIT_COUNT++;
+	public static final int TEXTURE_UNIT_DISPLACEMENT_MAP = GL_TEXTURE0 + TEXTURE_UNIT_COUNT++;
+	public static final int TEXTURE_UNIT_DISPLACEMENT_CURRENT = GL_TEXTURE0 + TEXTURE_UNIT_COUNT++;
 
 	private static int SHADER_STORAGE_BINDING_COUNT = 0;
 	public static final int SHADER_STORAGE_BUFFER_TEXTURED_FACES = SHADER_STORAGE_BINDING_COUNT++;
 	public static final int SHADER_STORAGE_BUFFER_MODEL_DATA = SHADER_STORAGE_BINDING_COUNT++;
+	public static final int SHADER_STORAGE_BUFFER_FACE_INDICES = SHADER_STORAGE_BINDING_COUNT++;
 	public static final int SHADER_STORAGE_BUFFER_COUNT = SHADER_STORAGE_BINDING_COUNT;
 
 	private static int UNIFORM_BLOCK_COUNT = HdPlugin.UNIFORM_BLOCK_COUNT;
@@ -146,6 +150,9 @@ public class ZoneRenderer implements Renderer {
 
 	@Inject
 	private DisplacementManager displacementManager;
+
+	@Inject
+	private DisplacementPass displacementPass;
 
 	@Inject
 	private NpcDisplacementCache npcDisplacementCache;
@@ -201,6 +208,7 @@ public class ZoneRenderer implements Renderer {
 	public final CommandBuffer gapFillerCmd = new CommandBuffer("GapFiller");
 	public final CommandBuffer directionalCmd = new CommandBuffer("Directional");
 	public final CommandBuffer terrainShadowCmd = new CommandBuffer("TerrainShadow");
+
 
 	private GLBuffer indirectDrawCmds;
 	public static GpuIntBuffer indirectDrawCmdsStaging;
@@ -306,6 +314,7 @@ public class ZoneRenderer implements Renderer {
 
 	@Override
 	public void initializeShaders(ShaderIncludes includes) throws ShaderException, IOException {
+		displacementPass.initializeShaders(includes);
 		sceneProgram.compile(includes);
 		sceneDiscardProgram.compile(includes);
 		sceneDynamicProgram.compile(includes);
@@ -318,6 +327,7 @@ public class ZoneRenderer implements Renderer {
 
 	@Override
 	public void destroyShaders() {
+		displacementPass.destroyShaders();
 		sceneProgram.destroy();
 		sceneDiscardProgram.destroy();
 		sceneDynamicProgram.destroy();
@@ -329,6 +339,9 @@ public class ZoneRenderer implements Renderer {
 	}
 
 	private void initializeBuffers() {
+		displacementPass.initialize();
+		renderState.reset();
+
 		eboAlpha = new GLBuffer.EBO("eboAlpha", GL_STREAM_DRAW);
 		eboAlpha.initialize(MiB);
 		eboAlphaWriter = new GLMappedBufferIntWriter(eboAlpha);
@@ -345,6 +358,8 @@ public class ZoneRenderer implements Renderer {
 	}
 
 	private void destroyBuffers() {
+		displacementPass.destroy();
+
 		for (int i = 0; i < FRAMES_IN_FLIGHT; i++) {
 			if (frameContexts[i] != null)
 				frameContexts[i].destroy();
@@ -466,7 +481,7 @@ public class ZoneRenderer implements Renderer {
 						skybox,
 						null,
 						null,
-						true,
+						ModelStreamingManager.PARTIALLY_VISIBLE_FLAG | ModelStreamingManager.SORT_FLAG,
 						VAO_PRESCENE,
 						-1,
 						0,
@@ -705,6 +720,8 @@ public class ZoneRenderer implements Renderer {
 		plugin.uboGlobal.expandedMapLoadingChunks.set(ctx.sceneContext.expandedMapLoadingChunks);
 		plugin.uboGlobal.colorBlindnessIntensity.set(config.colorBlindnessIntensity() / 100.f);
 		plugin.uboGlobal.glareIntensity.set(config.glareIntensity() / 100f);
+		plugin.uboGlobal.nearPlaneDitherStart.set(config.ditherFadeStart() / 100f);
+		plugin.uboGlobal.nearPlaneDitherWidth.set(config.ditherFadeWidth() / 100f);
 
 		plugin.uboGlobal.gammaCorrection.set(plugin.getGammaCorrection());
 
@@ -865,6 +882,7 @@ public class ZoneRenderer implements Renderer {
 		frameTimer.begin(Timer.RENDER_FRAME);
 		shouldRenderScene = true;
 
+		displacementPass.update();
 		uboDisplacement.upload();
 
 		checkGLErrors();
@@ -1137,6 +1155,7 @@ public class ZoneRenderer implements Renderer {
 				if (allowDiscard) {
 					sceneCmd.SetShader(sceneDiscardProgram);
 					sceneCmd.Disable(GL_BLEND);
+					sceneCmd.Disable(GL_CULL_FACE);
 				} else if (plugin.configDitherFade) {
 					// Without discard, dither fading writes zero alpha, which relies on blending
 					sceneCmd.Enable(GL_BLEND);
@@ -1148,8 +1167,10 @@ public class ZoneRenderer implements Renderer {
 					z.renderOpaqueLevel(sceneCmd, Zone.LEVEL_TERRAIN);
 				z.renderOpaque(sceneCmd, ctx, 0);
 
-				if (allowDiscard)
+				if (allowDiscard) {
 					sceneCmd.SetShader(sceneProgram);
+					sceneCmd.Enable(GL_CULL_FACE);
+				}
 
 				if (renderGroundLevel && z.hasGapFiller)
 					z.renderOpaqueLevel(gapFillerCmd, Zone.LEVEL_GAP_FILLER);
@@ -1419,6 +1440,7 @@ public class ZoneRenderer implements Renderer {
 
 			frameTimer.begin(Timer.DRAW_SUBMIT);
 			if (shouldRenderScene) {
+				displacementPass.render(renderState);
 				tiledLightingPass();
 				directionalShadowPass();
 				scenePass();

@@ -113,7 +113,7 @@ public final class AsyncCachedModel extends Job implements Model {
 	private ModelOverride modelOverride;
 	private Zone zone;
 	private AlphaModel alphaModel;
-	private boolean isModelPartiallyVisible;
+	private int flags;
 	private int drawIndex;
 	private float fade;
 	private int orientation;
@@ -216,7 +216,7 @@ public final class AsyncCachedModel extends Job implements Model {
 		@Nonnull Model model,
 		@Nonnull Zone zone,
 		AlphaModel alphaModel,
-		boolean isModelPartiallyVisible,
+		int flags,
 		int drawIndex,
 		float fade,
 		int orientation,
@@ -230,7 +230,7 @@ public final class AsyncCachedModel extends Job implements Model {
 		this.modelOverride = modelOverride;
 		this.zone = zone;
 		this.alphaModel = alphaModel;
-		this.isModelPartiallyVisible = isModelPartiallyVisible;
+		this.flags = flags;
 		this.drawIndex = drawIndex;
 		this.fade = fade;
 		this.orientation = orientation;
@@ -314,14 +314,6 @@ public final class AsyncCachedModel extends Job implements Model {
 	}
 
 	@Override
-	protected boolean canStart() {
-		return
-			verticesX.isCached() && verticesY.isCached() && verticesZ.isCached() &&
-			faceIndices1.isCached() && faceIndices2.isCached() && faceIndices3.isCached() &&
-			faceColors3.isCached();
-	}
-
-	@Override
 	protected void onRun() {
 		try {
 			uploadFunc.upload(
@@ -333,7 +325,7 @@ public final class AsyncCachedModel extends Job implements Model {
 				this,
 				zone,
 				alphaModel,
-				isModelPartiallyVisible,
+				flags,
 				drawIndex,
 				fade,
 				orientation,
@@ -445,7 +437,7 @@ public final class AsyncCachedModel extends Job implements Model {
 			@Nonnull Model model,
 			@Nonnull Zone zone,
 			AlphaModel alphaModel,
-			boolean isModelPartiallyVisible,
+			int flags,
 			int drawIndex,
 			float fade,
 			int orientation,
@@ -458,7 +450,7 @@ public final class AsyncCachedModel extends Job implements Model {
 	private static final int TEX_TYPE = 2;
 
 	@RequiredArgsConstructor
-	private final class CachedArrayField<T> {
+	private static final class CachedArrayField<T> {
 		private final AsyncCachedModel model;
 		private final PooledArrayType arrayType;
 		private final int fieldType;
@@ -478,21 +470,22 @@ public final class AsyncCachedModel extends Job implements Model {
 		}
 
 		public T getValue() {
-			ensureCached();
-			
-			if (nativeBuffer != null) {
-				synchronized (this) {
-					if (nativeBuffer != null) {
-						final Buffer buffer = nativeBuffer;
-						final int length = nativeLength;
-						try {
-							value = arrayType.borrow(length);
-							NativeBufferPool.copyFromNative(arrayType, buffer, value, length);
-						} finally {
-							nativeLength = 0;
-							nativeBuffer = null;
-							NativeBufferPool.release(arrayType, buffer);
-						}
+			if(nativeBuffer == null)
+				return value;
+
+			synchronized (this) {
+				if (nativeBuffer != null) {
+					final int length = nativeLength;
+					try {
+						value = arrayType.borrow(length);
+						ensureCached();
+						if(nativeBuffer != null)
+							NativeBufferPool.copyFromNative(arrayType, nativeBuffer, value, length);
+					} finally {
+						if(nativeBuffer != null)
+							NativeBufferPool.release(arrayType, nativeBuffer);
+						nativeBuffer = null;
+						nativeLength = 0;
 					}
 				}
 			}
@@ -513,6 +506,7 @@ public final class AsyncCachedModel extends Job implements Model {
 			cached.set(false);
 		}
 
+		@SuppressWarnings("SuspiciousSystemArraycopy")
 		public boolean cache(final Model m, T src, boolean cache) {
 			if (src == null) {
 				if (cache)
@@ -556,8 +550,17 @@ public final class AsyncCachedModel extends Job implements Model {
 			}
 
 			try {
-				if (!model.isCompleted.get())
+				if (!model.isCompleted.get()) {
+					if(value != null) {
+						// Job is already waiting and has provided the heap array, so we can skip writing to native memory
+						System.arraycopy(src, 0, value, 0, arraySize);
+						NativeBufferPool.release(arrayType, nativeBuffer);
+						nativeBuffer = null;
+						nativeLength = 0;
+						return true;
+					}
 					NativeBufferPool.copyToNative(arrayType, nativeBuffer, src, 0, arraySize);
+				}
 			} finally {
 				// Always mark the field as cached, even if copying failed, so the job can't wait forever
 				cached.set(true);

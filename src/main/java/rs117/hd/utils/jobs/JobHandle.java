@@ -249,7 +249,7 @@ final class JobHandle extends AbstractQueuedSynchronizer {
 
 	private boolean attemptProcessItem() throws InterruptedException {
 		synchronized (this) {
-			if (!isInQueue() || depCount.get() != 0 || !item.canStart())
+			if (!isInQueue() || depCount.get() != 0)
 				return false;
 
 			// Remove the queued reference before taking ownership. Otherwise a worker can dequeue it and
@@ -268,7 +268,7 @@ final class JobHandle extends AbstractQueuedSynchronizer {
 			cancel(false);
 		} finally {
 			try {
-				if (item.wasCancelled.get())
+				if (item.wasCancelled())
 					item.onCancel();
 			} finally {
 				setCompleted();

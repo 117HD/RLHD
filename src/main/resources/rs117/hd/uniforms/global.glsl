@@ -15,6 +15,8 @@ layout(std140) uniform UBOGlobal {
 
     int expandedMapLoadingChunks;
     float drawDistance;
+    float nearPlaneDitherStart;
+    float nearPlaneDitherWidth;
 
     float colorBlindnessIntensity;
     float glareIntensity;

@@ -54,15 +54,15 @@
         layout(std430, binding = bindingPoint) readonly buffer name##Buffer { int data[]; } name;
 
     #ifdef GL_KHR_shader_subgroup_vote
-        #define SSBO_LOAD(buf, reader, idx) \
+        #define readInt(buf, reader) \
             ((reader).scalar \
-                ? subgroupBroadcastFirst(subgroupElect() ? (buf).data[idx] : 0) \
-                : (buf).data[idx])
+                ? subgroupBroadcastFirst(subgroupElect() \
+                    ? (buf).data[(reader).position++] : \
+                      ((reader).position++, 0)) \
+                : (buf).data[(reader).position++])
     #else
-        #define SSBO_LOAD(buf, reader, idx) ((buf).data[idx])
+        #define readInt(buf, reader) ((buf).data[(reader).position++])
     #endif
-
-    #define readInt(buf, reader)  (++(reader).position, SSBO_LOAD(buf, reader, (reader).position - 1))
 #else
     #define SETUP_BUFFER(name, bindingPoint) uniform isamplerBuffer name;
 

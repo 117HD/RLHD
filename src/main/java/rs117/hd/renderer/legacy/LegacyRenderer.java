@@ -1050,6 +1050,8 @@ public class LegacyRenderer implements Renderer {
 			plugin.uboGlobal.expandedMapLoadingChunks.set(sceneContext.expandedMapLoadingChunks);
 			plugin.uboGlobal.colorBlindnessIntensity.set(config.colorBlindnessIntensity() / 100.f);
 			plugin.uboGlobal.glareIntensity.set(config.glareIntensity() / 100f);
+			plugin.uboGlobal.nearPlaneDitherStart.set(config.ditherFadeStart() / 100f);
+			plugin.uboGlobal.nearPlaneDitherWidth.set(config.ditherFadeWidth() / 100f);
 
 			plugin.uboGlobal.gammaCorrection.set(plugin.getGammaCorrection());
 
