@@ -11,6 +11,7 @@ import rs117.hd.utils.RenderState;
 import rs117.hd.utils.collections.IntHashSet;
 
 import static net.runelite.api.Constants.*;
+import static org.lwjgl.opengl.GL33C.*;
 
 @Singleton
 public class ZoneRoofRemoval {
@@ -19,7 +20,8 @@ public class ZoneRoofRemoval {
 	private static final int RESUME_GAP_FRAMES = 4;
 	private static final int LEVEL_MASK = (1 << MAX_Z) - 1;
 
-	private final CommandBuffer[] cmds = new CommandBuffer[MAX_FADES];
+	private final CommandBuffer[] opaqueCmds = new CommandBuffer[MAX_FADES];
+	private final CommandBuffer[] alphaCmds = new CommandBuffer[MAX_FADES];
 	private final List<State> pool = new ArrayList<>();
 	private final List<State> inFlight = new ArrayList<>();
 
@@ -177,8 +179,10 @@ public class ZoneRoofRemoval {
 	}
 
 	public void initialize() {
-		for (int i = 0; i < MAX_FADES; ++i)
-			cmds[i] = new CommandBuffer("FadingRoof" + i);
+		for (int i = 0; i < MAX_FADES; ++i) {
+			opaqueCmds[i] = new CommandBuffer("FadingRoofOpaque" + i);
+			alphaCmds[i] = new CommandBuffer("FadingRoofAlpha" + i);
+		}
 	}
 
 	public void destroy() {
@@ -188,13 +192,17 @@ public class ZoneRoofRemoval {
 		}
 		inFlight.clear();
 		pool.clear();
-		Arrays.fill(cmds, null);
+		Arrays.fill(opaqueCmds, null);
+		Arrays.fill(alphaCmds, null);
 	}
 
 	public void reset() {
-		for (CommandBuffer cmd : cmds)
-			if (cmd != null)
-				cmd.reset();
+		for (int i = 0; i < MAX_FADES; ++i) {
+			if (opaqueCmds[i] != null)
+				opaqueCmds[i].reset();
+			if (alphaCmds[i] != null)
+				alphaCmds[i].reset();
+		}
 
 		// Release states of zones that haven't been drawn in a while
 		for (int i = inFlight.size() - 1; i >= 0; --i) {
@@ -277,6 +285,8 @@ public class ZoneRoofRemoval {
 			state.alphaFrame = plugin.frame;
 		}
 
+		final CommandBuffer[] cmds = alpha ? alphaCmds : opaqueCmds;
+
 		// Fading levels are drawn in full, in their own bucket
 		int fadingLevels = 0;
 		for (int level = 0; level < MAX_Z; ++level) {
@@ -314,21 +324,33 @@ public class ZoneRoofRemoval {
 		}
 	}
 
-	public void execute(RenderState renderState) {
+	public void execute(RenderState renderState, boolean alpha) {
+		final CommandBuffer[] cmds = alpha ? alphaCmds : opaqueCmds;
 		boolean drew = false;
 		for (int bucket = 0; bucket < MAX_FADES; ++bucket) {
 			final CommandBuffer cmd = cmds[bucket];
 			if (cmd == null || cmd.isEmpty())
 				continue;
 
-			renderer.sceneDiscardProgram.use();
+			if (alpha) {
+				renderState.enable.set(GL_BLEND);
+			} else {
+				renderState.disable.set(GL_BLEND);
+			}
+			renderState.depthMask.set(!alpha);
+			renderState.program.set(renderer.sceneDiscardProgram);
+			renderState.apply();
 			renderer.sceneDiscardProgram.uniRoofFade.set(getBucketFade(bucket));
 			cmd.execute(renderState);
 			drew = true;
 		}
 
-		if (drew)
-			renderer.sceneDiscardProgram.uniRoofFade.set(0.0f);
+		if (drew) {
+			renderer.sceneDiscardProgram.uniRoofFade.set(0);
+			renderState.depthMask.set(true);
+			renderState.disable.set(GL_BLEND);
+			renderState.apply();
+		}
 	}
 
 	private State updateZone(Zone zone, int level) {

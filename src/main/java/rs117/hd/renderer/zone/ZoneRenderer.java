@@ -1005,9 +1005,14 @@ public class ZoneRenderer implements Renderer {
 			glDepthRange(0, 1);
 		}
 
+		// Render dithered roof opaque, before any possible alpha
+		roofRemoval.execute(renderState, false);
+
+		renderState.program.set(sceneProgram);
 		sceneCmd.execute(renderState);
 
-		roofRemoval.execute(renderState);
+		// Render dithered roof alpha, depth testing against the rest of the scene
+		roofRemoval.execute(renderState, true);
 
 		frameTimer.end(Timer.RENDER_SCENE_AND_SKY);
 
