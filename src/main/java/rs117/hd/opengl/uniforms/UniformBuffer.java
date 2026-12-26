@@ -253,7 +253,7 @@ public abstract class UniformBuffer<GLBUFFER extends GLBuffer> {
 				return;
 
 			if (type.elementCount != length) {
-				log("Int setter was provided with incorrect number of elements: " + length + " != " + type.elementCount);
+				logTypeMismatch("Int setter was provided with incorrect number of elements: " + length + " != " + type.elementCount);
 				return;
 			}
 
@@ -267,7 +267,7 @@ public abstract class UniformBuffer<GLBUFFER extends GLBuffer> {
 				return;
 
 			if (type.elementCount != length) {
-				log("Float setter was provided with incorrect number of elements: " + length + " != " + type.elementCount);
+				logTypeMismatch("Float setter was provided with incorrect number of elements: " + length + " != " + type.elementCount);
 				return;
 			}
 

@@ -138,7 +138,7 @@ layout (location = 0) in vec3 vPosition;
         vec3 worldPosition = vPosition + sceneOffset;
 
         if (modelIdx > 0) {
-            if(isDisplacementEnabled(materialData)) {
+            if (isDisplacementEnabled(materialData)) {
                 ObjectWindSample windSample = computeWindSample(modelData.position, modelData.height);
                 worldPosition += applyWindDisplacementVertex(
                     windSample,

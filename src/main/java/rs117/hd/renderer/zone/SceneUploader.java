@@ -1585,7 +1585,7 @@ public class SceneUploader implements AutoCloseable {
 		WorldViewContext viewCtx,
 		@Nullable Zone zone
 	) {
-		// Pre-scene models such as the vanilla skybox do not belong to a zone.
+		// Pre-scene models such as the vanilla skybox do not belong to a zone
 		final float zoneFade = zone == null ? 0 : zone.fadingAlpha;
 		// MODEL_DATA_FORMAT
 		modelBuffer
@@ -2000,7 +2000,7 @@ public class SceneUploader implements AutoCloseable {
 			final VertexWriteCache vb = writeCache.getVertexBuffer(material.hasTransparency || transparency != 0);
 			final VertexWriteCache tb = writeCache.opaqueTex;
 
-			// Check if we can reuse an existing model face to dedup the amount of faces written
+			// Check if we can reuse an existing model face to dedupe the amount of faces written
 			int texturedFaceIdx = tb.findModelFace(color1, color2, color3, transparency, depthBias, materialData);
 			if (texturedFaceIdx == -1)
 				texturedFaceIdx = tb.putModelFace(color1, color2, color3, transparency, depthBias, materialData);
@@ -2452,7 +2452,7 @@ public class SceneUploader implements AutoCloseable {
 				}
 
 				if (shouldCalculateFaceNormal)
-					calculateFaceNormalFP16(faceNormals, modelVertices, vertexOffsetA, vertexOffsetB, vertexOffsetC);
+					calculateFaceNormalFp16(faceNormals, modelVertices, vertexOffsetA, vertexOffsetB, vertexOffsetC);
 
 				if (undoFaceShading && material.vanillaTextureIndex == -1) {
 					color1 = undoVanillaShading(color1, plugin.configLegacyGreyColors, faceNormals[0], faceNormals[1], faceNormals[2]);
@@ -2690,7 +2690,7 @@ public class SceneUploader implements AutoCloseable {
 		vb.putVertex(x2, y2, z2, u2, v2, 0, 0, -1, 0, faceIdx, false, 0);
 	}
 
-	public static void calculateFaceNormalFP16(int[] out, short[] modelVertices, int offsetA, int offsetB, int offsetC) {
+	public static void calculateFaceNormalFp16(int[] out, short[] modelVertices, int offsetA, int offsetB, int offsetC) {
 		calculateFaceNormal(out,
 			unpackFloat16(modelVertices[offsetA]), unpackFloat16(modelVertices[offsetA + 1]), unpackFloat16(modelVertices[offsetA + 2]),
 			unpackFloat16(modelVertices[offsetB]), unpackFloat16(modelVertices[offsetB + 1]), unpackFloat16(modelVertices[offsetB + 2]),

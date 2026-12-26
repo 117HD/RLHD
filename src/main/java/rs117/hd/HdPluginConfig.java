@@ -1509,7 +1509,7 @@ public interface HdPluginConfig extends Config
 	@Units(Units.MILLISECONDS)
 	@ConfigItem(
 		keyName = KEY_DITHER_FADE_ROOF_DELAY,
-		name = "Roof Fade Delay",
+		name = "Roof fade delay",
 		description = "How long it before roofs begin to fade in. Set to 0 to fade instantly.",
 		section = experimentalSettings
 	)

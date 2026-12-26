@@ -166,7 +166,6 @@ public class FrameTimerOverlay extends OverlayPanel implements FrameTimer.Listen
 				.right(formatBytes(PooledArrayType.getCurrentTotalCacheSize()))
 				.build());
 
-
 			children.add(LineComponent.builder()
 				.left("Pooled native size:")
 				.right(formatBytes(NativeBufferPool.getCurrentBytes()))

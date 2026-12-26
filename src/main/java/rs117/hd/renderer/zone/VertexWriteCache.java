@@ -127,8 +127,8 @@ public final class VertexWriteCache {
 		int hslC,
 		int transparency,
 		int depthBias,
-		int materialData) {
-
+		int materialData
+	) {
 		final int[] stagingBuffer = this.stagingBuffer;
 		final int stagingPosition = this.stagingPosition;
 
@@ -160,8 +160,8 @@ public final class VertexWriteCache {
 		int hslC,
 		int transparency,
 		int depthBias,
-		int materialData) {
-
+		int materialData
+	) {
 		if (stagingPosition + MODEL_FACE_NUM_INTS > stagingBuffer.length)
 			flushAndGrow();
 
@@ -208,7 +208,6 @@ public final class VertexWriteCache {
 		this.stagingPosition += ZONE_VERTEX_NUM_INTS;
 	}
 
-	@SuppressWarnings("PointlessArithmeticExpression")
 	public void putDynamicTriangle(
 		short[] positions, int offsetA, int offsetB, int offsetC,
 		float[] uvs, int[] normals, int textureFaceIdx, int modelIdx

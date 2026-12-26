@@ -8,15 +8,7 @@ import rs117.hd.overlays.Timer;
 
 import static java.util.concurrent.TimeUnit.NANOSECONDS;
 import static java.util.concurrent.TimeUnit.SECONDS;
-import static org.lwjgl.opengl.GL11C.glFinish;
-import static org.lwjgl.opengl.GL32C.GL_ALREADY_SIGNALED;
-import static org.lwjgl.opengl.GL32C.GL_CONDITION_SATISFIED;
-import static org.lwjgl.opengl.GL32C.GL_SYNC_FLUSH_COMMANDS_BIT;
-import static org.lwjgl.opengl.GL32C.GL_SYNC_GPU_COMMANDS_COMPLETE;
-import static org.lwjgl.opengl.GL32C.GL_WAIT_FAILED;
-import static org.lwjgl.opengl.GL32C.glClientWaitSync;
-import static org.lwjgl.opengl.GL32C.glDeleteSync;
-import static org.lwjgl.opengl.GL32C.glFenceSync;
+import static org.lwjgl.opengl.GL33C.*;
 
 @Slf4j
 public class FrameContext {

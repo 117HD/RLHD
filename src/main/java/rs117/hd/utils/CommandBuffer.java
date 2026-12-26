@@ -520,7 +520,7 @@ public class CommandBuffer {
 		if (obj == null)
 			return -1;
 
-		if(objectCount > 0 && objects[objectCount - 1] == obj)
+		if (objectCount > 0 && objects[objectCount - 1] == obj)
 			return objectCount - 1;
 
 		if (objectCount == objects.length)

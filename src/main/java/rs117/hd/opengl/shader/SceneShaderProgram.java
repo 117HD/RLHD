@@ -35,7 +35,7 @@ public class SceneShaderProgram extends ShaderProgram {
 	public void compile(ShaderIncludes includes) throws ShaderException, IOException {
 		super.compile(includes.copy()
 			.define("ALLOW_DISCARD", this instanceof Discard || this instanceof Dynamic)
-				.define("DYNAMIC_MODEL", this instanceof Dynamic)
+			.define("DYNAMIC_MODEL", this instanceof Dynamic)
 			.define("WATER_PASS", this instanceof Water));
 	}
 

@@ -54,7 +54,7 @@ public class Zone implements Destructible {
 	// normal: int16 vec3
 	// modelIdx: int16
 	// uvw: float16 vec3
-	// texturedFaceIdx: int32 (windingReversed << 31 | modelface << 30 | idx)
+	// texturedFaceIdx: int32 (windingReversed << 31 | modelFace << 30 | idx)
 	public static final int ZONE_VERTEX_NUM_BYTES = 24;
 	public static final int ZONE_VERTEX_NUM_INTS = ZONE_VERTEX_NUM_BYTES / Integer.BYTES;
 	public static final int TEXTURE_FACE_IS_WINDING_REVERSED = 1 << 31;
@@ -256,7 +256,7 @@ public class Zone implements Destructible {
 		roofStart = null;
 		roofEnd = null;
 		if (fade != null)
-			fade.initialized = false; // Roof ids are about to change, so don't fade between the old and new ones
+			fade.initialized = false; // Roof IDs are about to change, so don't fade between the old and new ones
 
 		// don't add permanent alphamodels to the cache as permanent alphamodels are always allocated
 		// to avoid having to synchronize the cache
