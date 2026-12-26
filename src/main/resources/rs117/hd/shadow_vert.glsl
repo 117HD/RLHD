@@ -187,8 +187,9 @@ layout (location = 0) in vec3 vPosition;
         }
 
         #if TERRAIN_ONLY_PASS
+            // Terrain normals previously had magnitude 32767 before octahedral encoding normalized them.
             if (!isShadowDisabled)
-                worldPosition += worldNormal * 0.0002 * (windingReversed ? 1 : -1);
+                worldPosition += worldNormal * (32767.0 * 0.0002) * (windingReversed ? 1 : -1);
         #endif
 
         vec4 clipPosition = uboGlobal.lightProjectionMatrix * vec4(worldPosition, shouldCastShadow);
