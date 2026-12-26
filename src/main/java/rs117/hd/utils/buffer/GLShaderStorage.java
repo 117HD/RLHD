@@ -58,10 +58,16 @@ public class GLShaderStorage extends GLBuffer {
 
 	@Override
 	public boolean ensureCapacity(long byteOffset, long numBytes) {
+		if (!shaderStorage) {
+			// Buffer textures only expose complete texels, so pad if necessary
+			int texelBytes = (internalFormat == GL_RGBA32I ? 4 : 3) * Integer.BYTES;
+			long end = byteOffset + numBytes;
+			numBytes += (texelBytes - (end % texelBytes)) % texelBytes;
+		}
 		int oldId = id;
 		final boolean resized = super.ensureCapacity(byteOffset, numBytes);
 
-		if (!shaderStorage && oldId != id) {
+		if (!shaderStorage && texId != 0 && oldId != id) {
 			glBindTexture(target, texId);
 			glTexBuffer(target, internalFormat, id);
 			glBindTexture(target, 0);
