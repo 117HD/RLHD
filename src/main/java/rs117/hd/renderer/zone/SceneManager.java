@@ -86,6 +86,9 @@ public class SceneManager {
 	private NpcDisplacementCache npcDisplacementCache;
 
 	@Inject
+	private DisplacementPass displacementPass;
+
+	@Inject
 	private FishingSpotReplacer fishingSpotReplacer;
 
 	@Inject
@@ -777,6 +780,7 @@ public class SceneManager {
 			(totalAlpha * Zone.ZONE_VERTEX_NUM_BYTES * 3L) / KiB
 		);
 
+		boolean includesZoneReuse = false;
 		for (int x = 0; x < ctx.sizeX; ++x) {
 			for (int z = 0; z < ctx.sizeZ; ++z) {
 				Zone preZone = ctx.zones[x][z];
@@ -785,12 +789,23 @@ public class SceneManager {
 				assert !preZone.cull || preZone != nextZone : "Zone which is marked for culling was reused!";
 				if (preZone.cull)
 					DestructibleHandler.queueDestruction(preZone);
+				includesZoneReuse |= !preZone.cull;
 
 				nextZone.setMetadata(ctx, nextSceneContext, x, z);
 				if (preZone.rebuild)
 					nextZone.rebuild = true;
 				nextSceneContext.animatedDynamicObjectIds.addAll(nextZone.animatedDynamicObjectIds);
 			}
+		}
+
+		if (!isFirst && includesZoneReuse) {
+			Scene previousScene = root.sceneContext.scene;
+			displacementPass.rebase(
+				scene.getBaseX() - previousScene.getBaseX(),
+				scene.getBaseY() - previousScene.getBaseY()
+			);
+		} else {
+			displacementPass.resetHistory();
 		}
 
 		ctx.zones = nextZones;

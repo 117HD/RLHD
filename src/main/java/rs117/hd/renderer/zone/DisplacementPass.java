@@ -58,6 +58,7 @@ public class DisplacementPass {
 	private final int[] fbo = new int[3];
 	private final int[] tex = new int[3];
 	private int history;
+	private boolean resetHistory;
 	private int vao;
 	private int vbo;
 	private int displacerCount;
@@ -94,6 +95,7 @@ public class DisplacementPass {
 			glClearBufferfv(GL_COLOR, 0, new float[4]);
 		}
 		history = 0;
+		resetHistory();
 		glActiveTexture(TEXTURE_UNIT_DISPLACEMENT_MAP);
 		glBindTexture(GL_TEXTURE_2D, tex[history]);
 
@@ -120,6 +122,15 @@ public class DisplacementPass {
 		Arrays.fill(fbo, 0);
 		Arrays.fill(tex, 0);
 		vao = vbo = 0;
+	}
+
+	public void resetHistory() {
+		resetHistory = true;
+	}
+
+	public void rebase(int deltaBaseX, int deltaBaseY) {
+		originX -= deltaBaseX * Perspective.LOCAL_TILE_SIZE;
+		originZ -= deltaBaseY * Perspective.LOCAL_TILE_SIZE;
 	}
 
 	public void update() {
@@ -177,6 +188,8 @@ public class DisplacementPass {
 		// Combine with the faded history. The history is held while there are no displacers, e.g. during scene loads.
 		int next = 1 - history;
 		float fade = displacerCount == 0 ? 1 : exp(-FADE_SPEED * min(plugin.deltaTime, MAX_FADE_DELTA));
+		if (resetHistory)
+			fade = 0;
 		renderState.framebuffer.set(GL_FRAMEBUFFER, fbo[next]);
 		renderState.program.set(combineProgram);
 		renderState.apply();
@@ -189,6 +202,7 @@ public class DisplacementPass {
 		// The scene samples the unit that the history texture was bound to
 		glBindTexture(GL_TEXTURE_2D, tex[next]);
 		history = next;
+		resetHistory = false;
 		shiftX = shiftZ = 0;
 		frameTimer.end(RENDER_DISPLACEMENT);
 	}
