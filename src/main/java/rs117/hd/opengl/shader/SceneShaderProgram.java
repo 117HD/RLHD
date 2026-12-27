@@ -39,7 +39,12 @@ public class SceneShaderProgram extends ShaderProgram {
 	@Override
 	public void compile(ShaderIncludes includes) throws ShaderException, IOException {
 		super.compile(includes.copy()
-			.define("ALLOW_DISCARD", this instanceof Discard || this instanceof Dynamic)
+			.define(
+				"ALLOW_DISCARD",
+				this instanceof Discard ||
+				this instanceof Dynamic ||
+				this instanceof WaterDiscard
+			)
 			.define("DYNAMIC_MODEL", this instanceof Dynamic)
 			.define("WATER_PASS", this instanceof Water));
 	}
@@ -62,6 +67,8 @@ public class SceneShaderProgram extends ShaderProgram {
 	public static class Discard extends SceneShaderProgram {}
 
 	public static class Water extends SceneShaderProgram {}
+
+	public static class WaterDiscard extends Water {}
 
 	public static class Legacy extends SceneShaderProgram {
 		Legacy() {

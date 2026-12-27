@@ -179,6 +179,9 @@ public class ZoneRenderer implements Renderer {
 	private SceneShaderProgram.Water waterProgram;
 
 	@Inject
+	private SceneShaderProgram.WaterDiscard waterDiscardProgram;
+
+	@Inject
 	private ShadowShaderProgram.Fast fastShadowProgram;
 
 	@Inject
@@ -317,6 +320,7 @@ public class ZoneRenderer implements Renderer {
 		sceneDiscardProgram.compile(includes);
 		sceneDynamicProgram.compile(includes);
 		waterProgram.compile(includes);
+		waterDiscardProgram.compile(includes);
 		fastShadowProgram.compile(includes);
 		detailedShadowProgram.compile(includes);
 		terrainShadowProgram.compile(includes);
@@ -330,6 +334,7 @@ public class ZoneRenderer implements Renderer {
 		sceneDiscardProgram.destroy();
 		sceneDynamicProgram.destroy();
 		waterProgram.destroy();
+		waterDiscardProgram.destroy();
 		fastShadowProgram.destroy();
 		detailedShadowProgram.destroy();
 		terrainShadowProgram.destroy();
@@ -1144,7 +1149,10 @@ public class ZoneRenderer implements Renderer {
 
 			boolean renderGroundLevel = ctx.baseMinLevel == 0;
 			if (!sceneManager.isRoot(ctx) || z.inSceneFrustum) {
-				final boolean allowDiscard = !sceneManager.isRoot(ctx) || z.sceneCameraIntersects;
+				final boolean allowDiscard =
+					!sceneManager.isRoot(ctx) ||
+					z.sceneCameraIntersects ||
+					plugin.configDitherFade && z.fadingAlpha > 0;
 
 				// Roofs and levels partway through a fade go to their own buffers, one per fade amount. Once a fade
 				// finishes, the geometry is either fully visible or fully hidden, and is handled by the normal pass.
@@ -1154,9 +1162,6 @@ public class ZoneRenderer implements Renderer {
 					sceneCmd.SetShader(sceneDiscardProgram);
 					sceneCmd.Disable(GL_BLEND);
 					sceneCmd.Disable(GL_CULL_FACE);
-				} else if (plugin.configDitherFade) {
-					// Without discard, dither fading writes zero alpha, which relies on blending
-					sceneCmd.Enable(GL_BLEND);
 				} else {
 					sceneCmd.Disable(GL_BLEND);
 				}
@@ -1216,7 +1221,10 @@ public class ZoneRenderer implements Renderer {
 
 			final boolean renderWater = z.inSceneFrustum && ctx.baseMinLevel == 0 && level == 0 && z.hasWater;
 			if (renderWater) {
-				sceneCmd.SetShader(waterProgram);
+				boolean fadingWater =
+					plugin.configDitherFade &&
+					(!sceneManager.isRoot(ctx) || z.sceneCameraIntersects || z.fadingAlpha > 0);
+				sceneCmd.SetShader(fadingWater ? waterDiscardProgram : waterProgram);
 				z.renderOpaqueLevel(sceneCmd, Zone.LEVEL_WATER_SURFACE);
 				sceneCmd.SetShader(sceneProgram);
 			}
@@ -1267,7 +1275,11 @@ public class ZoneRenderer implements Renderer {
 						// Write depth without color
 						sceneCmd.DepthMask(true);
 						sceneCmd.ColorMask(false, false, false, false);
+						if (plugin.configDitherFade)
+							sceneCmd.SetShader(sceneDiscardProgram);
 						z.renderAlpha(sceneCmd, lzx, lzz, level, ctx, Zone.DRAW_DEPTH_ONLY);
+						if (plugin.configDitherFade)
+							sceneCmd.SetShader(sceneProgram);
 
 						// Restore color writes
 						sceneCmd.ColorMask(true, true, true, true);
