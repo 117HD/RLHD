@@ -22,6 +22,8 @@
 
 #include <utils/color_utils.glsl>
 
+#include TONE_MAPPING_SHAPE
+
 const float TONEMAP_SOFTNESS_SCALE = 0.2; // controls softness of RGB clipping
 const float TONEMAP_OFFSET = 0.75; // controls how colors desaturate as they brighten. 0 results in that colors never fluoresce, 1 in very saturated colors
 const float TONEMAP_CHROMA_SCALE = 1.2; // overall scale of chroma
@@ -121,6 +123,9 @@ float expandScale(vec3 rgb, vec2 ST, float scale) {
 }
 
 vec2 approximateShape() {
+#if defined(TONE_MAPPING_SHAPE)
+    return TONE_MAPPING_SHAPE;
+#else
     float m = -TONEMAP_SOFTNESS_SCALE * 0.2;
     float s = 1.0 + (TONEMAP_SOFTNESS_SCALE * 0.2 + TONEMAP_SOFTNESS_SCALE * 0.8);
 
@@ -141,6 +146,7 @@ vec2 approximateShape() {
     scale = expandScale(m + s * vec3(1.0, 0.0, 1.0), ST, scale);
 
     return ST/scale;
+#endif
 }
 
 vec3 tonemap_hue_preserving(vec3 c) {

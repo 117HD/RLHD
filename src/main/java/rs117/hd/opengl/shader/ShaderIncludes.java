@@ -325,6 +325,22 @@ public class ShaderIncludes {
 		return addInclude(identifier, String.format("#define %s %s", identifier, value));
 	}
 
+	/**
+	 * Define a single-precision vector shader constant. OpenCL warns when using doubles in float contexts.
+	 */
+	public ShaderIncludes define(String identifier, float[] value) {
+		if(value.length == 0)
+			return this;
+		if(value.length == 2)
+			return addInclude(identifier, () -> String.format("#define %s vec2(%f, %f)", identifier, value[0], value[1]));
+		if(value.length == 3)
+			return addInclude(identifier, () -> String.format("#define %s vec3(%f, %f, %f)", identifier, value[0], value[1], value[2]));
+		if(value.length == 4)
+			return addInclude(identifier, () -> String.format("#define %s vec4(%f, %f, %f, %f)", identifier, value[0], value[1], value[2], value[3]));
+		log.error("Invalid length for float array: {}", value.length);
+		return this;
+	}
+
 	public ShaderIncludes define(String identifier, boolean value) {
 		return define(identifier, String.format("%d", value ? 1 : 0));
 	}
