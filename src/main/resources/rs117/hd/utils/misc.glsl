@@ -130,19 +130,31 @@ float noise(in vec2 st) {
     vec2 i = floor(st);
     vec2 f = fract(st);
 
-    // Four corners in 2D of a tile
-    float a = hash12(i);
-    float b = hash12(i + vec2(1.0, 0.0));
-    float c = hash12(i + vec2(0.0, 1.0));
-    float d = hash12(i + vec2(1.0, 1.0));
+    // Corner values for (0,0), (1,0), (0,1), (1,1)
+#if 1
+    // Vectorized hash12
+    vec4 p = fract((i.xyxy + vec4(0.0, 0.0, 1.0, 1.0)) * 0.1031);
+    vec4 x = p.xzxz;
+    vec4 y = p.yyww;
+    vec4 s = x * (x + 2.0 * y) + 33.33 * (2.0 * x + y);
+    x += s;
+    y += s;
+    vec4 h = fract((x + y) * x);
+#else
+    vec4 h = vec4(
+        hash12(i),
+        hash12(i + vec2(1.0, 0.0)),
+        hash12(i + vec2(0.0, 1.0)),
+        hash12(i + vec2(1.0, 1.0))
+    );
+#endif
 
     // Smooth interpolation
-    vec2 u = smoothstep(0., 1., f);
+    vec2 u = f * f * (3.0 - 2.0 * f);
 
-    // Mix 4 corner percentages
-    return mix(a, b, u.x) +
-        (c - a) * u.y * (1.0 - u.x) +
-        (d - b) * u.x * u.y;
+    // Bilinear blend
+    vec2 m = mix(h.xz, h.yw, u.x);
+    return mix(m.x, m.y, u.y);
 }
 
 #define POISSON_DISK_LENGTH 16
