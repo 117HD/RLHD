@@ -980,6 +980,8 @@ public class HdPlugin extends Plugin {
 			.define("UI_SCALING_MODE", config.uiScalingMode())
 			.define("COLOR_BLINDNESS", config.colorBlindness())
 			.define("TONE_MAPPING_SHAPE", ColorUtils.approximateShape())
+			.define("TONE_MAPPING_LUMA_U", ColorUtils.U_ROW)
+			.define("TONE_MAPPING_LUMA_V", ColorUtils.V_ROW)
 			.define("APPLY_COLOR_FILTER", configColorFilter != ColorFilter.NONE)
 			.define("MATERIAL_COUNT", MaterialManager.MATERIALS.length)
 			.define("WATER_TYPE_COUNT", waterTypeManager.uboWaterTypes.getCount())

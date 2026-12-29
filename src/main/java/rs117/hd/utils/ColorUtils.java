@@ -79,8 +79,8 @@ public class ColorUtils {
 	};
 
 	// Rows projecting LMS onto the chroma axes
-	private static final float[] U_ROW;
-	private static final float[] V_ROW;
+	public static final float[] U_ROW;
+	public static final float[] V_ROW;
 
 	static {
 		float[] r = linearSrgbToLmsCbrt(1, 0, 0);
