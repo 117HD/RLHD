@@ -7,11 +7,11 @@ import static org.lwjgl.opencl.CL10.*;
 import static org.lwjgl.opencl.CL10GL.clCreateFromGLBuffer;
 
 public class SharedGLBuffer extends GLBuffer {
-	public final int clUsage;
+	public final long clUsage;
 
 	public long clId;
 
-	public SharedGLBuffer(String name, int target, int glUsage, int clUsage) {
+	public SharedGLBuffer(String name, int target, int glUsage, long clUsage) {
 		super(name, target, glUsage);
 		this.clUsage = clUsage;
 	}
