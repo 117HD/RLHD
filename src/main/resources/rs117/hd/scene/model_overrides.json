@@ -16927,6 +16927,8 @@
     "uvType": "BOX",
     "uvScale": 0.4,
     "uvOrientation": 150,
+    "windDisplacementMode": "OBJECT_NO_GROUND_DISPLACEMENT",
+    "windDisplacementModifier": -1,
     "colorOverrides": [
       {
         "colors": "h == 6",
