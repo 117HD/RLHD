@@ -128,7 +128,7 @@ float expandScale(vec3 rgb, vec2 ST, float scale) {
 }
 
 vec2 approximateShape() {
-#if defined(TONE_MAPPING_SHAPE)
+#ifdef TONE_MAPPING_SHAPE
     return TONE_MAPPING_SHAPE;
 #else
     float m = -TONEMAP_SOFTNESS_SCALE * 0.2;

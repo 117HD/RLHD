@@ -132,7 +132,7 @@ float noise(in vec2 st) {
 
     // Corner values for (0,0), (1,0), (0,1), (1,1)
 #if 1
-    // Vectorized hash12
+    // Vectorized version
     vec4 p = fract((i.xyxy + vec4(0.0, 0.0, 1.0, 1.0)) * 0.1031);
     vec4 x = p.xzxz;
     vec4 y = p.yyww;
