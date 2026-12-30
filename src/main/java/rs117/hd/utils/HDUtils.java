@@ -403,6 +403,38 @@ public final class HDUtils {
 		return hsl;
 	}
 
+	public static boolean SphereAABBIntersects(
+		float sphereX, float sphereY, float sphereZ, float sphereRadius,
+		float minX, float minY, float minZ,
+		float maxX, float maxY, float maxZ
+	) {
+		final float x = max(minX, min(sphereX, maxX));
+		final float y = max(minY, min(sphereY, maxY));
+		final float z = max(minZ, min(sphereZ, maxZ));
+
+		final float dx = x - sphereX;
+		final float dy = y - sphereY;
+		final float dz = z - sphereZ;
+
+		final float distSq = dx * dx + dy * dy + dz * dz;
+
+		return distSq < (sphereRadius * sphereRadius);
+	}
+
+	public static boolean SphereSphereIntersects(
+		float aX, float aY, float aZ, float aRadius,
+		float bX, float bY, float bZ, float bRadius
+	) {
+		final float dx = bX - aX;
+		final float dy = bY - aY;
+		final float dz = bZ - aZ;
+
+		final float distSq = dx * dx + dy * dy + dz * dz;
+		final float radiusSum = aRadius + bRadius;
+
+		return distSq < radiusSum * radiusSum;
+	}
+
 	public static boolean isPointWithinFrustum(float x, float y, float z, float[][] cullingPlanes, int numPlanes) {
 		for (int i = 0; i < numPlanes; i++) {
 			final float[] p = cullingPlanes[i];
