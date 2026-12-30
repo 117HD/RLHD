@@ -27,8 +27,8 @@ public class ToneMappingUtils {
 	// Java Implementation of GLSL from https://www.shadertoy.com/view/fsXcz4
 	// https://community.acescentral.com/t/some-reflections-and-experiments/4237
 
-	private static final float TONEMAP_SOFTNESS_SCALE = .2f;
-	private static final float TONEMAP_EPSILON = 1e-6f;
+	public static final float SOFTNESS_SCALE = .2f; // controls softness of RGB clipping
+	public static final float EPSILON = 1e-6f;
 
 	private static final float[][] CENTER_PURITY_MATRIX = {
 		{ 2.26775149f, -1.43293879f, .1651873f },
@@ -71,7 +71,7 @@ public class ToneMappingUtils {
 		final float xMax = max(x);
 		final float c = .5f * (xMax + xMin);
 		final float s = xMax - xMin;
-		if (s < TONEMAP_EPSILON)
+		if (s < EPSILON)
 			return vec2(c, 0);
 
 		final float[] y = divide(subtract(x, vec3(c)), s);
@@ -84,8 +84,8 @@ public class ToneMappingUtils {
 	 * Returns { S, T }
 	 */
 	public static float[] approximateShape() {
-		final float m = -TONEMAP_SOFTNESS_SCALE * .2f;
-		final float s = 1 + TONEMAP_SOFTNESS_SCALE;
+		final float m = -SOFTNESS_SCALE * .2f;
+		final float s = 1 + SOFTNESS_SCALE;
 
 		final float[][] corners = {
 			{ 1, 0, 0 }, { 1, 1, 0 }, { 0, 1, 0 },

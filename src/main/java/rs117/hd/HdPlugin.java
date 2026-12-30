@@ -980,6 +980,8 @@ public class HdPlugin extends Plugin {
 			.addInclude("VERSION_HEADER", OSType.getOSType() == OSType.Linux ? LINUX_VERSION_HEADER : WINDOWS_VERSION_HEADER)
 			.define("UI_SCALING_MODE", config.uiScalingMode())
 			.define("COLOR_BLINDNESS", config.colorBlindness())
+			.define("TONE_MAPPING_SOFTNESS_SCALE", ToneMappingUtils.SOFTNESS_SCALE)
+			.define("TONE_MAPPING_EPSILON", ToneMappingUtils.EPSILON)
 			.define("TONE_MAPPING_SHAPE", ToneMappingUtils.approximateShape())
 			.define("TONE_MAPPING_CHROMA_U", ToneMappingUtils.CHROMA_U)
 			.define("TONE_MAPPING_CHROMA_V", ToneMappingUtils.CHROMA_V)

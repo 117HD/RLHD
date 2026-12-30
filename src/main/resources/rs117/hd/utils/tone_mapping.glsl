@@ -22,14 +22,14 @@
 
 #include <utils/color_utils.glsl>
 
+#include TONE_MAPPING_SOFTNESS_SCALE
+#include TONE_MAPPING_EPSILON
 #include TONE_MAPPING_SHAPE
 #include TONE_MAPPING_CHROMA_U
 #include TONE_MAPPING_CHROMA_V
 
-const float TONEMAP_SOFTNESS_SCALE = 0.2; // controls softness of RGB clipping
 const float TONEMAP_OFFSET = 0.75; // controls how colors desaturate as they brighten. 0 results in that colors never fluoresce, 1 in very saturated colors
 const float TONEMAP_CHROMA_SCALE = 1.2; // overall scale of chroma
-const float TONEMAP_EPSILON = 1e-6;
 
 // Origin: https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/
 // Using this since it was easy to differentiate, same technique would work for any curve
@@ -72,7 +72,7 @@ vec2 findCenterAndPurity(vec3 x) {
 
     float c = 0.5 * (x_max + x_min);
     float s = x_max - x_min;
-    if (s < TONEMAP_EPSILON)
+    if (s < TONE_MAPPING_EPSILON)
         return vec2(c, 0.0);
 
     // math trickery to create values close to c and s, but without producing hard edges
@@ -134,8 +134,8 @@ vec2 approximateShape() {
 #ifdef TONE_MAPPING_SHAPE
     return TONE_MAPPING_SHAPE;
 #else
-    float m = -TONEMAP_SOFTNESS_SCALE * 0.2;
-    float s = 1.0 + (TONEMAP_SOFTNESS_SCALE * 0.2 + TONEMAP_SOFTNESS_SCALE * 0.8);
+    float m = -TONE_MAPPING_SOFTNESS_SCALE * 0.2;
+    float s = 1.0 + (TONE_MAPPING_SOFTNESS_SCALE * 0.2 + TONE_MAPPING_SOFTNESS_SCALE * 0.8);
 
     vec2 ST = vec2(1000.0, 1000.0);
     ST = expandShape(m + s * vec3(1.0, 0.0, 0.0), ST);
@@ -183,8 +183,8 @@ vec3 tonemap_hue_preserving(vec3 c) {
     float M = findCenterAndPurity(lms).x;
     vec2 ST = approximateShape(); // this can be precomputed, only depends on RGB gamut
     float C = calculateC(lms);
-    if (C > TONEMAP_EPSILON) {
-        M = clamp(M, TONEMAP_EPSILON, 1.0 - TONEMAP_EPSILON);
+    if (C > TONE_MAPPING_EPSILON) {
+        M = clamp(M, TONE_MAPPING_EPSILON, 1.0 - TONE_MAPPING_EPSILON);
         float C_smooth_gamut = 1.0 / (ST.x / M + ST.y / (1.0 - M));
         lms = (lms - M) / sqrt(C * C / (C_smooth_gamut * C_smooth_gamut) + 1.0) + M;
     }
@@ -205,12 +205,12 @@ vec3 inverse_tonemap_hue_preserving(vec3 color) {
     // Compression preserves the center and scales purity linearly. Invert
     // C_out = C_in / sqrt(1 + (C_in / gamutRadius)^2).
     float C = calculateC(lms);
-    if (C > TONEMAP_EPSILON) {
-        float M = clamp(MP.x, TONEMAP_EPSILON, 1.0 - TONEMAP_EPSILON);
+    if (C > TONE_MAPPING_EPSILON) {
+        float M = clamp(MP.x, TONE_MAPPING_EPSILON, 1.0 - TONE_MAPPING_EPSILON);
         vec2 ST = approximateShape();
         float gamutRadius = 1.0 / (ST.x / M + ST.y / (1.0 - M));
         float ratio = C / gamutRadius;
-        float expansion = inversesqrt(max(1.0 - ratio * ratio, TONEMAP_EPSILON));
+        float expansion = inversesqrt(max(1.0 - ratio * ratio, TONE_MAPPING_EPSILON));
         // Arbitrary display colors may lie outside the compressed gamut. Limit
         // expansion to an unclipped intensity instead of reconstructing unbounded HDR.
         float purity = (1.0 - TONEMAP_OFFSET) * MP.y;
@@ -255,7 +255,7 @@ vec3 inverse_tonemap_hue_preserving(vec3 color) {
 }
 
 vec3 softSaturate(vec3 x, vec3 a) {
-    a = clamp(a, 0.0, TONEMAP_SOFTNESS_SCALE);
+    a = clamp(a, 0.0, TONE_MAPPING_SOFTNESS_SCALE);
     a = 1.0 + a;
     x = min(x, a);
     vec3 b = (a - 1.0) * sqrt(a / (2.0 - a));
@@ -279,8 +279,14 @@ vec3 softClipColor(vec3 color) {
 
     // A bright companion channel softens negative clipping, while a dark companion
     // channel does the same above 1. Keep both widths valid for fully out-of-gamut RGB.
-    float softness_0 = clamp(maxRGB / (1.0 + TONEMAP_SOFTNESS_SCALE) * TONEMAP_SOFTNESS_SCALE, 0.0, TONEMAP_SOFTNESS_SCALE);
-    float softness_1 = clamp((1.0 - minRGB) / (1.0 + TONEMAP_SOFTNESS_SCALE) * TONEMAP_SOFTNESS_SCALE, 0.0, TONEMAP_SOFTNESS_SCALE);
+    float softness_0 = clamp(
+        maxRGB / (1.0 + TONE_MAPPING_SOFTNESS_SCALE) * TONE_MAPPING_SOFTNESS_SCALE,
+        0.0, TONE_MAPPING_SOFTNESS_SCALE
+    );
+    float softness_1 = clamp(
+        (1.0 - minRGB) / (1.0 + TONE_MAPPING_SOFTNESS_SCALE) * TONE_MAPPING_SOFTNESS_SCALE,
+        0.0, TONE_MAPPING_SOFTNESS_SCALE
+    );
 
     vec3 softness = vec3(0.5) * (softness_0 + softness_1 + xsgn * (softness_1 - softness_0));
 
