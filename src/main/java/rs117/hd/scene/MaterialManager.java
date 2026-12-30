@@ -251,6 +251,23 @@ public class MaterialManager {
 		return materials;
 	}
 
+	/**
+	 * Find the material which should be used in place of the original material, given the current replacement conditions.
+	 */
+	public static Material resolveReplacement(Material original, Material[] parsedMaterials, HDVariables vars) {
+		// If the material is a conditional replacement material, and the condition is not met,
+		// the material shouldn't be loaded and can be mapped to NONE
+		if (original.isInactiveReplacement(vars))
+			return Material.NONE;
+
+		// Apply material replacements from top to bottom
+		Material replacement = original;
+		for (var other : parsedMaterials)
+			if (other.replaces(replacement.name, vars))
+				replacement = other;
+		return replacement;
+	}
+
 	private void swapMaterials(Material[] parsedMaterials, boolean skipSceneReload) {
 		assert client.isClientThread();
 		assert textureManager.vanillaTexturesAvailable();
@@ -266,17 +283,7 @@ public class MaterialManager {
 		// Assemble the material map, accounting for replacements
 		MATERIAL_MAP.clear();
 		for (var original : parsedMaterials) {
-			// If the material is a conditional replacement material, and the condition is not met,
-			// the material shouldn't be loaded and can be mapped to NONE
-			Material replacement = original;
-			if (original.isInactiveReplacement(plugin.vars)) {
-				replacement = Material.NONE;
-			} else {
-				// Apply material replacements from top to bottom
-				for (var other : parsedMaterials)
-					if (other.replaces(replacement.name, plugin.vars))
-						replacement = other;
-			}
+			Material replacement = resolveReplacement(original, parsedMaterials, plugin.vars);
 
 			MATERIAL_MAP.put(original.name, replacement);
 

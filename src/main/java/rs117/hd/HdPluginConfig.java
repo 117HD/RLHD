@@ -70,6 +70,21 @@ public interface HdPluginConfig extends Config
 {
 	String CONFIG_GROUP = "hd";
 
+	String KEY_VANILLA_PLUS = "vanillaPlus";
+	@ConfigItem(
+		keyName = KEY_VANILLA_PLUS,
+		name = "Vanilla+",
+		description =
+			"Match the look of the vanilla game, as drawn by RuneLite's GPU plugin, while keeping<br>" +
+			"117 HD's seasonal themes, such as snow in winter and autumn leaves.<br>" +
+			"This overrides lighting, shadows, textures, ground blending, water, fog and sky settings,<br>" +
+			"and uses the in-game brightness setting.",
+		position = -1
+	)
+	default boolean vanillaPlus() {
+		return false;
+	}
+
 	/*====== General settings ======*/
 
 	@ConfigSection(
