@@ -23,8 +23,8 @@
 #include <utils/color_utils.glsl>
 
 #include TONE_MAPPING_SHAPE
-#include TONE_MAPPING_LUMA_U
-#include TONE_MAPPING_LUMA_V
+#include TONE_MAPPING_CHROMA_U
+#include TONE_MAPPING_CHROMA_V
 
 const float TONEMAP_SOFTNESS_SCALE = 0.2; // controls softness of RGB clipping
 const float TONEMAP_OFFSET = 0.75; // controls how colors desaturate as they brighten. 0 results in that colors never fluoresce, 1 in very saturated colors
@@ -83,8 +83,11 @@ vec2 findCenterAndPurity(vec3 x) {
 }
 
 float calculateC(vec3 lms) {
-#if defined(TONE_MAPPING_LUMA_U) && defined(TONE_MAPPING_LUMA_V)
-    return dot(TONE_MAPPING_LUMA_U, lms), dot(TONE_MAPPING_LUMA_V, lms);
+#if defined(TONE_MAPPING_CHROMA_U) && defined(TONE_MAPPING_CHROMA_V)
+    return length(vec2(
+        dot(TONE_MAPPING_CHROMA_U, lms),
+        dot(TONE_MAPPING_CHROMA_V, lms)
+    ));
 #else
     // Creating a transform that maps R,G,B in the target gamut to have same distance from grey axis
 

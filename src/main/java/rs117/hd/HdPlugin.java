@@ -132,6 +132,7 @@ import rs117.hd.utils.PopupUtils;
 import rs117.hd.utils.Props;
 import rs117.hd.utils.ResourcePath;
 import rs117.hd.utils.ShaderRecompile;
+import rs117.hd.utils.ToneMappingUtils;
 import rs117.hd.utils.buffer.GLBuffer;
 import rs117.hd.utils.collections.ConcurrentPool;
 import rs117.hd.utils.collections.PooledArrayType;
@@ -979,9 +980,9 @@ public class HdPlugin extends Plugin {
 			.addInclude("VERSION_HEADER", OSType.getOSType() == OSType.Linux ? LINUX_VERSION_HEADER : WINDOWS_VERSION_HEADER)
 			.define("UI_SCALING_MODE", config.uiScalingMode())
 			.define("COLOR_BLINDNESS", config.colorBlindness())
-			.define("TONE_MAPPING_SHAPE", ColorUtils.approximateShape())
-			.define("TONE_MAPPING_LUMA_U", ColorUtils.U_ROW)
-			.define("TONE_MAPPING_LUMA_V", ColorUtils.V_ROW)
+			.define("TONE_MAPPING_SHAPE", ToneMappingUtils.approximateShape())
+			.define("TONE_MAPPING_CHROMA_U", ToneMappingUtils.CHROMA_U)
+			.define("TONE_MAPPING_CHROMA_V", ToneMappingUtils.CHROMA_V)
 			.define("APPLY_COLOR_FILTER", configColorFilter != ColorFilter.NONE)
 			.define("MATERIAL_COUNT", MaterialManager.MATERIALS.length)
 			.define("WATER_TYPE_COUNT", waterTypeManager.uboWaterTypes.getCount())
