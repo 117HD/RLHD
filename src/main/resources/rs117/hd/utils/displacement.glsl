@@ -33,6 +33,59 @@ float sampleHeight(const Material material, const vec2 uv) {
     return linearToSrgb(texture(textureArray, vec3(uv, material.displacementMap)).r);
 }
 
+float sampleHeightGrad(const Material material, const vec2 uv, const vec2 dx, const vec2 dy) {
+    return linearToSrgb(textureGrad(textureArray, vec3(uv, material.displacementMap), dx, dy).r);
+}
+
+// Estimate local heightfield self-occlusion around the POM intersection.
+// Higher neighboring samples block more of the ambient hemisphere.
+float sampleParallaxAO(const Material material, const vec2 uv, const vec3 worldPos) {
+    if (material.displacementMap == -1)
+        return 1.0;
+
+#if SSAO_QUALITY == 1
+    const int directions = 4;
+    const int steps = 2;
+    const float radius = 5.0;
+#elif SSAO_QUALITY == 2
+    const int directions = 6;
+    const int steps = 3;
+    const float radius = 6.0;
+#else // SSAO_QUALITY == 3 (High)
+    const int directions = 8;
+    const int steps = 3;
+    const float radius = 7.0;
+#endif
+    const float bias = 0.05;
+    const float fadeStart = 32 * TILE_SIZE;
+    const float fadeEnd = 64 * TILE_SIZE;
+    const float heightTexels = 8.0;
+
+    float distanceFade = 1.0 - smoothstep(fadeStart, fadeEnd, distance(uboGlobal.cameraPos, worldPos));
+    if(distanceFade == 0.0)
+        return 1.0;
+
+    vec2 dx = dFdx(uv), dy = dFdy(uv);
+    vec2 texel = 1.0 / vec2(textureSize(textureArray, 0).xy);
+    float centerHeight = sampleHeightGrad(material, uv, dx, dy);
+    float occlusion = 0.0;
+    for (int d = 0; d < directions; ++d) {
+        float angle = (float(d) + 0.5) * (2.0 * PI / float(directions));
+        vec2 direction = vec2(cos(angle), sin(angle));
+        float horizon = bias;
+        for (int s = 1; s <= steps; ++s) {
+            float dist = radius * float(s) / float(steps);
+            float neighborHeight = sampleHeightGrad(material, uv + direction * texel * dist, dx, dy);
+            float slope = (neighborHeight - centerHeight) * heightTexels / dist;
+            float sinElevation = slope * inversesqrt(1.0 + slope * slope);
+            float falloff = 1.0 - 0.5 * float(s) / float(steps);
+            horizon = max(horizon, sinElevation * falloff);
+        }
+        occlusion += horizon - bias;
+    }
+    return clamp(1.0 - occlusion / float(directions) * AO_STRENGTH * distanceFade, 0.0, 1.0);
+}
+
 vec3 sampleDisplacementMap(
     inout vec2 uv,
     const Material material,

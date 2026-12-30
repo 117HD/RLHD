@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.lwjgl.system.MemoryStack;
+import rs117.hd.HdPlugin;
 import rs117.hd.opengl.GLFence;
 import rs117.hd.opengl.shader.ShaderProgram;
 import rs117.hd.overlays.FrameTimer;
@@ -18,6 +19,7 @@ import static org.lwjgl.opengl.GL33C.*;
 import static org.lwjgl.opengl.GL40.glDrawArraysIndirect;
 import static org.lwjgl.opengl.GL40.glDrawElementsIndirect;
 import static org.lwjgl.opengl.GL43.glMultiDrawArraysIndirect;
+import static org.lwjgl.opengl.GL45C.glBindTextureUnit;
 import static rs117.hd.utils.MathUtils.*;
 
 @Slf4j
@@ -44,6 +46,8 @@ public class CommandBuffer {
 	private static final int GL_FENCE_SYNC = 16;
 
 	private static final int GL_EXECUTE_SUB_COMMAND_BUFFER = 17;
+
+	private static final int GL_DEPTH_FUNC_TYPE = 18;
 
 	private static final long INT_MASK = 0xFFFF_FFFFL;
 	private static final int DRAW_MODE_MASK = 0xF;
@@ -141,6 +145,11 @@ public class CommandBuffer {
 	public void DepthMask(boolean writeDepth) {
 		ensureCapacity(1);
 		cmd[writeHead++] = GL_DEPTH_MASK_TYPE & 0xFF | (writeDepth ? 1 : 0) << 8;
+	}
+
+	public void DepthFunc(int func) {
+		ensureCapacity(1);
+		cmd[writeHead++] = GL_DEPTH_FUNC_TYPE & 0xFF | ((long) func & INT_MASK) << 8;
 	}
 
 	public void ColorMask(boolean writeRed, boolean writeGreen, boolean writeBlue, boolean writeAlpha) {
@@ -323,6 +332,10 @@ public class CommandBuffer {
 						renderState.depthMask.set(state == 1);
 						break;
 					}
+					case GL_DEPTH_FUNC_TYPE: {
+						renderState.depthFunc.set((int) (data >>> 8));
+						break;
+					}
 					case GL_COLOR_MASK_TYPE: {
 						boolean red = ((data >> 8) & 1) == 1;
 						boolean green = ((data >> 9) & 1) == 1;
@@ -360,8 +373,12 @@ public class CommandBuffer {
 						int texUnit = (int) (packed >> 32);
 						int texId = (int) packed;
 
-						glActiveTexture(texUnit);
-						glBindTexture(texType, texId);
+						if (HdPlugin.SUPPORTS_DIRECT_TEXTURE_BINDING) {
+							glBindTextureUnit(texUnit - GL_TEXTURE0, texId);
+						} else {
+							glActiveTexture(texUnit);
+							glBindTexture(texType, texId);
+						}
 						break;
 					}
 					case GL_USE_PROGRAM: {

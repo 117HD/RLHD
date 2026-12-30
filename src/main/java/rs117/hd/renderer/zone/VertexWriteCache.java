@@ -89,7 +89,7 @@ public final class VertexWriteCache {
 	@SuppressWarnings("PointlessArithmeticExpression")
 	public void putDynamicTriangle(
 		int[] positions, int offsetA, int offsetB, int offsetC,
-		float[] uvs, int[] normals, int textureFaceIdx
+		float[] uvs, int[] normals, int textureFaceIdx, int depthBias
 	) {
 		if (stagingPosition + 24 > stagingBuffer.length)
 			flushAndGrow();
@@ -104,7 +104,7 @@ public final class VertexWriteCache {
 		stagingBuffer[p + 4] = float16(uvs[2]);
 		stagingBuffer[p + 5] = (normals[1] & 0xFFFF) << 16 | normals[0] & 0xFFFF;
 		stagingBuffer[p + 6] = normals[2] & 0xFFFF;
-		stagingBuffer[p + 7] = textureFaceIdx;
+		stagingBuffer[p + 7] = packTextureFaceIdx(textureFaceIdx, depthBias, false);
 
 		stagingBuffer[p + 8] = positions[offsetB];
 		stagingBuffer[p + 9] = positions[offsetB + 1];
@@ -113,7 +113,7 @@ public final class VertexWriteCache {
 		stagingBuffer[p + 12] = float16(uvs[6]);
 		stagingBuffer[p + 13] = (normals[4] & 0xFFFF) << 16 | normals[3] & 0xFFFF;
 		stagingBuffer[p + 14] = normals[5] & 0xFFFF;
-		stagingBuffer[p + 15] = textureFaceIdx;
+		stagingBuffer[p + 15] = packTextureFaceIdx(textureFaceIdx, depthBias, false);
 
 		stagingBuffer[p + 16] = positions[offsetC];
 		stagingBuffer[p + 17] = positions[offsetC + 1];
@@ -122,7 +122,7 @@ public final class VertexWriteCache {
 		stagingBuffer[p + 20] = float16(uvs[10]);
 		stagingBuffer[p + 21] = (normals[7] & 0xFFFF) << 16 | normals[6] & 0xFFFF;
 		stagingBuffer[p + 22] = normals[8] & 0xFFFF;
-		stagingBuffer[p + 23] = textureFaceIdx;
+		stagingBuffer[p + 23] = packTextureFaceIdx(textureFaceIdx, depthBias, false);
 
 		stagingPosition = p + 24;
 	}
@@ -132,6 +132,15 @@ public final class VertexWriteCache {
 		float u, float v, float w,
 		int nx, int ny, int nz,
 		int textureFaceIdx, boolean windingReversed
+	) {
+		putStaticVertex(x, y, z, u, v, w, nx, ny, nz, textureFaceIdx, 0, windingReversed);
+	}
+
+	public void putStaticVertex(
+		int x, int y, int z,
+		float u, float v, float w,
+		int nx, int ny, int nz,
+		int textureFaceIdx, int depthBias, boolean windingReversed
 	) {
 		if (stagingPosition + 7 > stagingBuffer.length)
 			flushAndGrow();
@@ -146,9 +155,13 @@ public final class VertexWriteCache {
 		// Unnormalized normals, assumed to be within short max
 		stagingBuffer[stagingPosition + 4] = (ny & 0xFFFF) << 16 | nx & 0xFFFF;
 		stagingBuffer[stagingPosition + 5] = nz & 0xFFFF;
-		stagingBuffer[stagingPosition + 6] = (windingReversed ? 1 << 31 : 0) | textureFaceIdx;
+		stagingBuffer[stagingPosition + 6] = packTextureFaceIdx(textureFaceIdx, depthBias, windingReversed);
 
 		this.stagingPosition += 7;
+	}
+
+	private static int packTextureFaceIdx(int textureFaceIdx, int depthBias, boolean windingReversed) {
+		return (windingReversed ? 1 << 31 : 0) | (Math.max(0, Math.min(depthBias, 0x7F)) << 24) | (textureFaceIdx & 0xFFFFFF);
 	}
 
 	public void flush() {
