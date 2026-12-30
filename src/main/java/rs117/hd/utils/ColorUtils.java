@@ -52,6 +52,22 @@ public class ColorUtils {
 	};
 
 	/**
+	 * Linear sRGB (D65) <-> Oklab's LMS basis.
+	 * https://bottosson.github.io/posts/oklab/#converting-from-linear-srgb-to-oklab
+	 */
+	private static final float[] LINEAR_SRGB_TO_LMS = {
+		0.4122214708f, 0.5363325363f, 0.0514459929f,
+		0.2119034982f, 0.6806995451f, 0.1073969566f,
+		0.0883024619f, 0.2817188376f, 0.6299787005f
+	};
+
+	private static final float[] LMS_TO_LINEAR_SRGB = {
+		+4.0767416621f, -3.3077115913f, +0.2309699292f,
+		-1.2684380046f, +2.6097574011f, -0.3413193965f,
+		-0.0041960863f, -0.7034186147f, +1.7076147010f
+	};
+
+	/**
 	 * Approximate UV coordinates in the CIE 1960 UCS color space from a color temperature specified in degrees Kelvin.
 	 * @param kelvin temperature in degrees Kelvin. Valid from 1000 to 15000.
 	 * @see <a href="https://doi.org/10.1002/col.5080100109">
@@ -100,6 +116,27 @@ public class ColorUtils {
 		float[] XYZ = new float[3];
 		mat3MulVec3(XYZ, RGB_TO_XYZ_MATRIX, RGB);
 		return XYZ;
+	}
+
+	public static float[] linearSrgbToLms(float... RGB) {
+		final float[] LMS = new float[3];
+		mat3MulVec3(LMS, LINEAR_SRGB_TO_LMS, RGB);
+		return LMS;
+	}
+
+	public static float[] lmsToLinearSrgb(float... RGB) {
+		final float[] SRGB = new float[3];
+		mat3MulVec3(SRGB, LMS_TO_LINEAR_SRGB, RGB);
+		return SRGB;
+	}
+
+	public static float[] linearSrgbToLmsCbrt(float... RGB) {
+		final float[] lms = linearSrgbToLms(RGB);
+		return multiply(sign(lms), pow(abs(lms), vec3(1.0f / 3.0f)));
+	}
+
+	public static float[] lmsCbrtToLinearSrgb(float... lmsCbrt) {
+		return lmsToLinearSrgb(pow(lmsCbrt, 3));
 	}
 
 	private static void mat3MulVec3(float[] out, float[] m, float[] v) {
