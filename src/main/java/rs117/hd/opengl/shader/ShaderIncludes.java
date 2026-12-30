@@ -35,6 +35,7 @@ import java.util.Set;
 import java.util.Stack;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
+import javax.annotation.Nullable;
 import lombok.extern.slf4j.Slf4j;
 import rs117.hd.opengl.uniforms.UniformBuffer;
 import rs117.hd.utils.Props;
@@ -46,18 +47,25 @@ import static rs117.hd.utils.ResourcePath.path;
 public class ShaderIncludes {
 	public static final ResourcePath SHADER_DUMP_PATH = Props.getFolder("rlhd.dump-shaders", () -> null);
 
-	enum Type { GLSL, C, UNKNOWN }
+	public enum Type { GLSL, C, UNKNOWN }
 
 	private static final Pattern IDENTIFIER_PATTERN = Pattern.compile("^[a-zA-Z_]\\w*");
 
 	@FunctionalInterface
 	public interface IncludeProcessor {
+		@Nullable
 		String process(String expression) throws IOException;
+	}
+
+	@FunctionalInterface
+	public interface IncludeSupplier {
+		@Nullable
+		String get(Type type);
 	}
 
 	private final List<IncludeProcessor> includeProcessors = new ArrayList<>();
 	private final List<ResourcePath> includePaths = new ArrayList<>();
-	private final Map<String, Supplier<String>> includeMap = new HashMap<>();
+	private final Map<String, IncludeSupplier> includeMap = new HashMap<>();
 
 	public final Set<UniformBuffer<?>> uniformBuffers = new HashSet<>();
 
@@ -170,7 +178,7 @@ public class ShaderIncludes {
 							var supplier = includeMap.get(m.group());
 							if (supplier == null)
 								throw includeError(lineNumber, m.group());
-							includeContents = supplier.get();
+							includeContents = supplier.get(includeType);
 							break;
 						}
 
@@ -307,8 +315,13 @@ public class ShaderIncludes {
 		return this;
 	}
 
-	public ShaderIncludes addInclude(String identifier, Supplier<String> supplier) {
+	public ShaderIncludes addInclude(String identifier, IncludeSupplier supplier) {
 		includeMap.put(identifier, supplier);
+		return this;
+	}
+
+	public ShaderIncludes addInclude(String identifier, Supplier<String> supplier) {
+		includeMap.put(identifier, type -> supplier.get());
 		return this;
 	}
 
@@ -321,24 +334,55 @@ public class ShaderIncludes {
 		return this;
 	}
 
-	public ShaderIncludes define(String identifier, String value) {
-		return addInclude(identifier, String.format("#define %s %s", identifier, value));
+	private ShaderIncludes define(String identifier, IncludeSupplier supplier) {
+		return addInclude(identifier, type -> String.format("#define %s %s", identifier, supplier.get(type)));
 	}
 
-	/**
-	 * Define a single-precision vector shader constant. OpenCL warns when using doubles in float contexts.
-	 */
+	private ShaderIncludes define(String identifier, Supplier<String> supplier) {
+		return define(identifier, type -> supplier.get());
+	}
+
+	public ShaderIncludes define(String identifier, String value) {
+		return define(identifier, () -> value);
+	}
+
 	public ShaderIncludes define(String identifier, float[] value) {
-		if(value.length == 0)
-			return this;
-		if(value.length == 2)
-			return addInclude(identifier, () -> String.format("#define %s vec2(%f, %f)", identifier, value[0], value[1]));
-		if(value.length == 3)
-			return addInclude(identifier, () -> String.format("#define %s vec3(%f, %f, %f)", identifier, value[0], value[1], value[2]));
-		if(value.length == 4)
-			return addInclude(identifier, () -> String.format("#define %s vec4(%f, %f, %f, %f)", identifier, value[0], value[1], value[2], value[3]));
-		log.error("Invalid length for float array: {}", value.length);
-		return this;
+		final int length = value.length;
+		if (length < 2 || length > 4)
+			throw new IllegalArgumentException("Invalid length for float vector: " + length);
+
+		final String vector;
+		{
+			StringBuilder sb = new StringBuilder();
+			sb.append('(');
+			for (float f : value) {
+				if (!Float.isFinite(f))
+					throw new IllegalArgumentException("Unsupported non-finite value: " + f);
+				// OpenCL warns when using doubles in float contexts, so append f's
+				sb.append(f).append('f').append(',');
+			}
+			sb.setCharAt(sb.length() - 1, ')');
+			vector = sb.toString();
+		}
+
+		return define(
+			identifier,
+			type -> {
+				StringBuilder sb = new StringBuilder();
+				switch (type) {
+					case GLSL:
+						sb.append("vec").append(length);
+						break;
+					case C:
+						sb.append("(float").append(length).append(')');
+						break;
+					default:
+						throw new IllegalStateException("Unsupported include type: " + type);
+				}
+
+				return sb.append(vector).toString();
+			}
+		);
 	}
 
 	public ShaderIncludes define(String identifier, boolean value) {
