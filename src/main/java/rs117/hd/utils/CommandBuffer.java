@@ -310,6 +310,7 @@ public class CommandBuffer {
 		try (MemoryStack stack = MemoryStack.stackPush()) {
 			IntBuffer offsets = null, counts = null;
 			int readHead = 0;
+			int boundTboUnit = 0, boundTboId = 0;
 			while (readHead < writeHead) {
 				// Casting from long to int keeps the lower 32 bits
 				long data = cmd[readHead++];
@@ -360,6 +361,12 @@ public class CommandBuffer {
 						int texUnit = (int) (packed >> 32);
 						int texId = (int) packed;
 
+						if (texType == GL_TEXTURE_BUFFER) {
+							if (texUnit == boundTboUnit && texId == boundTboId)
+								break;
+							boundTboUnit = texUnit;
+							boundTboId = texId;
+						}
 						glActiveTexture(texUnit);
 						glBindTexture(texType, texId);
 						break;
@@ -480,6 +487,8 @@ public class CommandBuffer {
 							subCmd.execute(renderState);
 						} finally {
 							callStack.pop();
+							// The sub command buffer may have changed bindings
+							boundTboUnit = boundTboId = 0;
 						}
 						break;
 					}

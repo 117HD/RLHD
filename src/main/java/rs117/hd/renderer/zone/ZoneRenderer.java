@@ -180,6 +180,7 @@ public class ZoneRenderer implements Renderer {
 
 	public static GLBuffer.EBO eboAlpha;
 	public static GLMappedBufferIntWriter eboAlphaWriter;
+	public static SharedFaceBuffer sharedFaces;
 
 	private boolean sceneFboValid;
 	private boolean shouldRenderScene;
@@ -357,6 +358,7 @@ public class ZoneRenderer implements Renderer {
 		eboAlpha = new GLBuffer.EBO("eboAlpha", GL_STREAM_DRAW);
 		eboAlpha.initialize(MiB);
 		eboAlphaWriter = new GLMappedBufferIntWriter(eboAlpha);
+		sharedFaces = new SharedFaceBuffer();
 
 		if (SUPPORTS_INDIRECT_DRAW) {
 			indirectDrawCmds = new GLBuffer("indirectDrawCmds", GL40.GL_DRAW_INDIRECT_BUFFER, GL_STREAM_DRAW).initialize(MiB);
@@ -365,6 +367,10 @@ public class ZoneRenderer implements Renderer {
 	}
 
 	private void destroyBuffers() {
+		if (sharedFaces != null)
+			sharedFaces.destroy();
+		sharedFaces = null;
+
 		if (eboAlpha != null)
 			eboAlpha.destroy();
 		eboAlpha = null;

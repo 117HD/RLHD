@@ -35,6 +35,8 @@ public class GpuIntBuffer {
 	@Getter
 	private IntBuffer buffer;
 	private final boolean ownsBuffer;
+	/** The number of ints preceding this buffer in the GPU buffer it will end up in */
+	public int positionOffset;
 
 	public GpuIntBuffer() {
 		this(65536);
