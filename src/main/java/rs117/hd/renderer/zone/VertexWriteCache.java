@@ -189,6 +189,7 @@ public final class VertexWriteCache {
 		public void setOutputBuffers(GpuIntBuffer opaque, GpuIntBuffer alpha, GpuIntBuffer tex) {
 			this.opaque.setOutputBuffer(opaque.getBuffer());
 			this.opaqueTex.setOutputBuffer(tex.getBuffer());
+			this.opaqueTex.outputOffset = tex.positionOffset;
 			useAlphaBuffer = alpha != null && opaque != alpha;
 			if (useAlphaBuffer) {
 				this.alpha.setOutputBuffer(alpha.getBuffer());

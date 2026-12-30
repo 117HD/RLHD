@@ -57,6 +57,7 @@ public final class ZoneUploadJob extends Job {
 	}
 
 	private void mapZoneVertexBuffers() {
+		SharedFaceBuffer.Range faceRange = null;
 		try {
 			GLBuffer o = null, a = null;
 			int sz = zoneBeingUploaded.sizeO * Zone.VERT_SIZE * 3;
@@ -73,17 +74,31 @@ public final class ZoneUploadJob extends Job {
 				a.map(MAP_WRITE);
 			}
 
-			GLTextureBuffer f = null;
+			GLBuffer f = null;
+			int faceTexId = 0;
 			sz = zoneBeingUploaded.sizeF * Zone.TEXTURE_SIZE;
 			if (sz > 0) {
-				f = new GLTextureBuffer("Zone::TBO", GL_STATIC_DRAW);
-				f.initialize(sz);
+				if (ZoneRenderer.sharedFaces != null)
+					faceRange = ZoneRenderer.sharedFaces.allocate(zoneBeingUploaded.sizeF);
+				if (faceRange != null) {
+					// Written by worker threads, then copied into the shared buffer once unmapped
+					f = new GLBuffer("Zone::FaceStaging", GL_ARRAY_BUFFER, GL_STREAM_DRAW);
+					f.initialize(sz);
+					faceTexId = faceRange.getTexId();
+				} else {
+					var tbo = new GLTextureBuffer("Zone::TBO", GL_STATIC_DRAW);
+					tbo.initialize(sz);
+					f = tbo;
+					faceTexId = tbo.getTexId();
+				}
 				f.map(MAP_WRITE);
 			}
 
-			zoneBeingUploaded.initialize(o, a, f);
+			zoneBeingUploaded.initialize(o, a, f, faceTexId, faceRange);
 			zoneBeingUploaded.setMetadata(viewContext, sceneContext, x, z);
 		} catch (Throwable ex) {
+			if (faceRange != null && zoneBeingUploaded.sharedFaceRange != faceRange)
+				faceRange.free();
 			log.warn(
 				"Caught exception whilst processing zone [{}, {}] worldId [{}] group priority [{}] cancelling...\n",
 				x,

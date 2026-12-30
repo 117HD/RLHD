@@ -23,7 +23,6 @@ import rs117.hd.utils.Destructible;
 import rs117.hd.utils.DestructibleHandler;
 import rs117.hd.utils.HDUtils;
 import rs117.hd.utils.buffer.GLBuffer;
-import rs117.hd.utils.buffer.GLTextureBuffer;
 import rs117.hd.utils.collections.ConcurrentPool;
 import rs117.hd.utils.collections.Int2IntHashMap;
 import rs117.hd.utils.collections.IntHashSet;
@@ -80,7 +79,10 @@ public class Zone implements Destructible {
 	public int sizeO, sizeA, sizeF;
 	@Nullable
 	public GLBuffer vboO, vboA, vboM;
-	public GLTextureBuffer tboF;
+	public GLBuffer tboF; // only used for staging when the zone has a shared face range
+	public int tboTexId;
+	@Nullable
+	public SharedFaceBuffer.Range sharedFaceRange;
 
 	public boolean initialized; // whether the zone vao and vbos are ready
 	public boolean cull; // whether the zone is queued for deletion
@@ -119,7 +121,7 @@ public class Zone implements Destructible {
 	final List<AlphaModel> alphaModels = new ArrayList<>(0);
 	final ConcurrentLinkedQueue<AsyncCachedModel> pendingModelJobs = new ConcurrentLinkedQueue<>();
 
-	public void initialize(GLBuffer o, GLBuffer a, GLTextureBuffer f) {
+	public void initialize(GLBuffer o, GLBuffer a, GLBuffer f, int faceTexId, @Nullable SharedFaceBuffer.Range faceRange) {
 		assert glVao == 0;
 		assert glVaoA == 0;
 		if (o == null && a == null || f == null)
@@ -141,6 +143,8 @@ public class Zone implements Destructible {
 		}
 
 		tboF = f;
+		tboTexId = faceTexId;
+		sharedFaceRange = faceRange;
 	}
 
 	public static void freeZones(@Nullable Zone[][] zones) {
@@ -181,6 +185,12 @@ public class Zone implements Destructible {
 			tboF.destroy();
 			tboF = null;
 		}
+
+		if (sharedFaceRange != null) {
+			sharedFaceRange.free();
+			sharedFaceRange = null;
+		}
+		tboTexId = 0;
 
 		if (glVao != 0) {
 			glDeleteVertexArrays(glVao);
@@ -243,6 +253,12 @@ public class Zone implements Destructible {
 			vboA.unmap();
 		if (tboF != null)
 			tboF.unmap();
+
+		if (sharedFaceRange != null && tboF != null) {
+			sharedFaceRange.upload(tboF, tboF.mapped().getPositionBytes());
+			tboF.destroy();
+			tboF = null;
+		}
 
 		if (vboO != null) {
 			this.bufLen = vboO.mapped().byteView().position() / VERT_SIZE;
@@ -395,7 +411,7 @@ public class Zone implements Destructible {
 
 		lastDrawMode = STATIC_UNSORTED;
 		lastVao = glVao;
-		lastTboF = tboF.getTexId();
+		lastTboF = tboTexId;
 		flush(cmd);
 	}
 
@@ -409,7 +425,7 @@ public class Zone implements Destructible {
 
 		lastDrawMode = STATIC_UNSORTED;
 		lastVao = glVao;
-		lastTboF = tboF.getTexId();
+		lastTboF = tboTexId;
 		flush(cmd);
 	}
 
