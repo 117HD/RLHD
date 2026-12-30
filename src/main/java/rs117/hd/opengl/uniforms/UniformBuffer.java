@@ -310,7 +310,7 @@ public abstract class UniformBuffer<GLBUFFER extends GLBuffer> {
 	}
 
 	@SuppressWarnings("unchecked")
-	public UniformBuffer(int glUsage, int clUsage) {
+	public UniformBuffer(int glUsage, long clUsage) {
 		glBuffer = (GLBUFFER) new SharedGLBuffer(getClass().getSimpleName(), GL_UNIFORM_BUFFER, glUsage, clUsage);
 	}
 

@@ -109,10 +109,34 @@ public final class MathUtils {
 		return ivec;
 	}
 
+	public static float[] vec2(float[] out, float v) {
+		return vec2(out, v, v);
+	}
+
+	public static float[] vec2(float v) {
+		return vec2(v, v);
+	}
+
+	public static float[] vec2(float x, float y) {
+		return vec2(new float[2], x, y);
+	}
+
 	public static float[] vec2(float[] out, float x, float y) {
 		out[0] = x;
 		out[1] = y;
 		return out;
+	}
+
+	public static float[] vec3(float v) {
+		return vec3(v, v, v);
+	}
+
+	public static float[] vec3(float[] out, float v) {
+		return vec3(out, v, v, v);
+	}
+
+	public static float[] vec3(float x, float y, float z) {
+		return vec3(new float[3], x, y, z);
 	}
 
 	public static float[] vec3(float[] out, float x, float y, float z) {
@@ -120,6 +144,18 @@ public final class MathUtils {
 		out[1] = y;
 		out[2] = z;
 		return out;
+	}
+
+	public static float[] vec4(float v) {
+		return vec4(v, v, v, v);
+	}
+
+	public static float[] vec4(float[] out, float v) {
+		return vec4(out, v, v, v, v);
+	}
+
+	public static float[] vec4(float x, float y, float z, float w) {
+		return vec4(new float[4], x, y, z, w);
 	}
 
 	public static float[] vec4(float[] out, float x, float y, float z, float w) {

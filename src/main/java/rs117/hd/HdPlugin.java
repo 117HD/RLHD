@@ -132,6 +132,7 @@ import rs117.hd.utils.PopupUtils;
 import rs117.hd.utils.Props;
 import rs117.hd.utils.ResourcePath;
 import rs117.hd.utils.ShaderRecompile;
+import rs117.hd.utils.ToneMappingUtils;
 import rs117.hd.utils.buffer.GLBuffer;
 import rs117.hd.utils.buffer.GLShaderStorage;
 import rs117.hd.utils.collections.ConcurrentPool;
@@ -999,6 +1000,11 @@ public class HdPlugin extends Plugin {
 			.define("COLOR_BLINDNESS", config.colorBlindness())
 			.define("DITHER_FADE", config.ditherFadeWidth() > 0)
 			.define("DITHER_FADE_ROOFS", configDitherFadeRoofs)
+			.define("TONE_MAPPING_SOFTNESS_SCALE", ToneMappingUtils.SOFTNESS_SCALE)
+			.define("TONE_MAPPING_EPSILON", ToneMappingUtils.EPSILON)
+			.define("TONE_MAPPING_SHAPE", ToneMappingUtils.approximateShape())
+			.define("TONE_MAPPING_CHROMA_U", ToneMappingUtils.CHROMA_U)
+			.define("TONE_MAPPING_CHROMA_V", ToneMappingUtils.CHROMA_V)
 			.define("APPLY_COLOR_FILTER", configColorFilter != ColorFilter.NONE)
 			.define("MATERIAL_COUNT", MaterialManager.MATERIALS.length)
 			.define("WATER_TYPE_COUNT", waterTypeManager.uboWaterTypes.getCount())
