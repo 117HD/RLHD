@@ -156,6 +156,8 @@ final class JobHandle extends AbstractQueuedSynchronizer {
 		if (VALIDATE)
 			log.debug("Handle [{}] Completed", this);
 
+		// Jobs executed by a waiting thread have no worker to consume a local queue.
+		final var readyQueue = worker == null ? JOB_SYSTEM.workQueue : worker.localWorkQueue;
 		int queuedWork = 0;
 		JobHandle dep;
 		while ((dep = dependants.poll()) != null) {
@@ -170,17 +172,18 @@ final class JobHandle extends AbstractQueuedSynchronizer {
 					log.debug("Handle [{}] Adding: [{}] to queue", this, dep);
 
 				if (dep.isHighPriority()) {
-					worker.localWorkQueue.addFirst(dep);
+					readyQueue.addFirst(dep);
 				} else {
-					worker.localWorkQueue.addLast(dep);
+					readyQueue.addLast(dep);
 				}
 
 				queuedWork++;
 			}
 		}
 
-		if (queuedWork > 1)
-			JOB_SYSTEM.signalWorkAvailable(queuedWork - 1);
+		final int workersToWake = queuedWork - (worker == null ? 0 : 1);
+		if (workersToWake > 0)
+			JOB_SYSTEM.signalWorkAvailable(workersToWake);
 	}
 
 	private void setJobState(int newState) {
@@ -213,24 +216,26 @@ final class JobHandle extends AbstractQueuedSynchronizer {
 	}
 
 	void cancel(boolean block) throws InterruptedException {
-		if (item == null || isCancelled() || isCompleted())
-			return;
+		synchronized (this) {
+			if (item == null || isCancelled() || isCompleted())
+				return;
 
-		int prevState = jobState.get();
-		setJobState(STATE_CANCELLED);
+			int prevState = jobState.get();
+			setJobState(STATE_CANCELLED);
 
-		if (item != null)
-			item.wasCancelled.set(true);
+			if (item != null)
+				item.wasCancelled.set(true);
 
-		if (VALIDATE) log.debug("Cancelling [{}] state: [{}]", this, STATE_NAMES[prevState]);
+			if (VALIDATE) log.debug("Cancelling [{}] state: [{}]", this, STATE_NAMES[prevState]);
 
-		if (prevState == STATE_NONE || (prevState == STATE_QUEUED && JOB_SYSTEM.workQueue.remove(this))) {
-			setCompleted();
-			return;
+			if (prevState == STATE_NONE || (prevState == STATE_QUEUED && JOB_SYSTEM.workQueue.remove(this))) {
+				setCompleted();
+				return;
+			}
+
+			if (prevState == STATE_RUNNING && worker != null && worker.thread != Thread.currentThread())
+				worker.thread.interrupt();
 		}
-
-		if (prevState == STATE_RUNNING && worker != null && worker.thread != Thread.currentThread())
-			worker.thread.interrupt();
 
 		if (block)
 			await();
@@ -241,6 +246,37 @@ final class JobHandle extends AbstractQueuedSynchronizer {
 	boolean isInQueue() { return jobState.get() == STATE_QUEUED; }
 	boolean isCancelled() { return jobState.get() == STATE_CANCELLED; }
 	boolean isCompleted() { return jobState.get() == STATE_COMPLETED; }
+
+	private boolean attemptProcessItem() throws InterruptedException {
+		synchronized (this) {
+			if (!isInQueue() || depCount.get() != 0)
+				return false;
+
+			// Remove the queued reference before taking ownership. Otherwise a worker can dequeue it and
+			// signal completion (or touch a recycled handle) while this thread is still running the job.
+			if (!JOB_SYSTEM.removeQueuedJob(this))
+				return false;
+			setRunning(null);
+		}
+
+		try {
+			item.onRun();
+			item.ranToCompletion.set(true);
+		} catch (Throwable ex) {
+			log.warn("Encountered an error whilst processing: {}", hashCode(), ex);
+			item.encounteredError.set(true);
+			cancel(false);
+		} finally {
+			try {
+				if (item.wasCancelled())
+					item.onCancel();
+			} finally {
+				setCompleted();
+			}
+		}
+
+		return true;
+	}
 
 	boolean await() throws InterruptedException {
 		return await(-1);
@@ -264,6 +300,8 @@ final class JobHandle extends AbstractQueuedSynchronizer {
 						JOB_SYSTEM.processPendingClientCallbacks();
 						// Check if the job has completed during callback processing
 						if (isDone())
+							return true;
+						if (attemptProcessItem())
 							return true;
 						long elapsedNanos = System.nanoTime() - start;
 						int newSeconds = (int) TimeUnit.NANOSECONDS.toSeconds(elapsedNanos);
@@ -289,6 +327,9 @@ final class JobHandle extends AbstractQueuedSynchronizer {
 						Thread.yield();
 					}
 				} else {
+					if (attemptProcessItem())
+						return true;
+
 					if (timeoutNanos > 0) {
 						if (!tryAcquireSharedNanos(0, timeoutNanos))
 							return false;

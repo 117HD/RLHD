@@ -12,6 +12,7 @@ import rs117.hd.utils.Destructible;
 import rs117.hd.utils.DestructibleHandler;
 
 import static org.lwjgl.opengl.GL33C.*;
+import static rs117.hd.HdPlugin.SUPPORTS_SHADER_STORAGE;
 import static rs117.hd.HdPlugin.VALIDATE_SHADERS;
 
 @Slf4j
@@ -37,6 +38,7 @@ public class ShaderProgram implements Destructible {
 	}
 
 	public void compile(ShaderIncludes includes) throws ShaderException, IOException {
+		long compileTime = System.nanoTime();
 		int newProgram;
 		try {
 			newProgram = shaderTemplate.compile(includes);
@@ -44,6 +46,7 @@ public class ShaderProgram implements Destructible {
 			viable = false;
 			throw ex;
 		}
+		compileTime = System.nanoTime() - compileTime;
 
 		if (isValid())
 			destroy();
@@ -67,12 +70,21 @@ public class ShaderProgram implements Destructible {
 		initialize();
 
 		// Shader validation can be horribly slow on macOS with AMD GPUs
+		long validationTime = System.nanoTime();
 		if (VALIDATE_SHADERS) {
 			glValidateProgram(program);
+			validationTime = System.nanoTime() - validationTime;
 			if (glGetProgrami(program, GL_VALIDATE_STATUS) == GL_FALSE) {
 				String err = glGetProgramInfoLog(program);
 				log.error("Failed to validate shader program: {}", getClass().getSimpleName(), new ShaderException(err));
 			}
+		}
+
+		if (log.isDebugEnabled()) {
+			String info = String.format("Shader %s: compiled & linked in %.3f ms", getClass().getSimpleName(), compileTime / 1e6);
+			if (VALIDATE_SHADERS)
+				info += String.format(", validated in %.3f ms", validationTime / 1e6);
+			log.debug(info);
 		}
 	}
 
@@ -165,6 +177,12 @@ public class ShaderProgram implements Destructible {
 
 	public UniformTexture addUniformTexture(String uniformName) {
 		return addUniform(new UniformTexture(), uniformName);
+	}
+
+	public UniformTexture addUniformTexBuffer(String uniformName) {
+		UniformTexture uniform = addUniform(new UniformTexture(), uniformName);
+		uniform.ignoreMissing = SUPPORTS_SHADER_STORAGE;
+		return uniform;
 	}
 
 	public static class UniformImage extends UniformProperty {

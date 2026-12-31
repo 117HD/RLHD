@@ -41,10 +41,7 @@ import rs117.hd.utils.collections.PooledArrayType;
 import rs117.hd.utils.jobs.GenericJob;
 
 import static net.runelite.api.Constants.*;
-import static net.runelite.api.Perspective.SCENE_SIZE;
 import static rs117.hd.HdPlugin.checkGLErrors;
-import static rs117.hd.renderer.zone.WorldViewContext.DYNAMIC_MODEL_VAO_POOL;
-import static rs117.hd.renderer.zone.WorldViewContext.DYNAMIC_MODEL_VAO_STAGING_POOL;
 import static rs117.hd.utils.MathUtils.*;
 
 @Slf4j
@@ -89,6 +86,9 @@ public class SceneManager {
 	private NpcDisplacementCache npcDisplacementCache;
 
 	@Inject
+	private DisplacementPass displacementPass;
+
+	@Inject
 	private FishingSpotReplacer fishingSpotReplacer;
 
 	@Inject
@@ -126,7 +126,7 @@ public class SceneManager {
 	public boolean isRoot(WorldViewContext context) { return root == context; }
 
 	public WorldViewContext getContext(Scene scene) {
-		return getContext(scene.getWorldViewId());
+		return scene != null ? getContext(scene.getWorldViewId()) : null;
 	}
 
 	public WorldViewContext getContext(WorldView wv) {
@@ -157,9 +157,6 @@ public class SceneManager {
 				subs[i].free();
 			subs[i] = null;
 		}
-
-		DYNAMIC_MODEL_VAO_STAGING_POOL.destroy();
-		DYNAMIC_MODEL_VAO_POOL.destroy();
 
 		Zone.freeZones(nextZones);
 		nextZones = null;
@@ -434,7 +431,7 @@ public class SceneManager {
 					int oz = z + (dy << 3);
 
 					for (int level = 0; level < 4; ++level) {
-						task.workerHandleCancel();
+						task.checkCancellation();
 						// old zone still in scene?
 						if (ox >= 0 && oz >= 0 && ox < EXTENDED_SCENE_SIZE && oz < EXTENDED_SCENE_SIZE) {
 							final int prevRoofId = prids[level][ox][oz];
@@ -556,7 +553,7 @@ public class SceneManager {
 
 					// Last minute chance for a streamed in zone to be reused
 					if (!plugin.enableFreezeFrame)
-						ctx.handleZoneSwap(x, z, false);
+						ctx.handleZoneSwap(x, z);
 					// Mark all zones to be culled, unless they get reused later
 					ctx.zones[x][z].cull = true;
 				}
@@ -629,18 +626,20 @@ public class SceneManager {
 				}
 			}
 
-			long timeMs = System.currentTimeMillis();
 			for (SortedZone sorted : sortedZones) {
 				Zone newZone = injector.getInstance(Zone.class);
 				newZone.dirty = sorted.zone.dirty;
 				if (staggerLoad) {
+					if (!sorted.zone.cull)
+						newZone.fadingAlpha = saturate(sorted.dist / 15.0f) * 3.0f; // Fade in new chunks that are appearing out of the fog
+
 					// Reuse the old zone while uploading a correct one
 					sorted.zone.cull = false;
 					// Synchronize creation of delayed upload jobs with zone swaps and invalidation
 					synchronized (ctx) {
-						ZoneUploadJob upload = ZoneUploadJob.build(ctx, nextSceneContext, newZone, false, sorted.x, sorted.z);
-						upload.revealAfterTimestampMs =
-							timeMs + ceil(clamp(sorted.dist / 15.0f, 0.25f, 1.5f) * 1000.0f);
+						ZoneUploadJob upload = ZoneUploadJob
+							.build(ctx, nextSceneContext, newZone, false, sorted.x, sorted.z)
+							.queue(ctx.streamingGroup, generateSceneDataTask);
 						sorted.zone.setUploadJob(upload);
 					}
 				} else {
@@ -776,11 +775,12 @@ public class SceneManager {
 			nextSceneContext.totalMapZones,
 			blockingCount,
 			totalOpaque,
-			(totalOpaque * Zone.VERT_SIZE * 3L) / KiB,
+			(totalOpaque * Zone.ZONE_VERTEX_NUM_BYTES * 3L) / KiB,
 			totalAlpha,
-			(totalAlpha * Zone.VERT_SIZE * 3L) / KiB
+			(totalAlpha * Zone.ZONE_VERTEX_NUM_BYTES * 3L) / KiB
 		);
 
+		boolean includesZoneReuse = false;
 		for (int x = 0; x < ctx.sizeX; ++x) {
 			for (int z = 0; z < ctx.sizeZ; ++z) {
 				Zone preZone = ctx.zones[x][z];
@@ -789,12 +789,23 @@ public class SceneManager {
 				assert !preZone.cull || preZone != nextZone : "Zone which is marked for culling was reused!";
 				if (preZone.cull)
 					DestructibleHandler.queueDestruction(preZone);
+				includesZoneReuse |= !preZone.cull;
 
 				nextZone.setMetadata(ctx, nextSceneContext, x, z);
 				if (preZone.rebuild)
 					nextZone.rebuild = true;
 				nextSceneContext.animatedDynamicObjectIds.addAll(nextZone.animatedDynamicObjectIds);
 			}
+		}
+
+		if (!isFirst && includesZoneReuse) {
+			Scene previousScene = root.sceneContext.scene;
+			displacementPass.rebase(
+				scene.getBaseX() - previousScene.getBaseX(),
+				scene.getBaseY() - previousScene.getBaseY()
+			);
+		} else {
+			displacementPass.resetHistory();
 		}
 
 		ctx.zones = nextZones;
@@ -808,8 +819,6 @@ public class SceneManager {
 		nextSceneContext = null;
 
 		if (isFirst) {
-			root.initBuffers();
-
 			// Load all pre-existing sub scenes on the first scene load
 			for (WorldEntity subEntity : client.getTopLevelWorldView().worldEntities()) {
 				WorldView sub = subEntity.getWorldView();
@@ -869,7 +878,6 @@ public class SceneManager {
 			return;
 
 		Stopwatch sw = Stopwatch.createStarted();
-		ctx.initBuffers();
 		ctx.sceneLoadGroup.complete();
 		ctx.uploadTime = sw.elapsed(TimeUnit.NANOSECONDS);
 		ctx.sceneSwapTime = sw.elapsed(TimeUnit.NANOSECONDS);

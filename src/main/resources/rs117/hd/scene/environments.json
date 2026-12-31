@@ -2975,8 +2975,8 @@
     },
     "fogDepth": 65,
     "windAngle": 40,
-    "windSpeed": 15,
-    "windStrength": 50,
+    "windSpeed": 10,
+    "windStrength": 30,
     "fogColor": "#330D0D"
   },
   {
@@ -2998,8 +2998,8 @@
     },
     "fogDepth": 40,
     "windAngle": 40,
-    "windSpeed": 15,
-    "windStrength": 50,
+    "windSpeed": 10,
+    "windStrength": 30,
     "fogColor": "#330D0D"
   },
   {

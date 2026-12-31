@@ -22,6 +22,8 @@ public class UBOGlobal extends UniformBuffer<GLBuffer> {
 
 	public final Property expandedMapLoadingChunks = addProperty(PropertyType.Int, "expandedMapLoadingChunks");
 	public final Property drawDistance = addProperty(PropertyType.Float, "drawDistance");
+	public final Property nearPlaneDitherStart = addProperty(PropertyType.Float, "nearPlaneDitherStart");
+	public final Property nearPlaneDitherWidth = addProperty(PropertyType.Float, "nearPlaneDitherWidth");
 
 	public final Property colorBlindnessIntensity = addProperty(PropertyType.Float, "colorBlindnessIntensity");
 	public final Property glareIntensity = addProperty(PropertyType.Float, "glareIntensity");
