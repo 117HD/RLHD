@@ -65,7 +65,7 @@ public final class VertexWriteCache {
 		if (stagingPosition + 9 > stagingBuffer.length)
 			flushAndGrow();
 
-		final int textureFaceIdx = (outputOffset + outputBuffer.position() + stagingPosition) / 3;
+		final int textureFaceIdx = outputOffset + outputBuffer.position() + stagingPosition;
 		final int[] stagingBuffer = this.stagingBuffer;
 		final int stagingPosition = this.stagingPosition;
 

@@ -134,6 +134,7 @@ import rs117.hd.utils.ResourcePath;
 import rs117.hd.utils.ShaderRecompile;
 import rs117.hd.utils.ToneMappingUtils;
 import rs117.hd.utils.buffer.GLBuffer;
+import rs117.hd.utils.buffer.GLShaderStorage;
 import rs117.hd.utils.collections.ConcurrentPool;
 import rs117.hd.utils.collections.PooledArrayType;
 import rs117.hd.utils.jobs.GenericJob;
@@ -352,6 +353,7 @@ public class HdPlugin extends Plugin {
 	public static boolean SUPPORTS_INDIRECT_DRAW;
 	public static boolean SUPPORTS_MULTI_INDIRECT_DRAW;
 	public static boolean SUPPORTS_STORAGE_BUFFERS;
+	public static boolean SUPPORTS_SHADER_STORAGE;
 
 	public Canvas canvas;
 	public JFrame clientJFrame;
@@ -621,6 +623,7 @@ public class HdPlugin extends Plugin {
 					config.indirectDraw().get(NVIDIA_GPU && !APPLE);
 				SUPPORTS_MULTI_INDIRECT_DRAW = SUPPORTS_INDIRECT_DRAW && (GL_CAPS.OpenGL43 || GL_CAPS.GL_ARB_multi_draw_indirect);
 				SUPPORTS_STORAGE_BUFFERS = GL_CAPS.GL_ARB_buffer_storage && !DEBUG_MAC_OS && config.storageBuffers().get(!INTEL_GPU);
+				SUPPORTS_SHADER_STORAGE = GL_CAPS.GL_ARB_shader_storage_buffer_object && config.shaderStorageBuffers().get(true);
 
 				log.info("Starting 117 HD... (count: {})", startupCount);
 				log.info("Renderer:            {}", rendererClass.getSimpleName());
@@ -636,6 +639,7 @@ public class HdPlugin extends Plugin {
 				log.info("Indirect draw:       {}", SUPPORTS_INDIRECT_DRAW);
 				log.info("Multi indirect draw: {}", SUPPORTS_MULTI_INDIRECT_DRAW);
 				log.info("Storage buffers:     {}", SUPPORTS_STORAGE_BUFFERS);
+				log.info("Shader storage:      {}", SUPPORTS_SHADER_STORAGE);
 				log.info("Low memory mode:     {}", useLowMemoryMode);
 
 				renderer = injector.getInstance(rendererClass);
@@ -978,6 +982,8 @@ public class HdPlugin extends Plugin {
 		var includes = new ShaderIncludes()
 			.addIncludePath(SHADER_PATH)
 			.addInclude("VERSION_HEADER", OSType.getOSType() == OSType.Linux ? LINUX_VERSION_HEADER : WINDOWS_VERSION_HEADER)
+			.define("TEXEL_SIZE", GLShaderStorage.isRGBASupported() ? 4 : 3)
+			.define("SHADER_STORAGE_BUFFERS", SUPPORTS_SHADER_STORAGE)
 			.define("UI_SCALING_MODE", config.uiScalingMode())
 			.define("COLOR_BLINDNESS", config.colorBlindness())
 			.define("TONE_MAPPING_SOFTNESS_SCALE", ToneMappingUtils.SOFTNESS_SCALE)
@@ -1963,6 +1969,7 @@ public class HdPlugin extends Plugin {
 							case KEY_LEGACY_RENDERER:
 							case KEY_INDIRECT_DRAW:
 							case KEY_STORAGE_BUFFERS:
+							case KEY_SHADER_STORAGE_BUFFERS:
 							case KEY_SHADING_MODE:
 								restartPlugin();
 								// since we'll be restarting the plugin anyway, skip pending changes

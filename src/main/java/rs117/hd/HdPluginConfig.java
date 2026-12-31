@@ -1534,6 +1534,19 @@ public interface HdPluginConfig extends Config
 		return DefaultBoolean.DEFAULT;
 	}
 
+	String KEY_SHADER_STORAGE_BUFFERS = "shaderStorageBuffers";
+	@ConfigItem(
+		keyName = KEY_SHADER_STORAGE_BUFFERS,
+		name = "Shader Storage buffers",
+		description =
+			"Shader Storage buffers improve performance, but require a modern GPU which supports OpenGL 4.6.<br>" +
+			"When disabled or unsupported, we fall back to texture buffers which can be slower on some GPUs.",
+		section = technicalSettings
+	)
+	default DefaultBoolean shaderStorageBuffers() {
+		return DefaultBoolean.DEFAULT;
+	}
+
 	String KEY_POINT_SPRITES = "pointSprites";
 	@ConfigItem(
 		keyName = KEY_POINT_SPRITES,

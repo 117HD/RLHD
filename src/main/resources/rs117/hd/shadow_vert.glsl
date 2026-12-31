@@ -40,9 +40,9 @@ layout (location = 0) in vec3 vPosition;
     layout (location = 6) in int vWorldViewId;
     layout (location = 7) in ivec2 vSceneBase;
 
-#if !TERRAIN_ONLY_PASS
-    uniform isamplerBuffer textureFaces;
+    #include "uniforms/texture_faces.glsl"
 
+#if !TERRAIN_ONLY_PASS
     #if SHADOW_MODE == SHADOW_MODE_DETAILED
         out vec4 fUvw;
         flat out int fMaterialData;
@@ -54,18 +54,18 @@ layout (location = 0) in vec3 vPosition;
 #endif
 
     void main() {
-        int faceIdx = vTextureFaceIdx & 0x7FFFFFFF;
-        bool windingReversed = vTextureFaceIdx < 0;
+        int vertex = gl_VertexID % 3;
+        int faceIdx = getFaceOffset(vTextureFaceIdx);
+        bool windingReversed = isFaceWindingReversed(vTextureFaceIdx);
+        if (windingReversed)
+            vertex = 2 - vertex;
 
         #if TERRAIN_ONLY_PASS
             bool isShadowDisabled = false;
         #else
-            int vertex = gl_VertexID % 3;
-            if (windingReversed)
-                vertex = 2 - vertex;
-
-            int alphaBiasHsl = texelFetch(textureFaces, faceIdx)[vertex];
-            int materialData = texelFetch(textureFaces, faceIdx + 1)[vertex];
+            FaceData faceData = getFaceData(faceIdx);
+            int alphaBiasHsl = faceData.AlphaBiasHsl[vertex];
+            int materialData = faceData.MaterialData[vertex];
 
             float opacity = 1 - (alphaBiasHsl >> 24 & 0xFF) / float(0xFF);
 

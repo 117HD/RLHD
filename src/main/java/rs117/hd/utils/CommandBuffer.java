@@ -4,6 +4,7 @@ import java.nio.IntBuffer;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.stream.Collectors;
+import javax.annotation.Nullable;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.lwjgl.system.MemoryStack;
@@ -12,12 +13,15 @@ import rs117.hd.opengl.shader.ShaderProgram;
 import rs117.hd.overlays.FrameTimer;
 import rs117.hd.overlays.Timer;
 import rs117.hd.utils.buffer.GLBuffer;
+import rs117.hd.utils.buffer.GLShaderStorage;
 import rs117.hd.utils.buffer.GpuIntBuffer;
 
+import static org.lwjgl.opengl.ARBShaderStorageBufferObject.GL_SHADER_STORAGE_BUFFER;
 import static org.lwjgl.opengl.GL33C.*;
 import static org.lwjgl.opengl.GL40.glDrawArraysIndirect;
 import static org.lwjgl.opengl.GL40.glDrawElementsIndirect;
 import static org.lwjgl.opengl.GL43.glMultiDrawArraysIndirect;
+import static rs117.hd.HdPlugin.SUPPORTS_SHADER_STORAGE;
 import static rs117.hd.utils.MathUtils.*;
 
 @Slf4j
@@ -34,16 +38,17 @@ public class CommandBuffer {
 	private static final int GL_BIND_VERTEX_ARRAY_TYPE = 7;
 	private static final int GL_BIND_INDIRECT_ARRAY_TYPE = 8;
 	private static final int GL_BIND_TEXTURE_UNIT_TYPE = 9;
-	private static final int GL_DEPTH_MASK_TYPE = 10;
-	private static final int GL_COLOR_MASK_TYPE = 11;
-	private static final int GL_BLEND_FUNC_TYPE = 12;
-	private static final int GL_USE_PROGRAM = 13;
-	private static final int GL_TIMER = 14;
+	private static final int GL_BIND_SHADER_STORAGE_TYPE = 10;
+	private static final int GL_DEPTH_MASK_TYPE = 11;
+	private static final int GL_COLOR_MASK_TYPE = 12;
+	private static final int GL_BLEND_FUNC_TYPE = 13;
+	private static final int GL_USE_PROGRAM = 14;
+	private static final int GL_TIMER = 15;
 
-	private static final int GL_TOGGLE_TYPE = 15; // Combined glEnable & glDisable
-	private static final int GL_FENCE_SYNC = 16;
+	private static final int GL_TOGGLE_TYPE = 16; // Combined glEnable & glDisable
+	private static final int GL_FENCE_SYNC = 17;
 
-	private static final int GL_EXECUTE_SUB_COMMAND_BUFFER = 17;
+	private static final int GL_EXECUTE_SUB_COMMAND_BUFFER = 18;
 
 	private static final long INT_MASK = 0xFFFF_FFFFL;
 	private static final int DRAW_MODE_MASK = 0xF;
@@ -119,6 +124,13 @@ public class CommandBuffer {
 		ensureCapacity(1);
 		int objectIdx = writeObject(program);
 		cmd[writeHead++] = GL_USE_PROGRAM & 0xFF | (long) objectIdx << 8;
+	}
+
+	public void bindShaderStorage(@Nullable GLShaderStorage buffer) {
+		if (buffer == null)
+			return;
+		ensureCapacity(1);
+		cmd[writeHead++] = GL_BIND_SHADER_STORAGE_TYPE & 0xFF | (long) writeObject(buffer) << 8;
 	}
 
 	public void PushTimer(Timer timer) {
@@ -364,6 +376,17 @@ public class CommandBuffer {
 						glBindTexture(texType, texId);
 						break;
 					}
+					case GL_BIND_SHADER_STORAGE_TYPE: {
+						GLShaderStorage buffer = (GLShaderStorage) objects[(int) (data >> 8)];
+
+						if (SUPPORTS_SHADER_STORAGE) {
+							glBindBufferBase(GL_SHADER_STORAGE_BUFFER, buffer.getBindingIndex(), buffer.id);
+						} else {
+							glActiveTexture(buffer.getTextureUnit());
+							glBindTexture(GL_TEXTURE_BUFFER, buffer.getTexId());
+						}
+						break;
+					}
 					case GL_USE_PROGRAM: {
 						int objectIdx = (int) (data >> 8);
 						renderState.program.set((ShaderProgram) objects[objectIdx]);
@@ -497,9 +520,8 @@ public class CommandBuffer {
 		if (obj == null)
 			return -1;
 
-		for (int i = 0; i < objectCount; i++)
-			if (objects[i] == obj)
-				return i;
+		if (objectCount > 0 && objects[objectCount - 1] == obj)
+			return objectCount - 1;
 
 		if (objectCount == objects.length)
 			objects = Arrays.copyOf(objects, objects.length * 2);
