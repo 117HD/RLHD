@@ -10,9 +10,9 @@ import static rs117.hd.HdPlugin.SUPPORTS_SHADER_STORAGE;
 
 @Slf4j
 public class GLShaderStorage extends GLBuffer {
-	public static boolean isRGBASupported() {
-		return GL_CAPS.GL_ARB_texture_buffer_object;
-	}
+	public static boolean isRGBASupported() { return GL_CAPS.GL_ARB_texture_buffer_object; }
+
+	private static final int MIN_SIZE = Integer.BYTES * 4;
 
 	private final boolean shaderStorage = SUPPORTS_SHADER_STORAGE;
 	private final int internalFormat;
@@ -20,9 +20,9 @@ public class GLShaderStorage extends GLBuffer {
 	private int texId;
 
 	@Getter
-	private int bindingIndex;
+	private int bindingIndex = -1;
 	@Getter
-	private int textureUnit;
+	private int textureUnit = -1;
 
 	public GLShaderStorage(String name, int usage) {
 		this(name, usage, 0);
@@ -44,6 +44,7 @@ public class GLShaderStorage extends GLBuffer {
 
 	@Override
 	public GLShaderStorage initialize(long initialCapacity) {
+		assert bindingIndex != -1 && textureUnit != -1 : "Use initialize(initialCapacity, bindingIndex, textureUnit)";
 		super.initialize(initialCapacity);
 
 		if (shaderStorage)
@@ -59,6 +60,10 @@ public class GLShaderStorage extends GLBuffer {
 
 	@Override
 	public boolean ensureCapacity(long byteOffset, long numBytes) {
+		// Ensure we have enough capacity to provide a full texel, otherwise sampling will fail in shader
+		if(!shaderStorage && (byteOffset + numBytes) < MIN_SIZE)
+			numBytes = MIN_SIZE - byteOffset;
+
 		final int oldId = id;
 		final boolean resized = super.ensureCapacity(byteOffset, numBytes);
 
