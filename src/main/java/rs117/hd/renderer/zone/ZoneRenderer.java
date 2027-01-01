@@ -1168,16 +1168,16 @@ public class ZoneRenderer implements Renderer {
 
 			final boolean hasAlpha = z.sizeA != 0 || !z.alphaModels.isEmpty();
 			if (hasAlpha) {
-				final int offset = ctx.sceneContext.sceneOffset >> 3;
 				// Shadows don't need to be drawn per level we can draw them all at once before sorting
 				// AlphaModels should be sorted by VAO already since temp & multi loc Alpha models are appended after
 				// the current zones AlphaModels which should reduce the amount of flushes
 				if (skyRenderer.castsShadows && level == 0 && !ctx.isSquashed && (!sceneManager.isRoot(ctx) || z.inShadowFrustum)) {
 					directionalCmd.SetShader(plugin.configShadowMode == ShadowMode.DETAILED ? detailedShadowProgram : fastShadowProgram);
-					z.renderAlpha(directionalCmd, zx - offset, zz - offset, -1, ctx, true, shouldDrawRoofShadows);
+					z.renderAlpha(directionalCmd, -1, ctx, true, shouldDrawRoofShadows);
 				}
 
 				// Only sort if the alpha will be directly visible, since shadows don't require sorting
+				final int offset = ctx.sceneContext.sceneOffset >> 3;
 				if (level == 0 && (!sceneManager.isRoot(ctx) || z.inSceneFrustum))
 					z.alphaSort(zx - offset, zz - offset, sceneCamera);
 
@@ -1187,7 +1187,7 @@ public class ZoneRenderer implements Renderer {
 						// can Z-fight depending on draw order. To avoid alpha models above water causing the water surface to fail its
 						// depth test, we disable depth writes for alpha models and rely on correct back to front ordering of the zones
 						sceneCmd.DepthMask(false);
-						z.renderAlpha(sceneCmd, zx - offset, zz - offset, level, ctx, false, false);
+						z.renderAlpha(sceneCmd, level, ctx, false, false);
 						sceneCmd.DepthMask(true);
 					} else {
 						// Draw alpha models in two passes, first blending colors correctly, then writing depth for subsequent opaque models
@@ -1196,12 +1196,12 @@ public class ZoneRenderer implements Renderer {
 						// Write color without depth writes
 						sceneCmd.DepthMask(false);
 						sceneCmd.ColorMask(true, true, true, true);
-						z.renderAlpha(sceneCmd, zx - offset, zz - offset, level, ctx, false, false);
+						z.renderAlpha(sceneCmd, level, ctx, false, false);
 
 						// Write depth without color
 						sceneCmd.DepthMask(true);
 						sceneCmd.ColorMask(false, false, false, false);
-						z.renderAlpha(sceneCmd, zx - offset, zz - offset, level, ctx, true, false);
+						z.renderAlpha(sceneCmd, level, ctx, true, false);
 
 						// Restore color writes
 						sceneCmd.ColorMask(true, true, true, true);

@@ -728,7 +728,6 @@ public class Zone implements Destructible {
 	private static int lastDrawMode;
 	private static int lastVao;
 	private static GLShaderStorage lastFaceData;
-	private static int lastzx, lastzz;
 
 	static class AlphaModelComparator implements Comparator<AlphaModel> {
 		int zx, zz;
@@ -775,8 +774,6 @@ public class Zone implements Destructible {
 
 	void renderAlpha(
 		CommandBuffer cmd,
-		int zx,
-		int zz,
 		int inLevel,
 		WorldViewContext ctx,
 		boolean depthOnly,
@@ -820,16 +817,12 @@ public class Zone implements Destructible {
 
 			if (lastDrawMode != drawMode ||
 				lastVao != m.vao ||
-				lastFaceData != m.faceData ||
-				lastzx != (zx - m.zofx) ||
-				lastzz != (zz - m.zofz)
+				lastFaceData != m.faceData
 			) {
 				flush(cmd);
 				lastDrawMode = drawMode;
 				lastVao = m.vao;
 				lastFaceData = m.faceData;
-				lastzx = zx - m.zofx;
-				lastzz = zz - m.zofz;
 			}
 
 			if (drawMode != STATIC) {
