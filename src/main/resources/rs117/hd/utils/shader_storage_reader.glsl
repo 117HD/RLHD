@@ -65,8 +65,6 @@
                     ? (buf).data[(reader).position++] : \
                       ((reader).position++, 0)) \
                 : (buf).data[(reader).position++])
-    #else
-        #define readInt(buf, reader) ((buf).data[(reader).position++])
     #endif
 #else
     #define SETUP_BUFFER(name, bindingPoint) uniform isamplerBuffer name;
@@ -85,7 +83,7 @@
         // if true texel fetches are scalarized via subgroup ops
         bool scalar;
 
-        // if true then this lene has been elected to peform reads
+        // if true then this lane has been elected to perform reads
         bool elected;
     };
 
@@ -118,7 +116,7 @@
         if (texelIndex != reader.loadedTexel) {
     #ifdef GL_KHR_shader_subgroup_vote
             if (reader.scalar) {
-                ivec4 fetched;
+                ivec4 fetched = ivec4(0);
                 if (reader.elected)
                     fetched = texelFetch(buf, texelIndex);
                 reader.data = subgroupBroadcastFirst(fetched);
@@ -131,13 +129,7 @@
         }
 
         reader.position++;
-
-        switch (component) {
-            case 0: return reader.data.x;
-            case 1: return reader.data.y;
-            case 2: return reader.data.z;
-            default: return reader.data.w;
-        }
+        return reader.data[component];
     }
 #endif
 

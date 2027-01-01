@@ -372,18 +372,15 @@ public class CommandBuffer {
 						int texUnit = (int) (packed >> 32);
 						int texId = (int) packed;
 
-						glActiveTexture(texUnit);
-						glBindTexture(texType, texId);
+						renderState.texture.set(texUnit, texType, texId);
 						break;
 					}
 					case GL_BIND_SHADER_STORAGE_TYPE: {
 						GLShaderStorage buffer = (GLShaderStorage) objects[(int) (data >> 8)];
-
 						if (SUPPORTS_SHADER_STORAGE) {
-							glBindBufferBase(GL_SHADER_STORAGE_BUFFER, buffer.getBindingIndex(), buffer.id);
+							renderState.shaderStorage.set(buffer.getBindingIndex(), buffer.id);
 						} else {
-							glActiveTexture(buffer.getTextureUnit());
-							glBindTexture(GL_TEXTURE_BUFFER, buffer.getTexId());
+							renderState.texture.set(buffer.getTextureUnit(), buffer.target, buffer.getTexId());
 						}
 						break;
 					}
