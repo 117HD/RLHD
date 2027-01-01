@@ -38,6 +38,7 @@ public class LightDefinition {
 	public boolean nonCombatSpell;
 	public boolean teleport;
 	public float nightMultiplier = 1;
+	public float specularMultiplier = 1;
 	@Nullable
 	@JsonAdapter(LightSchedule.Adapter.class)
 	public LightSchedule schedule;
