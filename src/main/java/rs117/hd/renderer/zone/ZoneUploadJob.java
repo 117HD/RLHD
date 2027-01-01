@@ -78,7 +78,7 @@ public final class ZoneUploadJob extends Job {
 			GLShaderStorage f = null;
 			sz = zoneBeingUploaded.sizeF * Zone.TEXTURE_SIZE;
 			if (sz > 0) {
-				f = new GLShaderStorage("Zone::TBO", GL_STATIC_DRAW);
+				f = new GLShaderStorage("Zone::FaceData", GL_STATIC_DRAW);
 				f.initialize(sz, SHADER_STORAGE_BUFFER_TEXTURED_FACES, TEXTURE_UNIT_TEXTURED_FACES);
 				f.map(MAP_WRITE);
 			}

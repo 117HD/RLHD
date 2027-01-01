@@ -82,7 +82,7 @@ public class DynamicModelVAO implements Destructible {
 		}
 		this.vboWriter = new GLMappedBufferIntWriter(this.vboStaging);
 
-		this.faceData = new GLShaderStorage("VAO::TBO::" + name, GL_STREAM_DRAW, STORAGE_PERSISTENT | STORAGE_IMMUTABLE | STORAGE_WRITE);
+		this.faceData = new GLShaderStorage("VAO::FaceData::" + name, GL_STREAM_DRAW, STORAGE_PERSISTENT | STORAGE_IMMUTABLE | STORAGE_WRITE);
 		this.tboWriter = new GLMappedBufferIntWriter(this.faceData);
 	}
 
