@@ -777,7 +777,7 @@ public class Zone implements Destructible {
 		CommandBuffer cmd,
 		int zx,
 		int zz,
-		int level,
+		int inLevel,
 		WorldViewContext ctx,
 		boolean depthOnly,
 		boolean includeRoof
@@ -802,6 +802,7 @@ public class Zone implements Destructible {
 		int eboAlphaStart = eboAlphaOffset = ZoneRenderer.eboAlphaWriter.getWrittenInts();
 		for (int i = 0; i < alphaModels.size(); i++) {
 			final AlphaModel m = alphaModels.get(i);
+			final int level = inLevel != -1 ? inLevel : m.level;
 			if ((m.flags & AlphaModel.SKIP) != 0 || m.level != level || m.vao == -1)
 				continue;
 
