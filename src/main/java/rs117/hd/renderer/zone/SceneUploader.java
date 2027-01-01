@@ -221,8 +221,8 @@ public class SceneUploader implements AutoCloseable {
 
 		var vb = zone.vboO != null ? zoneVboO.setBuffer(zone.vboO.mapped()) : null;
 		var ab = zone.vboA != null ? zoneVboA.setBuffer(zone.vboA.mapped()) : null;
-		var fb = zone.tboF != null ? zoneTboF.setBuffer(zone.tboF.mapped()) : null;
-		assert zone.tboF != null;
+		var fb = zone.faceData != null ? zoneTboF.setBuffer(zone.faceData.mapped()) : null;
+		assert zone.faceData != null;
 
 		roofIds.length = 0;
 		for (int level = 0; level <= 3; ++level) {
@@ -858,7 +858,7 @@ public class SceneUploader implements AutoCloseable {
 					plugin,
 					materialManager,
 					zone.glVaoA,
-					zone.tboF.getTexId(),
+					zone.faceData,
 					model, modelOverride, alphaStart, alphaEnd,
 					x - basex, y + modelOverride.heightOffset, z - basez,
 					lx, lz, ux, uz,

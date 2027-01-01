@@ -41,6 +41,7 @@ import rs117.hd.opengl.uniforms.UniformBuffer;
 import rs117.hd.utils.Props;
 import rs117.hd.utils.ResourcePath;
 
+import static rs117.hd.HdPlugin.SUPPORTS_SHADER_STORAGE;
 import static rs117.hd.utils.ResourcePath.path;
 
 @Slf4j
@@ -68,6 +69,8 @@ public class ShaderIncludes {
 	private final Map<String, IncludeSupplier> includeMap = new HashMap<>();
 
 	public final Set<UniformBuffer<?>> uniformBuffers = new HashSet<>();
+	public final HashSet<String> extensions = new HashSet<>();
+	public final Map<String, Integer> ssboBindings = new HashMap<>();
 
 	Type includeType = Type.UNKNOWN;
 	final Stack<Integer> includeStack = new Stack<>();
@@ -79,6 +82,8 @@ public class ShaderIncludes {
 		clone.includePaths.addAll(includePaths);
 		clone.includeMap.putAll(includeMap);
 		clone.uniformBuffers.addAll(uniformBuffers);
+		clone.ssboBindings.putAll(ssboBindings);
+		clone.extensions.addAll(extensions);
 		return clone;
 	}
 
@@ -256,7 +261,16 @@ public class ShaderIncludes {
 				} else {
 					sb.append("first include\n");
 				}
-			} else {
+			} else if (trimmed.startsWith("#version")) {
+				sb.append(trimmed).append('\n');
+
+				for(String extension : extensions)
+					sb.append("#extension ").append(extension).append(" : enable\n");
+
+				for(var pair : ssboBindings.entrySet())
+					sb.append("#define ").append(pair.getKey()).append(" ").append(pair.getValue()).append("\n");
+			}
+			else {
 				sb.append(line).append('\n');
 			}
 		}
@@ -331,6 +345,20 @@ public class ShaderIncludes {
 
 	public ShaderIncludes addUniformBuffer(UniformBuffer<?> ubo) {
 		uniformBuffers.add(ubo);
+		return this;
+	}
+
+	public ShaderIncludes addExtension(String extension) {
+		extensions.add(extension);
+		return this;
+	}
+
+	public ShaderIncludes addSSBOBinding(String identifier, int binding) {
+		if(!SUPPORTS_SHADER_STORAGE)
+			return this;
+		addExtension("GL_ARB_shader_storage_buffer_object");
+		addExtension("GL_ARB_shading_language_420pack");
+		ssboBindings.put(identifier, binding);
 		return this;
 	}
 

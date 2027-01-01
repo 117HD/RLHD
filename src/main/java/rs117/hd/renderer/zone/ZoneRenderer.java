@@ -101,6 +101,9 @@ public class ZoneRenderer implements Renderer {
 	private static int TEXTURE_UNIT_COUNT = HdPlugin.TEXTURE_UNIT_COUNT;
 	public static final int TEXTURE_UNIT_TEXTURED_FACES = GL_TEXTURE0 + TEXTURE_UNIT_COUNT++;
 
+	private static int SHADER_STORAGE_BINDING_COUNT = 0;
+	public static final int SHADER_STORAGE_BUFFER_TEXTURED_FACES = SHADER_STORAGE_BINDING_COUNT++;
+
 	private static int UNIFORM_BLOCK_COUNT = HdPlugin.UNIFORM_BLOCK_COUNT;
 	public static final int UNIFORM_BLOCK_WORLD_VIEWS = UNIFORM_BLOCK_COUNT++;
 
@@ -330,7 +333,8 @@ public class ZoneRenderer implements Renderer {
 				"WORLD_VIEW_GETTER",
 				() -> plugin.generateGetter("WorldView", "uboWorldViews.Array", UBOWorldViews.MAX_SIMULTANEOUS_WORLD_VIEWS)
 			)
-			.addUniformBuffer(uboWorldViews);
+			.addUniformBuffer(uboWorldViews)
+			.addSSBOBinding("TEXTURE_FACES_SSBO_BINDING", SHADER_STORAGE_BUFFER_TEXTURED_FACES);
 	}
 
 	@Override
@@ -1164,15 +1168,18 @@ public class ZoneRenderer implements Renderer {
 
 			final boolean hasAlpha = z.sizeA != 0 || !z.alphaModels.isEmpty();
 			if (hasAlpha) {
-				final int offset = ctx.sceneContext.sceneOffset >> 3;
+				// Shadows don't need to be drawn per level we can draw them all at once before sorting
+				// AlphaModels should be sorted by VAO already since temp & multi loc Alpha models are appended after
+				// the current zones AlphaModels which should reduce the amount of flushes
+				if (skyRenderer.castsShadows && level == 0 && !ctx.isSquashed && (!sceneManager.isRoot(ctx) || z.inShadowFrustum)) {
+					directionalCmd.SetShader(plugin.configShadowMode == ShadowMode.DETAILED ? detailedShadowProgram : fastShadowProgram);
+					z.renderAlpha(directionalCmd, -1, ctx, true, shouldDrawRoofShadows);
+				}
+
 				// Only sort if the alpha will be directly visible, since shadows don't require sorting
+				final int offset = ctx.sceneContext.sceneOffset >> 3;
 				if (level == 0 && (!sceneManager.isRoot(ctx) || z.inSceneFrustum))
 					z.alphaSort(zx - offset, zz - offset, sceneCamera);
-
-				if (skyRenderer.castsShadows && !ctx.isSquashed && (!sceneManager.isRoot(ctx) || z.inShadowFrustum)) {
-					directionalCmd.SetShader(plugin.configShadowMode == ShadowMode.DETAILED ? detailedShadowProgram : fastShadowProgram);
-					z.renderAlpha(directionalCmd, zx - offset, zz - offset, level, ctx, true, shouldDrawRoofShadows);
-				}
 
 				if (!sceneManager.isRoot(ctx) || z.inSceneFrustum) {
 					if (!sceneManager.isRoot(ctx) || renderWater) {
@@ -1180,7 +1187,7 @@ public class ZoneRenderer implements Renderer {
 						// can Z-fight depending on draw order. To avoid alpha models above water causing the water surface to fail its
 						// depth test, we disable depth writes for alpha models and rely on correct back to front ordering of the zones
 						sceneCmd.DepthMask(false);
-						z.renderAlpha(sceneCmd, zx - offset, zz - offset, level, ctx, false, false);
+						z.renderAlpha(sceneCmd, level, ctx, false, false);
 						sceneCmd.DepthMask(true);
 					} else {
 						// Draw alpha models in two passes, first blending colors correctly, then writing depth for subsequent opaque models
@@ -1189,12 +1196,12 @@ public class ZoneRenderer implements Renderer {
 						// Write color without depth writes
 						sceneCmd.DepthMask(false);
 						sceneCmd.ColorMask(true, true, true, true);
-						z.renderAlpha(sceneCmd, zx - offset, zz - offset, level, ctx, false, false);
+						z.renderAlpha(sceneCmd, level, ctx, false, false);
 
 						// Write depth without color
 						sceneCmd.DepthMask(true);
 						sceneCmd.ColorMask(false, false, false, false);
-						z.renderAlpha(sceneCmd, zx - offset, zz - offset, level, ctx, true, false);
+						z.renderAlpha(sceneCmd, level, ctx, true, false);
 
 						// Restore color writes
 						sceneCmd.ColorMask(true, true, true, true);

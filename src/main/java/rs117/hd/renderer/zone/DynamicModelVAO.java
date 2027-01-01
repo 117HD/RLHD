@@ -10,13 +10,14 @@ import rs117.hd.utils.Destructible;
 import rs117.hd.utils.buffer.GLBuffer;
 import rs117.hd.utils.buffer.GLMappedBufferIntWriter;
 import rs117.hd.utils.buffer.GLMappedBufferIntWriter.ReservedView;
-import rs117.hd.utils.buffer.GLTextureBuffer;
+import rs117.hd.utils.buffer.GLShaderStorage;
 
 import static org.lwjgl.opengl.GL33C.*;
 import static rs117.hd.HdPlugin.NVIDIA_GPU;
 import static rs117.hd.HdPlugin.SUPPORTS_INDIRECT_DRAW;
 import static rs117.hd.HdPlugin.SUPPORTS_MULTI_INDIRECT_DRAW;
 import static rs117.hd.HdPlugin.SUPPORTS_STORAGE_BUFFERS;
+import static rs117.hd.renderer.zone.ZoneRenderer.SHADER_STORAGE_BUFFER_TEXTURED_FACES;
 import static rs117.hd.renderer.zone.ZoneRenderer.TEXTURE_UNIT_TEXTURED_FACES;
 import static rs117.hd.utils.MathUtils.*;
 import static rs117.hd.utils.buffer.GLBuffer.STORAGE_IMMUTABLE;
@@ -44,7 +45,7 @@ public class DynamicModelVAO implements Destructible {
 
 	private final GLBuffer vboRender;
 	private final GLBuffer vboStaging;
-	private final GLTextureBuffer tbo;
+	private final GLShaderStorage faceData;
 
 	private final ArrayDeque<View> usedViews = new ArrayDeque<>();
 	private final ArrayDeque<View> freeViews = new ArrayDeque<>();
@@ -81,15 +82,15 @@ public class DynamicModelVAO implements Destructible {
 		}
 		this.vboWriter = new GLMappedBufferIntWriter(this.vboStaging);
 
-		this.tbo = new GLTextureBuffer("VAO::TBO::" + name, GL_STREAM_DRAW, STORAGE_PERSISTENT | STORAGE_IMMUTABLE | STORAGE_WRITE);
-		this.tboWriter = new GLMappedBufferIntWriter(this.tbo);
+		this.faceData = new GLShaderStorage("VAO::FaceData::" + name, GL_STREAM_DRAW, STORAGE_PERSISTENT | STORAGE_IMMUTABLE | STORAGE_WRITE);
+		this.tboWriter = new GLMappedBufferIntWriter(this.faceData);
 	}
 
 	public boolean hasStagingBuffer() { return vboRender != vboStaging; }
 
 	void initialize() {
 		vao = glGenVertexArrays();
-		tbo.initialize(INITIAL_SIZE);
+		faceData.initialize(INITIAL_SIZE, SHADER_STORAGE_BUFFER_TEXTURED_FACES, TEXTURE_UNIT_TEXTURED_FACES);
 		vboRender.initialize(INITIAL_SIZE);
 		if (vboRender != vboStaging)
 			vboStaging.initialize(INITIAL_SIZE);
@@ -195,7 +196,7 @@ public class DynamicModelVAO implements Destructible {
 		tboWriter.destroy();
 		vboRender.destroy();
 		vboStaging.destroy();
-		tbo.destroy();
+		faceData.destroy();
 
 		if (vao != 0)
 			glDeleteVertexArrays(vao);
@@ -233,7 +234,7 @@ public class DynamicModelVAO implements Destructible {
 		view.vbo = vboWriter.reserve(faceCount * 3 * VERT_SIZE_INTS);
 		view.tbo = tboWriter.reserve(faceCount * 9);
 		view.vao = vao;
-		view.tboTexId = tbo.getTexId();
+		view.faceData = faceData;
 		view.drawIdx = drawIdx;
 
 		return view;
@@ -280,7 +281,7 @@ public class DynamicModelVAO implements Destructible {
 			return;
 
 		cmd.BindVertexArray(vao);
-		cmd.BindTextureUnit(GL_TEXTURE_BUFFER, tbo.getTexId(), TEXTURE_UNIT_TEXTURED_FACES);
+		cmd.bindShaderStorage(faceData);
 
 		if (drawRangeCount == 1) {
 			if (SUPPORTS_INDIRECT_DRAW) {
@@ -309,7 +310,7 @@ public class DynamicModelVAO implements Destructible {
 		public ReservedView vbo;
 		public ReservedView tbo;
 		public int vao;
-		public int tboTexId;
+		public GLShaderStorage faceData;
 		private int drawIdx;
 
 		public int getStartOffset() {

@@ -4,11 +4,13 @@ import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
 import rs117.hd.utils.DestructibleHandler;
 import rs117.hd.utils.buffer.GLBuffer;
-import rs117.hd.utils.buffer.GLTextureBuffer;
+import rs117.hd.utils.buffer.GLShaderStorage;
 import rs117.hd.utils.collections.ConcurrentPool;
 import rs117.hd.utils.jobs.Job;
 
 import static org.lwjgl.opengl.GL33C.*;
+import static rs117.hd.renderer.zone.ZoneRenderer.SHADER_STORAGE_BUFFER_TEXTURED_FACES;
+import static rs117.hd.renderer.zone.ZoneRenderer.TEXTURE_UNIT_TEXTURED_FACES;
 import static rs117.hd.utils.buffer.GLBuffer.MAP_WRITE;
 
 @Slf4j
@@ -73,11 +75,11 @@ public final class ZoneUploadJob extends Job {
 				a.map(MAP_WRITE);
 			}
 
-			GLTextureBuffer f = null;
+			GLShaderStorage f = null;
 			sz = zoneBeingUploaded.sizeF * Zone.TEXTURE_SIZE;
 			if (sz > 0) {
-				f = new GLTextureBuffer("Zone::TBO", GL_STATIC_DRAW);
-				f.initialize(sz);
+				f = new GLShaderStorage("Zone::FaceData", GL_STATIC_DRAW);
+				f.initialize(sz, SHADER_STORAGE_BUFFER_TEXTURED_FACES, TEXTURE_UNIT_TEXTURED_FACES);
 				f.map(MAP_WRITE);
 			}
 
