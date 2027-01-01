@@ -87,8 +87,8 @@ public final class RenderState {
 	}
 
 	public static final class GLVao extends GLState {
-		int vao, ebo;
-		int appliedVao, appliedEbo;
+		private int vao, ebo;
+		private int appliedVao, appliedEbo;
 
 		public void setVao(int vao) {
 			setVaoAndEbo(vao, 0);
@@ -102,10 +102,26 @@ public final class RenderState {
 
 		@Override
 		protected void internalApply() {
-			if (!hasApplied || vao != appliedVao)
+			boolean vaoChanged = !hasApplied || vao != appliedVao;
+			if (vaoChanged) {
 				glBindVertexArray(vao);
-			if (ebo != 0 && (!hasApplied || ebo != appliedEbo))
+				appliedVao = vao;
+				appliedEbo = 0;
+			}
+
+			if (ebo != 0 && (vaoChanged || ebo != appliedEbo)) {
 				glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);
+				appliedEbo = ebo;
+			}
+		}
+
+		@Override
+		public void reset() {
+			super.reset();
+			vao = 0;
+			ebo = 0;
+			appliedVao = 0;
+			appliedEbo = 0;
 		}
 	}
 
